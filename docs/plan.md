@@ -7,8 +7,8 @@ nav_order: 80
 
 This is the original build plan, from when the project was named `ciscoctl`.
 It is kept for history and because it defines what each build phase covers.
-The owner approved it on 2026-12-19. Later decisions are recorded as
-[ADRs](adr/README.md). Where an ADR and this plan differ, the ADR wins.
+The owner approved it before work started. Later decisions are recorded
+as [ADRs](adr/README.md). Where an ADR and this plan differ, the ADR wins.
 
 Only phase 1, the validator, is built. Phase 0 set up the repo. The
 publisher, executor and poller are planned, not available
@@ -27,16 +27,16 @@ A note at the start of a section names each ADR that changed it:
 
 ## Context
 
-> Changed by [ADR-0017](adr/0017-product-name-gleipnet.md): the product is
-> Gleipnet, not `ciscoctl`.
-> Changed by [ADR-0046](adr/0046-frr-platform.md): FRR is a fifth platform,
-> for routing configuration only. The validator supports it today.
-> Proposed in [ADR-0019](adr/0019-multi-vendor-platform-roadmap.md) and
-> ADRs 0047 to 0051: Arista EOS, Juniper Junos, SONiC, Nokia SR Linux and
-> HPE Aruba AOS-CX, in that order.
-> Proposed in [ADR-0015](adr/0015-tester-part.md): a tester as a fifth part.
-> Changed by [ADR-0008](adr/0008-tests-run-in-wsl.md): Go runs in WSL
-> Debian, not on Windows.
+> - Changed by [ADR-0017](adr/0017-product-name-gleipnet.md): the product is
+>   Gleipnet, not `ciscoctl`.
+> - Changed by [ADR-0046](adr/0046-frr-platform.md): FRR is a fifth platform,
+>   for routing configuration only. The validator supports it today.
+> - Proposed in [ADR-0019](adr/0019-multi-vendor-platform-roadmap.md) and
+>   ADRs 0047 to 0051: Arista EOS, Juniper Junos, SONiC, Nokia SR Linux and
+>   HPE Aruba AOS-CX, in that order.
+> - Proposed in [ADR-0015](adr/0015-tester-part.md): a tester as a fifth part.
+> - Changed by [ADR-0008](adr/0008-tests-run-in-wsl.md): Go runs in WSL
+>   Debian, not on Windows.
 
 Gleipnet is a Go system that configures network devices over their APIs, with
 SSH CLI as a fallback. The plan started with Cisco IOS XE, NX-OS, IOS XR and
@@ -90,19 +90,19 @@ Environment facts when the plan was written:
 
 ## Part 1: Validator (public library)
 
-> Changed by [ADR-0013](adr/0013-proto-is-the-schema-source.md): the config
-> model is defined in protobuf under `proto/`, and a local plugin generates
-> the Go types in `spec`. The JSON Schema is generated from those types, not
-> embedded. ADR-0003 had already dropped the `santhosh-tekuri/jsonschema`
-> dependency.
-> Changed by [ADR-0007](adr/0007-model-profiles-unverified-warn.md): an
-> unverified model profile turns its CV5xxx findings into warnings.
-> Changed by [ADR-0053](adr/0053-software-version-detected-not-declared.md):
-> `target.software_version` is optional. The executor detects the version.
-> Changed by [ADR-0036](adr/0036-yang-paths-and-version-tags-in-proto.md):
-> platform lists and minimum versions move onto proto field options.
-> Changed by [ADR-0039](adr/0039-hardening-baseline-rules.md): a sixth rule
-> range, CV6xxx hardening warnings. Not built yet.
+> - Changed by [ADR-0013](adr/0013-proto-is-the-schema-source.md): the config
+>   model is defined in protobuf under `proto/`, and a local plugin generates
+>   the Go types in `spec`. The JSON Schema is generated from those types, not
+>   embedded. [ADR-0003](adr/0003-validator-is-a-public-library.md) had already dropped the `santhosh-tekuri/jsonschema`
+>   dependency.
+> - Changed by [ADR-0007](adr/0007-model-profiles-unverified-warn.md): an
+>   unverified model profile turns its CV5xxx findings into warnings.
+> - Changed by [ADR-0053](adr/0053-software-version-detected-not-declared.md):
+>   `target.software_version` is optional. The executor detects the version.
+> - Changed by [ADR-0036](adr/0036-yang-paths-and-version-tags-in-proto.md):
+>   platform lists and minimum versions move onto proto field options.
+> - Changed by [ADR-0039](adr/0039-hardening-baseline-rules.md): a sixth rule
+>   range, CV6xxx hardening warnings. Not built yet.
 
 Public packages. Everything else stays in `internal/`. The API as built:
 
@@ -206,10 +206,10 @@ rejects a bundle whose schema version it does not know.
 
 ## Part 2: Publisher
 
-> Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md):
-> every source and sink is a storage URL: `file://`, `gs://`, `s3://` or
-> `azblob://`.
-> Changed by ADR-0013: the publisher also gets a gRPC service in its phase.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md):
+>   every source and sink is a storage URL: `file://`, `gs://`, `s3://` or
+>   `azblob://`.
+> - Changed by [ADR-0013](adr/0013-proto-is-the-schema-source.md): the publisher also gets a gRPC service in its phase.
 
 - `gleip publisher serve`. API:
   - `POST /v1/bundles`, with a ConfigSet as the body. It validates and
@@ -225,15 +225,15 @@ rejects a bundle whose schema version it does not know.
 
 ## Part 3: Executor
 
-> Changed by ADR-0054: sources are storage URLs on any backend. Per-device
-> locks use each backend's conditional write.
-> Changed by [ADR-0034](adr/0034-apply-actions.md): save, NETCONF
-> confirmed-commit, NX-OS checkpoint and maintenance drain are explicit apply
-> steps, each with a policy in the bundle's `apply_options`.
-> Changed by [ADR-0016](adr/0016-acceptance-tests.md): changes on one device
-> apply in dependency order, management access last.
-> Changed by ADR-0053: precheck reads the running version, and refuses an
-> unsupported release.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): sources are storage URLs on any backend. Per-device
+>   locks use each backend's conditional write.
+> - Changed by [ADR-0034](adr/0034-apply-actions.md): save, NETCONF
+>   confirmed-commit, NX-OS checkpoint and maintenance drain are explicit apply
+>   steps, each with a policy in the bundle's `apply_options`.
+> - Changed by [ADR-0016](adr/0016-acceptance-tests.md): changes on one device
+>   apply in dependency order, management access last.
+> - Changed by [ADR-0053](adr/0053-software-version-detected-not-declared.md): precheck reads the running version, and refuses an
+>   unsupported release.
 
 - `gleip executor serve --region us-central1`. The region is required at
   startup, by flag, environment variable or settings file.
@@ -258,13 +258,13 @@ rejects a bundle whose schema version it does not know.
 
 ### Pre-apply drift guard ("no drift from last known config")
 
-> Changed by the amendment to
-> [ADR-0005](adr/0005-drift-guard-blocks-by-default.md): the fast drift check
-> runs before the backup. When the bundle hash is unchanged and the fast check
-> proves live config equals the baseline, the run ends `no_change` with no
-> backup.
-> Changed by ADR-0054: baselines live in any storage backend, not only
-> local folders or GCS.
+> - Changed by the amendment to
+>   [ADR-0005](adr/0005-drift-guard-blocks-by-default.md): the fast drift check
+>   runs before the backup. When the bundle hash is unchanged and the fast check
+>   proves live config equals the baseline, the run ends `no_change` with no
+>   backup.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): baselines live in any storage backend, not only
+>   local folders or GCS.
 
 - **Baseline is the last known config.** After every successful apply (the
   post-check passed), the executor stores the device's full running config,
@@ -317,13 +317,13 @@ rejects a bundle whose schema version it does not know.
 
 ## Part 4: Poller (capture device to YAML)
 
-> Changed by ADR-0053: the poller records the detected version in
-> `facts.software_version` on every capture.
-> Changed by [ADR-0021](adr/0021-list-ownership-modes.md): the poller writes
-> lists as `merge` and never writes `absent` tombstones.
-> Changed by [ADR-0022](adr/0022-offline-render-and-parse.md): `gleip parse`
-> reads a saved config with no device, using the same tables as the poller.
-> Changed by ADR-0054: captures and reports go to any storage backend.
+> - Changed by [ADR-0053](adr/0053-software-version-detected-not-declared.md): the poller records the detected version in
+>   `facts.software_version` on every capture.
+> - Changed by [ADR-0021](adr/0021-list-ownership-modes.md): the poller writes
+>   lists as `merge` and never writes `absent` tombstones.
+> - Changed by [ADR-0022](adr/0022-offline-render-and-parse.md): `gleip parse`
+>   reads a saved config with no device, using the same tables as the poller.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): captures and reports go to any storage backend.
 
 The poller is read-only
 ([ADR-0006](adr/0006-poller-is-read-only.md)). It captures each device's
@@ -387,13 +387,13 @@ the YAML cannot express.
 
 ## CLI and server modes (every part has both)
 
-> Changed by ADR-0054: every setting has five sources, adds an env file and
-> a `/v1/config` API, and every part has the same metrics and five log
-> levels.
-> Changed by ADR-0013: every part gets a gRPC service in its phase, and the
-> parity test covers gRPC too.
-> Changed by ADR-0022: `gleip render` and `gleip parse` work offline, with
-> no device.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): every setting has five sources, adds an env file and
+>   a `/v1/config` API, and every part has the same metrics and five log
+>   levels.
+> - Changed by [ADR-0013](adr/0013-proto-is-the-schema-source.md): every part gets a gRPC service in its phase, and the
+>   parity test covers gRPC too.
+> - Changed by [ADR-0022](adr/0022-offline-render-and-parse.md): `gleip render` and `gleip parse` work offline, with
+>   no device.
 
 One binary. Each part runs as a one-shot CLI command (scripts, AWX or
 Semaphore jobs, laptops) or as a long-running server. Both modes call the
@@ -430,6 +430,10 @@ Shared behaviour:
   finish up to `--shutdown-timeout`, and no device is left mid-apply without
   rollback. Every log line carries a request ID. Anything that touches
   devices runs as an async job (202 and a job ID).
+- **Region and status codes** (ADR-0054, amendment 1): every part has a
+  restart-only `region` key, required for the executor and poller and
+  optional for the validator and publisher. Every API uses only standard
+  HTTP status codes and canonical gRPC codes, one per case.
 - **Logs** (ADR-0054): `trace`, `debug`, `info`, `warn` and `error`, set by
   `log_level` and per component by `log_levels`. Redaction runs at every
   level.
@@ -449,10 +453,10 @@ Shared behaviour:
 
 ## Bundle format (publisher output)
 
-> Changed by ADR-0021: lists can be `managed: merge`, `replace` or `full`,
-> items can carry `absent: true`, and sections can carry `own: leaves|all`.
-> Changed by ADR-0034: a bundle carries `apply_options` for the apply steps.
-> Changed by ADR-0054: the same layout is used on every storage backend.
+> - Changed by [ADR-0021](adr/0021-list-ownership-modes.md): lists can be `managed: merge`, `replace` or `full`,
+>   items can carry `absent: true`, and sections can carry `own: leaves|all`.
+> - Changed by [ADR-0034](adr/0034-apply-actions.md): a bundle carries `apply_options` for the apply steps.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): the same layout is used on every storage backend.
 
 A bundle has `apiVersion: gleipnet/v1` and `kind: Bundle`. It is the
 ConfigSet (Appendix A) plus what the publisher adds:
@@ -489,15 +493,15 @@ Storage layout, the same on every backend:
 
 ## Package layout
 
-> Changed by ADR-0013: `proto/` holds the model, `tools/protoc-gen-gleipnet`
-> generates `spec`, and gRPC stubs live in `internal/gen/`.
-> Changed by ADR-0054: `internal/storage/` carries every backend.
-> Changed by [ADR-0009](adr/0009-tools-pinned-in-separate-module.md): tools
-> are pinned in `tools/go.mod`.
-> Changed by ADR-0016 and [ADR-0055](adr/0055-container-network-acceptance-level.md):
-> `test/acceptance/` and `test/container/` hold the acceptance levels.
-> Proposed in ADR-0015: the Driver interface splits into `Reader` and
-> `Driver`.
+> - Changed by [ADR-0013](adr/0013-proto-is-the-schema-source.md): `proto/` holds the model, `tools/protoc-gen-gleipnet`
+>   generates `spec`, and gRPC stubs live in `internal/gen/`.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): `internal/storage/` carries every backend.
+> - Changed by [ADR-0009](adr/0009-tools-pinned-in-separate-module.md): tools
+>   are pinned in `tools/go.mod`.
+> - Changed by [ADR-0016](adr/0016-acceptance-tests.md) and [ADR-0055](adr/0055-container-network-acceptance-level.md):
+>   `test/acceptance/` and `test/container/` hold the acceptance levels.
+> - Proposed in [ADR-0015](adr/0015-tester-part.md): the Driver interface splits into `Reader` and
+>   `Driver`.
 
 The planned layout, with current names. Packages for later phases do not
 exist yet. The layout of what is built is in `CLAUDE.md` at the repo root.
@@ -535,14 +539,14 @@ gleipnet/
 
 ## Per-device workflow (executor)
 
-> Changed by the ADR-0005 amendment: lock, precheck, fast drift check,
-> backup, full drift guard, then plan.
-> Changed by ADR-0034: save after post-check, NETCONF candidate with
-> confirmed-commit, NX-OS named checkpoint, optional maintenance drain.
-> Changed by ADR-0016: ordered steps on one device, management access last,
-> firmware alone.
-> Changed by ADR-0053: precheck reads the version and can end in
-> `blocked_unsupported_version` or `blocked_feature_version`.
+> - Changed by the [ADR-0005](adr/0005-drift-guard-blocks-by-default.md) amendment: lock, precheck, fast drift check,
+>   backup, full drift guard, then plan.
+> - Changed by [ADR-0034](adr/0034-apply-actions.md): save after post-check, NETCONF candidate with
+>   confirmed-commit, NX-OS named checkpoint, optional maintenance drain.
+> - Changed by [ADR-0016](adr/0016-acceptance-tests.md): ordered steps on one device, management access last,
+>   firmware alone.
+> - Changed by [ADR-0053](adr/0053-software-version-detected-not-declared.md): precheck reads the version and can end in
+>   `blocked_unsupported_version` or `blocked_feature_version`.
 
 The order, as amended:
 
@@ -577,14 +581,14 @@ The order, as amended:
 
 ## Dependencies
 
-> Changed by ADR-0003 and ADR-0013: no JSON Schema library. The library
-> imports only the standard library and `gopkg.in/yaml.v3`. Servers use
-> `google.golang.org/grpc` and `google.golang.org/protobuf`.
-> Changed by ADR-0054: the owner approved the AWS SDK for Go v2 and the
-> Azure SDK for Go, only under `internal/storage/`.
-> Changed by the [ADR-0009](adr/0009-tools-pinned-in-separate-module.md)
-> amendment: the root module needs Go 1.26, because safe gRPC releases need
-> it.
+> - Changed by [ADR-0003](adr/0003-validator-is-a-public-library.md) and [ADR-0013](adr/0013-proto-is-the-schema-source.md): no JSON Schema library. The library
+>   imports only the standard library and `gopkg.in/yaml.v3`. Servers use
+>   `google.golang.org/grpc` and `google.golang.org/protobuf`.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): the owner approved the AWS SDK for Go v2 and the
+>   Azure SDK for Go, only under `internal/storage/`.
+> - Changed by the [ADR-0009](adr/0009-tools-pinned-in-separate-module.md)
+>   amendment: the root module needs Go 1.26, because safe gRPC releases need
+>   it.
 
 Pinned in `go.mod` and `go.sum`:
 
@@ -600,7 +604,7 @@ A new dependency needs an ADR and owner approval before it is added
 
 ## gNMI library proposal (needs approval before phase 6)
 
-> Proposed in [ADR-0010](adr/0010-gnmi-library.md). Still not approved.
+> - Proposed in [ADR-0010](adr/0010-gnmi-library.md). Still not approved.
 
 Use `github.com/openconfig/gnmi` (reference proto and generated Go types)
 with `google.golang.org/grpc`, wrapped in a small client in
@@ -613,110 +617,153 @@ import it.
 
 ## Phases
 
-> Changed by ADR-0008 and ADR-0009: Go runs in WSL Debian, and tools are
-> pinned in `tools/go.mod`, not in `tool` directives of the root module.
-> Changed by ADR-0013: phase 1 was reworked onto protobuf before phase 2.
-> Changed by ADR-0046: FRR is in the phase 1 validator. Its executor and
-> poller come in a later phase.
-> Changed by [ADR-0020](adr/0020-parity-with-terraform-and-ansible.md): each
-> resource area from ADRs 0021 to 0045 lands in the platform phase that
-> renders it.
-> Proposed in ADR-0015: a phase 3c for the tester.
-> Proposed in ADR-0019: each new vendor gets its own phase after phase 10.
+> - Changed by [ADR-0008](adr/0008-tests-run-in-wsl.md) and [ADR-0009](adr/0009-tools-pinned-in-separate-module.md): Go runs in WSL Debian, and tools are
+>   pinned in `tools/go.mod`, not in `tool` directives of the root module.
+> - Changed by [ADR-0013](adr/0013-proto-is-the-schema-source.md): phase 1 was reworked onto protobuf before phase 2.
+> - Changed by [ADR-0046](adr/0046-frr-platform.md): FRR is in the phase 1 validator. Its executor and
+>   poller come in a later phase.
+> - Changed by [ADR-0020](adr/0020-parity-with-terraform-and-ansible.md): each
+>   resource area from ADRs 0021 to 0045 lands in the platform phase that
+>   renders it.
+> - Proposed in [ADR-0015](adr/0015-tester-part.md): a phase 3c for the tester.
+> - Proposed in [ADR-0019](adr/0019-multi-vendor-platform-roadmap.md): each new vendor gets its own phase after phase 10.
 
 Each phase: build, then `task ci` green, including at least 95% coverage,
 then a tested and not-tested report, then stop for the owner's go-ahead (the
 `phase-gate` skill).
 
-0. **Toolchain and repo skeleton.** Install Go (in WSL, ADR-0008), create
-   the repo and module, pin tools (task, golangci-lint, govulncheck,
-   gremlins, apidiff) in `tools/go.mod`, and add `Taskfile.yml`,
-   `.golangci.yml` with depguard, `.githooks/` and the coverage check. The
-   skeleton passes `task ci`. Done.
-1. **Validator.** `spec`, `validate`, rule layers 1 to 5, the platform
-   tables, `Resolve` and `Hash`, CLI `validate`, `validator serve` and the
-   rule catalog page. Done.
-   Tests:
-   - Appendix A passes with exactly the expected warning.
-   - Every `invalid/` variant fails with its expected code and path.
-   - Every rule has a passing and a failing case.
-   - `Resolve` merge and override.
-   - `Hash` is stable across key order, and across YAML and JSON.
-   - `Example*` tests, and fuzz tests of `Load` and `Validate`.
-   - A dependency-boundary test.
-   - An external-importer test: a small module in `test/importer/` imports
-     the library through `replace` and builds.
-2. **Publisher.** Bundle build, IOS XE renderers, sinks (local and HTTP
-   push), API.
-   Tests: an invalid config never publishes; a bundle golden; secret
-   references never appear in previews; push targets are chosen by region;
-   handler tests.
-3. **Executor core and IOS XE RESTCONF.** Local and push sources, validation
-   again, the region filter, the state store, the workflow, the RESTCONF
-   driver, the selector, results and exit codes.
-   Tests, on a fake XE RESTCONF server:
-   - **Idempotency: the same bundle twice gives 0 changes, and the second
-     plan is empty.**
-   - A 3-device bundle with one changed hash applies only that device.
-   - Other-region devices get zero requests.
-   - Native `yang` is idempotent.
-   - `/v1/plan` never writes.
-   - A post-check failure rolls back.
-   - **Drift guard:**
-     - a device changed out of band gives `blocked_drift` and zero write
-       calls;
-     - volatile-only changes (timestamps, `ntp clock-period`) pass;
-     - an `expected_base_sha256` mismatch is refused;
-     - the `on_drift: warn` and `overwrite` paths;
-     - a missing baseline, block and adopt;
-     - the baseline accept API;
-     - a change injected between check and apply is caught by the
-       post-check and rolled back.
-   - An unknown schema version is rejected.
-   - Redaction, and `-race`.
-3b. **Poller for IOS XE.** Schedule, read-only wrapper, facts, typed lift,
-   native remainder, the CP1xxx report, the drift report, `scope: full`.
-   Tests:
-   - Round trip (capture, then plan is empty) on a fake XE seeded from
-     real-format `show running-config` and RESTCONF native JSON fixtures.
-   - Edit one field, round trip.
-   - Every fixture line is either typed or reported as CP1001 to CP1003.
-     None is dropped silently.
-   - Secrets are never written (CP1005).
-   - The poller makes zero write calls.
-   - The lock-out warning for `scope: full`.
-4. **Bucket source and sink.** GCS in the plan. ADR-0054 adds S3 and Azure
-   Blob behind one storage interface, with one conformance suite. Fakes for
-   each; poll, index pointer and results write-back. Two executors in one
-   region apply each device once.
-5. **IOS XE NETCONF** (confirmed-commit) and selector fallback.
-6. **gNMI read path**, after the library is approved (ADR-0010).
-7. **NX-OS:** NX-API REST and CLI, checkpoint rollback, poller capture and
-   round trip.
-8. **IOS XR:** NETCONF and gNMI, commit-confirmed, poller capture and round
-   trip.
-9. **Firmware upgrade** in the executor: install workflow, pre-staging,
-   reload wait, post-version check, rollback to the previous image.
-10. **Classic IOS SSH CLI.** The poller uses a `show running-config` parser
-    with a round trip. Then hardening: README (out of scope: ACI, Meraki,
-    Catalyst Center, SD-WAN, NDFC; authorization and tickets upstream), a
-    library usage guide, deployment examples (systemd, container) and a
-    release build.
+### Phase 0: Toolchain and repo skeleton
+
+Install Go (in WSL, ADR-0008), create
+the repo and module, pin tools (task, golangci-lint, govulncheck,
+gremlins, apidiff) in `tools/go.mod`, and add `Taskfile.yml`,
+`.golangci.yml` with depguard, `.githooks/` and the coverage check. The
+skeleton passes `task ci`. Done.
+
+### Phase 1: Validator
+
+`spec`, `validate`, rule layers 1 to 5, the platform
+tables, `Resolve` and `Hash`, CLI `validate`, `validator serve` and the
+rule catalog page. Done.
+
+Tests:
+
+- Appendix A passes with exactly the expected warning.
+- Every `invalid/` variant fails with its expected code and path.
+- Every rule has a passing and a failing case.
+- `Resolve` merge and override.
+- `Hash` is stable across key order, and across YAML and JSON.
+- `Example*` tests, and fuzz tests of `Load` and `Validate`.
+- A dependency-boundary test.
+- An external-importer test: a small module in `test/importer/` imports
+  the library through `replace` and builds.
+
+### Phase 2: Publisher
+
+Bundle build, IOS XE renderers, sinks (local and HTTP
+push), API.
+
+Tests: an invalid config never publishes; a bundle golden; secret
+references never appear in previews; push targets are chosen by region;
+handler tests.
+
+### Phase 3: Executor core and IOS XE RESTCONF
+
+Local and push sources, validation
+again, the region filter, the state store, the workflow, the RESTCONF
+driver, the selector, results and exit codes.
+
+Tests, on a fake XE RESTCONF server:
+
+- **Idempotency: the same bundle twice gives 0 changes, and the second
+  plan is empty.**
+- A 3-device bundle with one changed hash applies only that device.
+- Other-region devices get zero requests.
+- Native `yang` is idempotent.
+- `/v1/plan` never writes.
+- A post-check failure rolls back.
+- **Drift guard:**
+  - a device changed out of band gives `blocked_drift` and zero write
+    calls;
+  - volatile-only changes (timestamps, `ntp clock-period`) pass;
+  - an `expected_base_sha256` mismatch is refused;
+  - the `on_drift: warn` and `overwrite` paths;
+  - a missing baseline, block and adopt;
+  - the baseline accept API;
+  - a change injected between check and apply is caught by the
+    post-check and rolled back.
+- An unknown schema version is rejected.
+- Redaction, and `-race`.
+
+### Phase 3b: Poller for IOS XE
+
+Schedule, read-only wrapper, facts, typed lift,
+native remainder, the CP1xxx report, the drift report, `scope: full`.
+
+Tests:
+
+- Round trip (capture, then plan is empty) on a fake XE seeded from
+  real-format `show running-config` and RESTCONF native JSON fixtures.
+- Edit one field, round trip.
+- Every fixture line is either typed or reported as CP1001 to CP1003.
+  None is dropped silently.
+- Secrets are never written (CP1005).
+- The poller makes zero write calls.
+- The lock-out warning for `scope: full`.
+
+### Phase 4: Bucket source and sink
+
+GCS in the plan. ADR-0054 adds S3 and Azure
+Blob behind one storage interface, with one conformance suite. Fakes for
+each; poll, index pointer and results write-back. Two executors in one
+region apply each device once.
+
+### Phase 5: IOS XE NETCONF
+
+NETCONF with confirmed-commit, and selector fallback.
+
+### Phase 6: gNMI read path
+
+The gNMI read path, after the library is approved (ADR-0010).
+
+### Phase 7: NX-OS
+
+NX-API REST and CLI, checkpoint rollback, poller capture and
+round trip.
+
+### Phase 8: IOS XR
+
+NETCONF and gNMI, commit-confirmed, poller capture and round
+trip.
+
+### Phase 9: Firmware upgrade
+
+in the executor: install workflow, pre-staging,
+reload wait, post-version check, rollback to the previous image.
+
+### Phase 10: Classic IOS SSH CLI
+
+The poller uses a `show running-config` parser
+with a round trip. Then hardening: README (out of scope: ACI, Meraki,
+Catalyst Center, SD-WAN, NDFC; authorization and tickets upstream), a
+library usage guide, deployment examples (systemd, container) and a
+release build.
 
 ## Testing strategy: 95% coverage gate
 
-> Changed by ADR-0016: a black-box **acceptance** test type with a catalog.
-> Every feature and config item needs a case, and apply order is tested.
-> Changed by [ADR-0037](adr/0037-testing-lessons-from-terraform-and-ansible.md):
-> test tiers T0 to T6, stateful fakes, and recorded device fixtures.
-> Changed by ADR-0055: a third acceptance level, `container`, runs every
-> config on a generated Docker network. It runs in its own CI job, outside
-> `task ci`.
+> - Changed by [ADR-0016](adr/0016-acceptance-tests.md): a black-box **acceptance** test type with a catalog.
+>   Every feature and config item needs a case, and apply order is tested.
+> - Changed by [ADR-0037](adr/0037-testing-lessons-from-terraform-and-ansible.md):
+>   test tiers T0 to T6, stateful fakes, and recorded device fixtures.
+> - Changed by [ADR-0055](adr/0055-container-network-acceptance-level.md): a third acceptance level, `container`, runs every
+>   config on a generated Docker network. It runs in its own CI job, outside
+>   `task ci`.
 
 **Gate.** Total statement coverage of at least 95% across all packages,
-measured with `go test -covermode=atomic -coverpkg=./... ./...`, merged with
-binary coverage from the end-to-end runs (`go build -cover` and `GOCOVERDIR`,
-merged by `go tool covdata`). `task cover:check` fails below 95.0%. Only
+measured with `go test -covermode=atomic -coverpkg=./... ./...`.
+`task cover:check` fails below 95.0%. The plan also merged binary coverage
+from end-to-end runs (`go build -cover`, `GOCOVERDIR`, `go tool covdata`).
+That merge is not built yet; `task cover` uses the `go test` profile only. Only
 generated code and test helpers are left out, listed in `.coverignore`.
 `cmd/gleip/main.go` stays a 3-line main; `cli.Run` is fully tested. The gate
 applies from phase 1, every phase.
@@ -729,7 +776,7 @@ Test types, each in its own place and Task target:
 | CLI and server parity | each CLI command and its endpoint give identical results; settings precedence; exit codes 0 to 5; graceful shutdown mid-job | `internal/cli`, acceptance tests |
 | Golden | renders, diffs, summary table and results JSON are stable | `testdata/golden/`; `task fixtures:update` regenerates |
 | Validator rules | every rule code has a passing and a failing case; Appendix A and `invalid/` variants; the external importer builds | `validate/`, `test/importer/` |
-| Fuzz (native Go) | YAML and JSON parser, redactor, diff and CLI parsers never panic; the redactor never leaks | `Fuzz*` functions; seed corpus in `testdata/fuzz/`; CI runs each for 30 s |
+| Fuzz (native Go) | YAML and JSON parser, redactor, diff and CLI parsers never panic; the redactor never leaks | `Fuzz*` functions; `task test:fuzz` runs each for a short time in CI |
 | Property | idempotency on generated intents (apply, then plan is empty; apply twice, 0 changes); merge order laws | seeded generator, no extra dependency |
 | Driver conformance | every driver passes one shared suite (connect, get, plan, apply, rollback, close, timeouts) | `internal/driver/drivertest`, against each fake |
 | Integration | drivers against httptest fakes (RESTCONF, NX-API, GCS) and a scrapligo fake channel (NETCONF, SSH) | `//go:build integration` |
@@ -741,23 +788,23 @@ Test types, each in its own place and Task target:
 | Security | secrets never in logs, diffs or results (scan all outputs for registered secret values); TLS verify on by default; the insecure opt-out warns | dedicated tests and `govulncheck` |
 | Benchmark | diff and render on a 1 000-device ConfigSet; executor throughput | `Benchmark*`, `task bench` |
 | Mutation (advisory) | the tests catch changes | `gremlins`, `task test:mutation`, report only |
-| Lab (optional, not gating) | real virtual devices: Cat8000v, XRd, Nexus 9000v | `//go:build lab`; images are licensed and supplied by the owner; Linux hosts only (ADR-0055) |
+| Lab (not in `task ci`; a release gate per ADR-0016 and ADR-0037) | real virtual devices: Cat8000v, XRd, Nexus 9000v, and FRR | `//go:build lab`; Cisco images are licensed and supplied by the owner; the owner's Linux hosts only (ADR-0055) |
 
 The plan had a separate `test/e2e` folder with a `//go:build e2e` tag. It
 was not created. Acceptance and container tests do that job.
 
 ## Repo and Task
 
-> Changed by [ADR-0052](adr/0052-contribution-workflow.md): every change goes
-> through an issue, a worktree branch, reviews, the gate and a squash merge.
-> The rules are in [contributing](CONTRIBUTING.md).
-> Changed by [ADR-0018](adr/0018-release-please.md): Release Please cuts
-> releases and writes the changelog from conventional commits. There is no
-> `release:tag` or `changelog` task, and no tag is made by hand.
-> Changed by ADR-0009: tools are pinned in `tools/go.mod` and run as
-> `go tool -modfile=tools/go.mod <tool>`.
-> Changed by [ADR-0014](adr/0014-docs-site-on-github-pages.md): `docs/` is
-> a GitHub Pages site.
+> - Changed by [ADR-0052](adr/0052-contribution-workflow.md): every change goes
+>   through an issue, a worktree branch, reviews, the gate and a squash merge.
+>   The rules are in [contributing](CONTRIBUTING.md).
+> - Changed by [ADR-0018](adr/0018-release-please.md): Release Please cuts
+>   releases and writes the changelog from conventional commits. There is no
+>   `release:tag` or `changelog` task, and no tag is made by hand.
+> - Changed by [ADR-0009](adr/0009-tools-pinned-in-separate-module.md): tools are pinned in `tools/go.mod` and run as
+>   `go tool -modfile=tools/go.mod <tool>`.
+> - Changed by [ADR-0014](adr/0014-docs-site-on-github-pages.md): `docs/` is
+>   a GitHub Pages site.
 
 - The plan said: a local git repo with no remote, and conventional commits.
   The repo is now on GitHub at `gamethis/gleipnet`. GitHub Actions runs
@@ -808,9 +855,9 @@ was not created. Acceptance and container tests do that job.
 
 ## Appendix A: mock device configuration (validator and publisher input)
 
-> Changed by ADR-0053: the fixture no longer states `software_version`.
-> Changed by ADR-0046: FRR has its own fixture,
-> [`testdata/configs/frr-router.yaml`](https://github.com/gamethis/gleipnet/blob/main/testdata/configs/frr-router.yaml).
+> - Changed by [ADR-0053](adr/0053-software-version-detected-not-declared.md): the fixture no longer states `software_version`.
+> - Changed by [ADR-0046](adr/0046-frr-platform.md): FRR has its own fixture,
+>   [`testdata/configs/frr-router.yaml`](https://github.com/gamethis/gleipnet/blob/main/testdata/configs/frr-router.yaml).
 
 The fixture is
 [`testdata/configs/mock-estate.yaml`](https://github.com/gamethis/gleipnet/blob/main/testdata/configs/mock-estate.yaml),
@@ -851,18 +898,20 @@ Lint expectations for this fixture (phase 1 tests, all still true):
 
 ## Appendix B: resource catalog (what the device YAML can configure)
 
-> Changed by ADR-0013: the proto files in `proto/gleipnet/config/v1/` are the
-> authoritative catalog. The [glossary](reference/glossary.md) is generated
-> from them and lists every field.
-> Changed by ADR-0020: typed coverage is at least what Cisco's Terraform
-> providers and Ansible collections configure. ADRs 0021 to 0045 add depth
-> area by area.
-> Changed by [ADR-0035](adr/0035-scope-voice-wireless-san-platform.md):
-> voice, embedded wireless and SAN are out of scope, `native` only.
-> Changed by [ADR-0023](adr/0023-evpn-vxlan-and-l2vpn.md): EVPN and VXLAN
-> moved from `nxos_only` to a shared `overlay` section.
-> Changed by ADR-0046: FRR supports the routing areas only; other areas give
-> CV3002 on `frr`.
+> - Changed by [ADR-0013](adr/0013-proto-is-the-schema-source.md): the proto files in `proto/gleipnet/config/v1/` are the
+>   authoritative catalog. The [glossary](reference/glossary.md) is generated
+>   from them and lists every field.
+> - Changed by [ADR-0020](adr/0020-parity-with-terraform-and-ansible.md): typed coverage is at least what Cisco's Terraform
+>   providers and Ansible collections configure. ADRs 0021 to 0045 add depth
+>   area by area.
+> - Changed by [ADR-0035](adr/0035-scope-voice-wireless-san-platform.md):
+>   voice, embedded wireless and SAN are out of scope, `native` only.
+> - Changed by [ADR-0023](adr/0023-evpn-vxlan-and-l2vpn.md): EVPN and VXLAN
+>   are to move from the NX-OS block to a shared `overlay` section. Not built
+>   yet: the schema still has `intent.nxos.vxlan_evpn` (the plan called the
+>   block `nxos_only`).
+> - Changed by [ADR-0046](adr/0046-frr-platform.md): FRR supports the routing areas only; other areas give
+>   CV3002 on `frr`.
 
 The plan's table, kept as an overview. Platform columns: XE is IOS XE, NX is
 NX-OS, XR is IOS XR, IOS is classic IOS. "model" means the model profile
@@ -896,10 +945,10 @@ limits it further.
 
 ## Appendix C: single device, every option
 
-> Changed by ADR-0007: unverified profiles give warnings, so the expected
-> CV5101 errors below are warnings today.
-> Changed by ADR-0016: `TestACCCFG000` fails if any schema field is never
-> set in this file, so it grows with the schema.
+> - Changed by [ADR-0007](adr/0007-model-profiles-unverified-warn.md): unverified profiles give warnings, so the expected
+>   CV5101 errors below are warnings today.
+> - Changed by [ADR-0016](adr/0016-acceptance-tests.md): `TestACCCFG000` fails if any schema field is never
+>   set in this file, so it grows with the schema.
 
 The reference file is
 [`testdata/configs/device-all-options.yaml`](https://github.com/gamethis/gleipnet/blob/main/testdata/configs/device-all-options.yaml).
@@ -931,14 +980,14 @@ unverified.
 
 ## Appendix D: model profiles (smart limits)
 
-> Changed by ADR-0007: a profile is `verified: true` only with a cited
-> source URL and check date. Unverified profiles give warnings, never errors.
-> Changed by ADR-0053 and the version matrix in ADR-0016: a profile's
-> `software.supported` lists release trains, each from a cited vendor page
-> and only until the vendor's last date of support. The executor accepts only
-> those trains.
-> Changed by ADR-0036: minimum versions per field move onto the proto
-> options, in time.
+> - Changed by [ADR-0007](adr/0007-model-profiles-unverified-warn.md): a profile is `verified: true` only with a cited
+>   source URL and check date. Unverified profiles give warnings, never errors.
+> - Changed by [ADR-0053](adr/0053-software-version-detected-not-declared.md) and the version matrix in [ADR-0016](adr/0016-acceptance-tests.md): a profile's
+>   `software.supported` lists release trains, each from a cited vendor page
+>   and only until the vendor's last date of support. The executor accepts only
+>   those trains.
+> - Changed by [ADR-0036](adr/0036-yang-paths-and-version-tags-in-proto.md): minimum versions per field move onto the proto
+>   options, in time.
 
 Profiles live in
 [`validate/models/`](https://github.com/gamethis/gleipnet/tree/main/validate/models),
