@@ -2,7 +2,7 @@
 id: GN-16
 title: Run the task ci gate on Linux in GitHub Actions
 type: ci
-status: in-progress
+status: done
 phase: 1
 adrs:
   - ADR-0008
