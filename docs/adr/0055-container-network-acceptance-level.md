@@ -179,8 +179,10 @@ phase report names the host each lab case ran on.
 - How to skew the clock of the static `gleip` binary for the clock-skew chaos
   case: a clock setting for tests only, or a different fault. Decided with the
   executor phase.
-- Whether `tc netem` works under Docker Desktop's WSL2 kernel, and whether
-  the clab container runs on Docker Desktop. Checked on the first run.
+- Whether the clab container runs on Docker Desktop. Checked on the first
+  lab run. (`tc netem` works under Docker Desktop's WSL2 kernel: checked
+  2026-12-20 with `iproute2` and `NET_ADMIN` in a container; the module loads
+  on demand. Images that use it must install `iproute2`.)
 
 ## Rejected
 
@@ -237,6 +239,5 @@ and fake-level acceptance tests the gate still holds for `task ci` and every
 commit. On a pull request the container job is required beside it. Container
 runs still never replace a fake-level case.
 
-The open question about `tc netem` and clab on Docker Desktop is about local
-runs only. Whether the GitHub runner's kernel has `netem` is a new open
+The open question about clab on Docker Desktop is about local runs only. Whether the GitHub runner's kernel has `netem` is a new open
 question, checked on the first CI chaos run.
