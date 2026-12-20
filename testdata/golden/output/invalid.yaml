@@ -7,8 +7,8 @@ devices:
       platform: iosxe
       profile_verified: false
       region: us-central1
-      resolved_sha256: 15205cfa404963a4d71f22853e27167b8d158329c4d43e0caf0fb0effe0ce3b3
-      software_version: 17.12.4
+      resolved_sha256: bb7e257b11d54b22c15bc6243813c53b0597f49726317a017edb32242563266f
+      software_version: ""
       warnings: 0
 errors: 1
 issues:

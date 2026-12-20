@@ -683,7 +683,7 @@ Firmware requests a software upgrade or downgrade.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `target_version` | string (version) | yes | Software version the device should run after the change, for example 17.12.5.  Required. Same as or older than target.software_version is a warning (CV2015). |
+| `target_version` | string (version) | yes | Software version the device should run after the change, for example 17.12.5.  Required. Same as or older than a set target.software_version is a warning (CV2015). |
 | `image` | string | yes | Location of the software image. Required. Never put credentials in it. Firmware  changes run alone, never mixed with config changes (ADR-0016). |
 | `sha512` | string |  | Expected SHA-512 checksum of the image, in hex. Optional. The validator does not  check it; how the executor uses it is not defined yet (phase 9). |
 | `install_mode` | one of `install`, `bundle` |  | How the new image is put in place: install mode or bundle mode. |
@@ -2300,7 +2300,7 @@ Target identifies the device and the hardware, license and firmware the
 | `mode` | one of `autonomous`, `controller` |  | How the device is managed. Optional. Autonomous means gleip configures it  directly; controller is rejected by the validator (CV3001, ADR-0011). |
 | `model` | string | yes | Hardware model, for example C9300-48P. Required. Selects the model profile whose  port, feature and scale limits the validator enforces. |
 | `license` | string |  | License level the device runs, for example network-advantage. Optional. Features the  model profile disallows for this license are reported (CV5105; a warning while the  profile is unverified). |
-| `software_version` | string (version) | yes | Software version the caller says the device runs, for example 17.12.4. Required.  The validator applies the model profile's firmware limits from it. |
+| `software_version` | string (version) |  | Software version the caller asserts the device runs, for example 17.12.4. Optional  (ADR-0053): the executor reads the real version at precheck. When set, the validator  checks it against the model profile and precheck refuses a device that runs another  version. When unset, version-gated features are checked against every supported release. |
 | `serial` | string |  | Chassis serial number the caller expects. Optional. Compared with the serial the  poller reads from the device to catch a wrong or swapped box. Cisco: show inventory |
 | `mgmt_address` | string (ip) | yes | IP address Gleipnet uses to reach the device management plane. Required. Must be a  valid IPv4 or IPv6 address. |
 | `mgmt_vrf` | string |  | VRF that carries management traffic to the device, for example Mgmt-vrf. Optional.  No validator rule reads it yet. |

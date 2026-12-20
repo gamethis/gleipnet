@@ -7,8 +7,8 @@ devices:
       platform: iosxe
       profile_verified: false
       region: us-central1
-      resolved_sha256: c4bcb06302a11eb1ca7adb9ea2e926fc7b4068aa00044da2f98f7b1a75c30cb3
-      software_version: 17.12.4
+      resolved_sha256: e18399bfa0e4ca17585c87852f0bcc994f2b9908b8f9836521a99de53492d6c6
+      software_version: ""
       warnings: 0
     - device: c8300-dc1-wan01
       errors: 0
@@ -18,8 +18,8 @@ devices:
       platform: iosxe
       profile_verified: false
       region: us-central1
-      resolved_sha256: 21063d14f6d21e117929fe36e49ddf97f9f2fcef87eba9bc08875ecbd7520bf3
-      software_version: 17.12.4
+      resolved_sha256: 6c2e08d1905cafbda87efd29863b8178ac7933e6ca2a3fd4032be60fde1fd56b
+      software_version: ""
       warnings: 0
     - device: n9k-eqx-ch2-leaf01
       errors: 0
@@ -29,8 +29,8 @@ devices:
       platform: nxos
       profile_verified: false
       region: us-central1
-      resolved_sha256: de2101e1ddc704f2061a12c4cd1cac1162df574385a74a1d1968134e60e5f276
-      software_version: 10.4.3
+      resolved_sha256: 156c9493c8d7fad729d8d2cca84dd0eb2cbdf614452f22b22417ee1f0e0e06ef
+      software_version: ""
       warnings: 0
     - device: asr9k-eqx-dc2-core01
       errors: 0
@@ -40,8 +40,8 @@ devices:
       platform: iosxr
       profile_verified: false
       region: us-east4
-      resolved_sha256: d36f38e5f3eb0e228c2aa90258f765ce0282807b97764602216ce7635cff5ab9
-      software_version: 7.11.2
+      resolved_sha256: 6e4eb96c2adeb00fafed65969872f33b5a8417c304ae9fe80070f5f9d4365e1b
+      software_version: ""
       warnings: 0
     - device: c2960x-st0417-01
       errors: 0
@@ -51,8 +51,8 @@ devices:
       platform: ios
       profile_verified: false
       region: us-west1
-      resolved_sha256: 88280998cba5cf3d455b4519bfa488798bd2d00bae449ae9a393cf61ede16e28
-      software_version: 15.2(7)E9
+      resolved_sha256: 7fc962bd71349e2cb313224032ba2c8f5fae404640575950f9a7f6b45fe475f4
+      software_version: ""
       warnings: 1
 errors: 0
 issues:

@@ -12,11 +12,11 @@
         "region": "us-east4",
         "platform": "iosxr",
         "model": "ASR-9901",
-        "software_version": "7.11.2",
+        "software_version": "",
         "model_profile": "asr-9901",
         "profile_verified": false,
         "in_scope": true,
-        "resolved_sha256": "1cafe68dabf606e8f0d2db18330ba367da9deeea08481e98f6c00554a3c82f7f",
+        "resolved_sha256": "b8679991281983ff269713a4cbf8aa32dfaac1180fcb38c766ee048b4778971d",
         "errors": 1,
         "warnings": 1
       }
@@ -41,7 +41,7 @@
   "hashes": [
     {
       "device": "r1",
-      "hash": "1cafe68dabf606e8f0d2db18330ba367da9deeea08481e98f6c00554a3c82f7f"
+      "hash": "b8679991281983ff269713a4cbf8aa32dfaac1180fcb38c766ee048b4778971d"
     }
   ]
 }

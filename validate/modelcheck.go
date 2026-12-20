@@ -101,10 +101,43 @@ func checkFirmware(d spec.ResolvedDevice, p *ModelProfile, features []FeatureUse
 	}
 	for _, u := range features {
 		min, ok := sw.FeatureMinVersion[u.Feature]
-		if ok && d.Target.SoftwareVersion != "" && CompareVersions(d.Target.SoftwareVersion, min) < 0 {
-			emit(CodeModelFirmware, sev, u.Path, "%s needs software %s or later; device runs %s%s",
-				u.Feature, min, d.Target.SoftwareVersion, note)
+		switch {
+		case !ok:
+		case d.Target.SoftwareVersion != "":
+			if CompareVersions(d.Target.SoftwareVersion, min) < 0 {
+				emit(CodeModelFirmware, sev, u.Path, "%s needs software %s or later; device runs %s%s",
+					u.Feature, min, d.Target.SoftwareVersion, note)
+			}
+		case len(sw.Supported) > 0:
+			checkFeatureAcrossTrains(u, min, sw.Supported, sev, note, emit)
 		}
+	}
+}
+
+// checkFeatureAcrossTrains applies ADR-0053 decision 3 when no software
+// version is declared: a feature no supported train has is an error; one
+// only some trains have is a warning, decided on fact at executor precheck.
+func checkFeatureAcrossTrains(u FeatureUse, min string, supported []string, sev Severity, note string, emit emitter) {
+	oldest, all := "", true
+	for _, pat := range supported {
+		base := strings.TrimSuffix(pat, ".x")
+		has := CompareVersions(base, min) >= 0 // every release of the train has it
+		if !has {
+			all = false
+			has = versionMatches(min, pat) // the train's later releases have it
+		}
+		if has && (oldest == "" || CompareVersions(base, strings.TrimSuffix(oldest, ".x")) < 0) {
+			oldest = pat
+		}
+	}
+	switch {
+	case oldest == "":
+		emit(CodeModelFirmware, sev, u.Path, "%s needs software %s or later; no supported release has it (supported: %s)%s",
+			u.Feature, min, strings.Join(supported, ", "), note)
+	case !all:
+		emit(CodeModelFirmware, SeverityWarning, u.Path,
+			"%s needs software %s or later; supported from %s on, not on every supported release; checked again at precheck",
+			u.Feature, min, oldest)
 	}
 }
 

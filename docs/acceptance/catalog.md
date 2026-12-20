@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 235 cases: 18 implemented, 217 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 237 cases: 20 implemented, 217 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -164,6 +164,26 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL015`
 - **When:** start, then send SIGTERM
 - **Then:** a "without TLS" warning is logged; the process exits 0 within 15 s and the gRPC port closes
 - **Features:** `validator.grpc.shutdown`, `security.tls-insecure-warns`
+
+## VER
+
+### ACC-VER-006: With no software version declared, a feature no supported release has is an error
+
+Phase 1 · level `fake` · **implemented** · `TestACCVER006`
+
+- **Given:** test/acceptance/testdata/all-fields/frr-srv6.yaml without target.software_version, and an FRR profile whose supported trains stop at 10.2.x
+- **When:** gleip validate -f &lt;file&gt; --model-catalog &lt;dir&gt; --output json
+- **Then:** SRv6 static SIDs give a CV5102 error saying no supported release has them; exit 1 (ADR-0053 decision 3)
+- **Features:** `validator.model-limits`
+
+### ACC-VER-007: With no software version declared, a feature only some supported releases have is a warning
+
+Phase 1 · level `fake` · **implemented** · `TestACCVER007`
+
+- **Given:** test/acceptance/testdata/all-fields/frr-srv6.yaml without target.software_version, on the built-in FRR profile (10.0.x to 10.7.x)
+- **When:** gleip validate -f &lt;file&gt; --output json
+- **Then:** SRv6 static SIDs and the uA behavior give CV5102 warnings naming 10.3.x and 10.4.x; no errors; exit 0 (ADR-0053 decision 3)
+- **Features:** `validator.model-limits`
 
 ## Config items
 
@@ -2118,7 +2138,7 @@ Phase 10 · level `lab` · **planned**
 | `validator.rejects-invalid` | ACC-VAL-002 |
 | `validator.controller-mode-rejected` | ACC-VAL-002 |
 | `validator.secret-literal-rejected` | ACC-VAL-002 |
-| `validator.model-limits` | ACC-VAL-008 |
+| `validator.model-limits` | ACC-VAL-008, ACC-VER-006, ACC-VER-007 |
 | `validator.platform.frr` | ACC-VAL-016 |
 | `validator.srv6` | ACC-VAL-017 |
 | `validator.config-accepted` | ACC-CFG-000 |
