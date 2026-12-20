@@ -91,6 +91,10 @@ changes, vet, lint, vuln, apidiff, unit, fuzz, importer, acceptance and docs
 tests, race, coverage of at least 95%, static build.
 Green means that one command passed on the exact tree being merged.
 
+On GitHub, `.github/workflows/ci.yml` runs the same `task ci` on Linux
+(`ubuntu-latest`) for every pull request to `main` and every push to it.
+Nothing in the Taskfile may depend on WSL or Windows.
+
 ## The workflow
 
 Every change follows these steps, in order.

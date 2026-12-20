@@ -1,0 +1,38 @@
+# CI (GN-16): the same gate as a local `task ci`, on Linux. Every pull
+# request to main must pass it before merging. Locally Go runs in WSL Debian
+# (ADR-0008); here it runs on GitHub's Ubuntu runner, so nothing in the
+# Taskfile may depend on WSL or Windows.
+name: ci
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags, for apidiff and buf breaking
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/go.mod   # the newer of the two modules
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: Gate
+        run: go tool -modfile=tools/go.mod task ci
