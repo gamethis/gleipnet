@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 353 cases: 18 implemented, 335 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 361 cases: 18 implemented, 343 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -2240,7 +2240,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** Validator with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys; config_api.auth also as a list, a YAML list in the config file and a comma-separated value (mtls,oidc) for the flag, the variable and the env file, with client_ca, tls.client_auth optional and the oidc settings set so the list is valid (the server has config_api.auth set to token and the caller sends the bearer token, because PUT is 403 when no auth method is enabled); every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** start validator serve and read GET /v1/config; start with config_api.auth given as an unknown method (mtls,foo), with an empty item (mtls,,oidc) and with a duplicate (mtls,mtls), in each form
 - **Then:** each value is in force and GET /v1/config names its source; the list is the same two methods, mtls and oidc, from the YAML list, from --config-api-auth mtls,oidc, from GLEIP_CONFIG_API_AUTH=mtls,oidc and from that line in an env file; config_api.auth is restart-only, so PUT does not set it; each malformed list exits 3 naming config_api.auth, before any storage or device contact
-- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. the oidc entry in the list is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11)
 - **Features:** `servers.validator.settings-sources`
 
 ### ACC-SRV-002: Validator: settings precedence is API &gt; flag &gt; env &gt; env file &gt; config file &gt; default
@@ -2309,7 +2309,7 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** the generated key list for Validator and docs/reference/settings.md, including config_api.auth, tls.client_auth, client_ca, oidc_issuer, oidc_audience, config_api_token and region
 - **When:** compare
-- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, tls.client_auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference; config_api.auth is a list (YAML list, comma-separated flag, variable and env file value); tls.client_auth takes none, optional or require and defaults to require when client_ca is set and to none when it is not; region is optional here; the page is current
+- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, tls.client_auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference, which must resolve to at least 32 bytes; config_api.auth is a list (YAML list, comma-separated flag, variable and env file value); tls.client_auth takes none, optional or require and defaults to require when client_ca is set and to none when it is not; region is optional here; the page is current
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.settings-forms`
 
@@ -2380,6 +2380,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** Publisher with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys; config_api.auth also as a list, a YAML list in the config file and a comma-separated value (mtls,oidc) for the flag, the variable and the env file, with client_ca, tls.client_auth optional and the oidc settings set so the list is valid (the server has config_api.auth set to token and the caller sends the bearer token, because PUT is 403 when no auth method is enabled); every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** start publisher serve and read GET /v1/config; start with config_api.auth given as an unknown method (mtls,foo), with an empty item (mtls,,oidc) and with a duplicate (mtls,mtls), in each form
 - **Then:** each value is in force and GET /v1/config names its source; the list is the same two methods, mtls and oidc, from the YAML list, from --config-api-auth mtls,oidc, from GLEIP_CONFIG_API_AUTH=mtls,oidc and from that line in an env file; config_api.auth is restart-only, so PUT does not set it; each malformed list exits 3 naming config_api.auth, before any storage or device contact
+- **Notes:** the oidc entry in the list is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11)
 - **Features:** `servers.publisher.settings-sources`
 
 ### ACC-SRV-016: Publisher: settings precedence is API &gt; flag &gt; env &gt; env file &gt; config file &gt; default
@@ -2442,7 +2443,7 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** the generated key list for Publisher and docs/reference/settings.md, including config_api.auth, tls.client_auth, client_ca, oidc_issuer, oidc_audience, config_api_token and region
 - **When:** compare
-- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, tls.client_auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference; config_api.auth is a list (YAML list, comma-separated flag, variable and env file value); tls.client_auth takes none, optional or require and defaults to require when client_ca is set and to none when it is not; region is optional here; the page is current
+- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, tls.client_auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference, which must resolve to at least 32 bytes; config_api.auth is a list (YAML list, comma-separated flag, variable and env file value); tls.client_auth takes none, optional or require and defaults to require when client_ca is set and to none when it is not; region is optional here; the page is current
 - **Features:** `servers.publisher.settings-forms`
 
 ### ACC-SRV-023: Publisher: every storage scheme works as source and output
@@ -2506,6 +2507,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** Executor with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys; config_api.auth also as a list, a YAML list in the config file and a comma-separated value (mtls,oidc) for the flag, the variable and the env file, with client_ca, tls.client_auth optional and the oidc settings set so the list is valid (the server has config_api.auth set to token and the caller sends the bearer token, because PUT is 403 when no auth method is enabled); every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** start executor serve --region r and read GET /v1/config; start with config_api.auth given as an unknown method (mtls,foo), with an empty item (mtls,,oidc) and with a duplicate (mtls,mtls), in each form
 - **Then:** each value is in force and GET /v1/config names its source; the list is the same two methods, mtls and oidc, from the YAML list, from --config-api-auth mtls,oidc, from GLEIP_CONFIG_API_AUTH=mtls,oidc and from that line in an env file; config_api.auth is restart-only, so PUT does not set it; each malformed list exits 3 naming config_api.auth, before any storage or device contact
+- **Notes:** the oidc entry in the list is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11)
 - **Features:** `servers.executor.settings-sources`
 
 ### ACC-SRV-030: Executor: settings precedence is API &gt; flag &gt; env &gt; env file &gt; config file &gt; default
@@ -2568,7 +2570,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** the generated key list for Executor and docs/reference/settings.md, including config_api.auth, tls.client_auth, client_ca, oidc_issuer, oidc_audience, config_api_token and region
 - **When:** compare
-- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, tls.client_auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference; config_api.auth is a list (YAML list, comma-separated flag, variable and env file value); tls.client_auth takes none, optional or require and defaults to require when client_ca is set and to none when it is not; region is required here, as ADR-0004 says; the page is current
+- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, tls.client_auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference, which must resolve to at least 32 bytes; config_api.auth is a list (YAML list, comma-separated flag, variable and env file value); tls.client_auth takes none, optional or require and defaults to require when client_ca is set and to none when it is not; region is required here, as ADR-0004 says; the page is current
 - **Features:** `servers.executor.settings-forms`
 
 ### ACC-SRV-037: Executor: every storage scheme works as source and output
@@ -2632,6 +2634,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** Poller with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys; config_api.auth also as a list, a YAML list in the config file and a comma-separated value (mtls,oidc) for the flag, the variable and the env file, with client_ca, tls.client_auth optional and the oidc settings set so the list is valid (the server has config_api.auth set to token and the caller sends the bearer token, because PUT is 403 when no auth method is enabled); every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** start poller serve --region r and read GET /v1/config; start with config_api.auth given as an unknown method (mtls,foo), with an empty item (mtls,,oidc) and with a duplicate (mtls,mtls), in each form
 - **Then:** each value is in force and GET /v1/config names its source; the list is the same two methods, mtls and oidc, from the YAML list, from --config-api-auth mtls,oidc, from GLEIP_CONFIG_API_AUTH=mtls,oidc and from that line in an env file; config_api.auth is restart-only, so PUT does not set it; each malformed list exits 3 naming config_api.auth, before any storage or device contact
+- **Notes:** the oidc entry in the list is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11)
 - **Features:** `servers.poller.settings-sources`
 
 ### ACC-SRV-044: Poller: settings precedence is API &gt; flag &gt; env &gt; env file &gt; config file &gt; default
@@ -2694,7 +2697,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** the generated key list for Poller and docs/reference/settings.md, including config_api.auth, tls.client_auth, client_ca, oidc_issuer, oidc_audience, config_api_token and region
 - **When:** compare
-- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, tls.client_auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference; config_api.auth is a list (YAML list, comma-separated flag, variable and env file value); tls.client_auth takes none, optional or require and defaults to require when client_ca is set and to none when it is not; region is required here, as ADR-0004 says; the page is current
+- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, tls.client_auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference, which must resolve to at least 32 bytes; config_api.auth is a list (YAML list, comma-separated flag, variable and env file value); tls.client_auth takes none, optional or require and defaults to require when client_ca is set and to none when it is not; region is required here, as ADR-0004 says; the page is current
 - **Features:** `servers.poller.settings-forms`
 
 ### ACC-SRV-051: Poller: every storage scheme works as source and output
@@ -2766,19 +2769,19 @@ Phase 2 · level `fake` · **planned**
 Phase 2 · level `fake` · **planned**
 
 - **Given:** validator serve over TLS with config_api.auth set to oidc and oidc_issuer and oidc_audience set; a fake issuer serving a JWKS over TLS that the server trusts; JWTs signed by a key in the JWKS with the right iss and aud and an exp an hour ahead, and others with a wrong iss, a wrong aud, an exp an hour past, a signature by a key not in the JWKS, alg none, and a malformed token; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
-- **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with each JWT as the bearer credential, then with no credential; count the JWKS fetches
-- **Then:** the valid JWT applies the change over HTTP and gRPC; every other JWT, and no credential, gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, and nothing changes; the log names oidc and one reason from the fixed list: missing with no credential, expired for the past exp, wrong_audience for the wrong aud, wrong_issuer for the wrong iss, bad_signature for the key not in the JWKS (an unknown kid) and for alg none (an alg not allow-listed), and malformed for the malformed token; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
-- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+- **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with each JWT as the bearer credential, then with no credential and with an empty bearer; count the JWKS fetches
+- **Then:** the valid JWT applies the change over HTTP and gRPC; every other JWT, and no credential, gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, and nothing changes; the log names oidc and one reason from the fixed list: missing with no credential, expired for the past exp, wrong_audience for the wrong aud, wrong_issuer for the wrong iss, bad_signature for the key not in the JWKS (an unknown kid) and for alg none (an alg not allow-listed), and malformed for the malformed token; an empty bearer is never accepted; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.validator.auth-oidc`
 
 ### ACC-SRV-059: Validator: config API auth token passes with the referenced secret and fails otherwise
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** validator serve over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
+- **Given:** validator serve over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret of 32 bytes or more; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with the right bearer token, with a wrong token of the same length, with a prefix of the right token, with the right token plus one more character, with an empty bearer, and with no credential; then start with config_api_token set to a literal
-- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, the log names token and a failed reason from the fixed list (missing with no credential; an empty bearer is missing or malformed), and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
-- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. The ADR's reason list (missing, malformed, bad_signature, expired, wrong_issuer, wrong_audience) has no reason for a bearer that differs from the token, so this case does not assert which one the log gives for it
+- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, the log names token and one reason from the fixed list (wrong_token for the wrong token, the prefix and the extra character; missing with no credential; an empty bearer never matches and is missing or malformed), and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. Constant-time comparison cannot be observed in a black-box case. It needs a unit test on the compare function or a review. This case checks equality semantics only
 - **Features:** `servers.validator.auth-token`
 
 ### ACC-SRV-060: Validator: config API auth with several methods enabled accepts any one that passes
@@ -2788,7 +2791,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** validator serve over TLS with config_api.auth set to mtls, oidc and token, each fully configured (client_ca set, tls.client_auth optional), with a valid and an invalid credential of each kind; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** PUT a reloadable change over HTTP and over gRPC with only a valid client cert, with only a valid JWT, and with only the valid token; then with a valid client cert and an invalid bearer, with the valid token and no client cert, with no valid credential, and with the valid token and a cert from another CA
 - **Then:** each valid credential alone applies the change; a request that passes any one method is authenticated even when its bearer is invalid; a bearer value is accepted if it passes oidc or token; with the valid token and a cert from another CA the handshake fails and nothing changes, because an untrusted cert is never ignored; with no valid credential the answer is 401 and UNAUTHENTICATED with a body that only says authentication failed and one WWW-Authenticate challenge per enabled bearer method (two here, oidc and token), nothing changes, and the log has one entry per enabled method with its reason from the fixed list (missing for the method with nothing to check) and no credential
-- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.validator.auth-multiple`
 
 ### ACC-SRV-061: Validator: the config update call is 403 with no auth method, and always under insecure_http
@@ -2807,8 +2810,8 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** validator serve over TLS with config_api.auth set to mtls, oidc and token, client_ca set and tls.client_auth optional, at log level trace; the real config_api_token, a wrong token and a JWT with a wrong aud registered as secrets for the output scan
 - **When:** PUT with the wrong token, with the wrong-aud JWT and with no credential, over HTTP and over gRPC; connect with a client cert from another CA; scan every response body and header, every log line, GET /v1/config and /metrics
-- **Then:** each PUT answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID, and its detail only says authentication failed, naming no method and no reason; the log lines carry the request ID, one entry per method tried and its reason from the fixed list (oidc is wrong_audience for the wrong-aud JWT, missing with no credential; token names a failed reason for the wrong token); the cert from another CA fails the handshake and nothing is processed; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
-- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+- **Then:** each PUT answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID, and its detail only says authentication failed, naming no method and no reason; the log lines carry the request ID, one entry per method tried and its reason from the fixed list (oidc is wrong_audience for the wrong-aud JWT, missing with no credential; token is wrong_token for the wrong token); the cert from another CA fails the handshake and nothing is processed; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.validator.auth-no-leak`
 
 ### ACC-SRV-063: Validator: with the OIDC JWKS unreachable, oidc fails closed and the other methods keep working
@@ -2818,7 +2821,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** validator serve over TLS with config_api.auth set to oidc, token and mtls; the issuer's JWKS endpoint refusing connections, then answering with a certificate no trusted CA signed, then reachable; a valid JWT, the valid token and a valid client cert; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** start the server with the endpoint refusing connections; PUT a reloadable change with each credential in each of the three states; read /healthz and GET /v1/config
 - **Then:** the server starts and keeps serving with the endpoint down; while it is down or answering with the untrusted certificate the JWT gets 401 and UNAUTHENTICATED naming oidc, is never accepted from unverified keys, and changes nothing; the token and the client cert still apply the change in all three states; once the endpoint is reachable the JWT works without a restart
-- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. Starts with an empty cache. How long keys stay cached, when they refresh and what expiry does are in ACC-SRV-097
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. Starts with an empty cache. How long keys stay cached, when they refresh and what expiry does are in ACC-SRV-097. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.validator.auth-jwks`
 
 ### ACC-SRV-064: Validator: region is optional, restart-only, and labels logs and metrics when set
@@ -2835,9 +2838,9 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** validator serve with config_api.auth set to token; a driver that can cause each case: a body that cannot be parsed, an invalid value, an unknown key, a literal for a secret key, no credential, a restart-only key, an unknown resource, a method the path does not allow, a stale If-Match on PUT /v1/config, a missing If-Match, a stale expected hash on the gRPC update, a body over the size limit, a wrong content type, calls over a rate limit set low, an injected internal fault, a server that is not ready or shutting down, an unreachable storage backend, a storage call that times out and POST /v1/validate with a config that has errors, with a body that cannot be parsed and with an invalid request
+- **Given:** validator serve with config_api.auth set to token; a driver that can cause each case: a body that cannot be parsed, an invalid value, an unknown key, a literal for a secret key, no credential, a restart-only key, an unknown resource, a method the path does not allow, a stale If-Match on PUT /v1/config, a missing If-Match, a stale expected hash on the gRPC update, a body over the size limit, a wrong content type, calls over a rate limit set low, an injected internal fault, a server that is not ready or shutting down, an unreachable storage backend, a storage call that times out and POST /v1/validate with a config that has errors, with a document that cannot be parsed, with a request the server cannot read as a request (a broken multipart body) and with an invalid request
 - **When:** make each call over HTTP and the matching call over gRPC; start with a missing required key, a bad env file, an unknown GLEIP_ key, a backend without conditional writes, and an unreachable storage backend
-- **Then:** each case answers its row of the status table: 400 and INVALID_ARGUMENT for a body that cannot be parsed; 422 and INVALID_ARGUMENT for an invalid value, an unknown key and a literal for a secret key that is not restart-only; 401 with WWW-Authenticate and UNAUTHENTICATED for no or a failed credential; 403 and PERMISSION_DENIED with the update call disabled; 404 and NOT_FOUND for an unknown resource; 405 with Allow, listing the methods the path does take, for a method the path does not allow (gRPC: UNIMPLEMENTED for a call the service lacks); 409 and FAILED_PRECONDITION for a restart-only key; 412 and ABORTED for a stale If-Match or expected hash, on PUT /v1/config; 428 and FAILED_PRECONDITION for a missing If-Match, on PUT /v1/config; 413 and RESOURCE_EXHAUSTED for a body over the limit; 415 and INVALID_ARGUMENT for a wrong content type; 429 with Retry-After and RESOURCE_EXHAUSTED over the rate limit; 500 and INTERNAL for the fault; 503 with Retry-After and UNAVAILABLE when not ready (/readyz included), shutting down or storage is unreachable; 504 and DEADLINE_EXCEEDED for a storage timeout; each case has one HTTP status and one gRPC code; every HTTP error body is application/problem+json with type, title, status, detail and the request ID, status equals the HTTP code, and detail holds no secret, token or rejected literal; every HTTP status seen is a standard RFC 9110 code; success is 200 or 204 with gRPC OK; POST /v1/validate with a config that has errors is 200 with the report and valid false, and gRPC is OK with valid false, while 422 is only for an invalid request; the order of the checks is ACC-SRV-101; start-up with a missing required key, a bad env file, an unknown GLEIP_ key or a backend without conditional writes exits 3, start-up with storage unreachable exits 4, and neither serves
+- **Then:** each case answers its row of the status table: 400 and INVALID_ARGUMENT for a PUT /v1/config body that cannot be parsed, and for a validate request the server cannot read as a request; 422 and INVALID_ARGUMENT for an invalid value, an unknown key and a literal for a secret key that is not restart-only; 401 with WWW-Authenticate and UNAUTHENTICATED for no or a failed credential; 403 and PERMISSION_DENIED with the update call disabled; 404 and NOT_FOUND for an unknown resource; 405 with Allow, listing the methods the path does take, for a method the path does not allow (gRPC: UNIMPLEMENTED for a call the service lacks); 409 and FAILED_PRECONDITION for a restart-only key; 412 and ABORTED for a stale If-Match or expected hash, on PUT /v1/config; 428 and FAILED_PRECONDITION for a missing If-Match, on PUT /v1/config; 413 and RESOURCE_EXHAUSTED for a body over the limit; 415 and INVALID_ARGUMENT for a wrong content type; 429 with Retry-After and RESOURCE_EXHAUSTED over the rate limit; 500 and INTERNAL for the fault; 503 with Retry-After and UNAVAILABLE when not ready (/readyz included), shutting down or storage is unreachable; 504 and DEADLINE_EXCEEDED for a storage timeout; each case has one HTTP status and one gRPC code; every HTTP error body is application/problem+json with type, title, status, detail and the request ID, status equals the HTTP code, and detail holds no secret, token or rejected literal; every HTTP status seen is a standard RFC 9110 code; success is 200 or 204 with gRPC OK; POST /v1/validate with a config that has errors is 200 with the report and valid false, and so is a document that cannot be parsed, with a report holding a CV1xxx parse error; gRPC is OK with valid false for both; 400 is only for a request the server cannot read as a request; 422 is only for an invalid request; the order of the checks is ACC-SRV-101; start-up with a missing required key, a bad env file, an unknown GLEIP_ key or a backend without conditional writes exits 3, start-up with storage unreachable exits 4, and neither serves
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. The table is not one to one: 400, 415 and 422 all map to INVALID_ARGUMENT, 409 for a restart-only key and 428 to FAILED_PRECONDITION, 409 for a lock and 412 to ABORTED, and 413 and 429 to RESOURCE_EXHAUSTED. This case checks HTTP to gRPC per row, not the reverse; the shipped validator differs in three ways that a separate follow-up issue changes, with its own ACC-VAL cases: POST /v1/validate answers 422 with a report where this case expects 200 and valid false, error bodies are a plain error object and not problem+json, and /readyz answers 503 with no Retry-After
 - **Features:** `servers.validator.status-codes`
 
@@ -2856,18 +2859,19 @@ Phase 2 · level `fake` · **planned**
 Phase 2 · level `fake` · **planned**
 
 - **Given:** publisher serve over TLS with config_api.auth set to oidc and oidc_issuer and oidc_audience set; a fake issuer serving a JWKS over TLS that the server trusts; JWTs signed by a key in the JWKS with the right iss and aud and an exp an hour ahead, and others with a wrong iss, a wrong aud, an exp an hour past, a signature by a key not in the JWKS, alg none, and a malformed token; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
-- **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with each JWT as the bearer credential, then with no credential; count the JWKS fetches
-- **Then:** the valid JWT applies the change over HTTP and gRPC; every other JWT, and no credential, gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, and nothing changes; the log names oidc and one reason from the fixed list: missing with no credential, expired for the past exp, wrong_audience for the wrong aud, wrong_issuer for the wrong iss, bad_signature for the key not in the JWKS (an unknown kid) and for alg none (an alg not allow-listed), and malformed for the malformed token; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with each JWT as the bearer credential, then with no credential and with an empty bearer; count the JWKS fetches
+- **Then:** the valid JWT applies the change over HTTP and gRPC; every other JWT, and no credential, gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, and nothing changes; the log names oidc and one reason from the fixed list: missing with no credential, expired for the past exp, wrong_audience for the wrong aud, wrong_issuer for the wrong iss, bad_signature for the key not in the JWKS (an unknown kid) and for alg none (an alg not allow-listed), and malformed for the malformed token; an empty bearer is never accepted; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.publisher.auth-oidc`
 
 ### ACC-SRV-068: Publisher: config API auth token passes with the referenced secret and fails otherwise
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** publisher serve over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
+- **Given:** publisher serve over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret of 32 bytes or more; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with the right bearer token, with a wrong token of the same length, with a prefix of the right token, with the right token plus one more character, with an empty bearer, and with no credential; then start with config_api_token set to a literal
-- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, the log names token and a failed reason from the fixed list (missing with no credential; an empty bearer is missing or malformed), and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
-- **Notes:** The ADR's reason list (missing, malformed, bad_signature, expired, wrong_issuer, wrong_audience) has no reason for a bearer that differs from the token, so this case does not assert which one the log gives for it
+- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, the log names token and one reason from the fixed list (wrong_token for the wrong token, the prefix and the extra character; missing with no credential; an empty bearer never matches and is missing or malformed), and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
+- **Notes:** Constant-time comparison cannot be observed in a black-box case. It needs a unit test on the compare function or a review. This case checks equality semantics only
 - **Features:** `servers.publisher.auth-token`
 
 ### ACC-SRV-069: Publisher: config API auth with several methods enabled accepts any one that passes
@@ -2877,6 +2881,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** publisher serve over TLS with config_api.auth set to mtls, oidc and token, each fully configured (client_ca set, tls.client_auth optional), with a valid and an invalid credential of each kind; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** PUT a reloadable change over HTTP and over gRPC with only a valid client cert, with only a valid JWT, and with only the valid token; then with a valid client cert and an invalid bearer, with the valid token and no client cert, with no valid credential, and with the valid token and a cert from another CA
 - **Then:** each valid credential alone applies the change; a request that passes any one method is authenticated even when its bearer is invalid; a bearer value is accepted if it passes oidc or token; with the valid token and a cert from another CA the handshake fails and nothing changes, because an untrusted cert is never ignored; with no valid credential the answer is 401 and UNAUTHENTICATED with a body that only says authentication failed and one WWW-Authenticate challenge per enabled bearer method (two here, oidc and token), nothing changes, and the log has one entry per enabled method with its reason from the fixed list (missing for the method with nothing to check) and no credential
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.publisher.auth-multiple`
 
 ### ACC-SRV-070: Publisher: the config update call is 403 with no auth method, and always under insecure_http
@@ -2894,7 +2899,8 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** publisher serve over TLS with config_api.auth set to mtls, oidc and token, client_ca set and tls.client_auth optional, at log level trace; the real config_api_token, a wrong token and a JWT with a wrong aud registered as secrets for the output scan
 - **When:** PUT with the wrong token, with the wrong-aud JWT and with no credential, over HTTP and over gRPC; connect with a client cert from another CA; scan every response body and header, every log line, GET /v1/config and /metrics
-- **Then:** each PUT answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID, and its detail only says authentication failed, naming no method and no reason; the log lines carry the request ID, one entry per method tried and its reason from the fixed list (oidc is wrong_audience for the wrong-aud JWT, missing with no credential; token names a failed reason for the wrong token); the cert from another CA fails the handshake and nothing is processed; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Then:** each PUT answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID, and its detail only says authentication failed, naming no method and no reason; the log lines carry the request ID, one entry per method tried and its reason from the fixed list (oidc is wrong_audience for the wrong-aud JWT, missing with no credential; token is wrong_token for the wrong token); the cert from another CA fails the handshake and nothing is processed; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.publisher.auth-no-leak`
 
 ### ACC-SRV-072: Publisher: with the OIDC JWKS unreachable, oidc fails closed and the other methods keep working
@@ -2904,7 +2910,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** publisher serve over TLS with config_api.auth set to oidc, token and mtls; the issuer's JWKS endpoint refusing connections, then answering with a certificate no trusted CA signed, then reachable; a valid JWT, the valid token and a valid client cert; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** start the server with the endpoint refusing connections; PUT a reloadable change with each credential in each of the three states; read /healthz and GET /v1/config
 - **Then:** the server starts and keeps serving with the endpoint down; while it is down or answering with the untrusted certificate the JWT gets 401 and UNAUTHENTICATED naming oidc, is never accepted from unverified keys, and changes nothing; the token and the client cert still apply the change in all three states; once the endpoint is reachable the JWT works without a restart
-- **Notes:** Starts with an empty cache. How long keys stay cached, when they refresh and what expiry does are in ACC-SRV-098
+- **Notes:** Starts with an empty cache. How long keys stay cached, when they refresh and what expiry does are in ACC-SRV-098. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.publisher.auth-jwks`
 
 ### ACC-SRV-073: Publisher: region is optional, restart-only, and only labels logs and metrics
@@ -2941,18 +2947,19 @@ Phase 3 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** executor serve --region r over TLS with config_api.auth set to oidc and oidc_issuer and oidc_audience set; a fake issuer serving a JWKS over TLS that the server trusts; JWTs signed by a key in the JWKS with the right iss and aud and an exp an hour ahead, and others with a wrong iss, a wrong aud, an exp an hour past, a signature by a key not in the JWKS, alg none, and a malformed token; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
-- **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with each JWT as the bearer credential, then with no credential; count the JWKS fetches
-- **Then:** the valid JWT applies the change over HTTP and gRPC; every other JWT, and no credential, gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, and nothing changes; the log names oidc and one reason from the fixed list: missing with no credential, expired for the past exp, wrong_audience for the wrong aud, wrong_issuer for the wrong iss, bad_signature for the key not in the JWKS (an unknown kid) and for alg none (an alg not allow-listed), and malformed for the malformed token; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with each JWT as the bearer credential, then with no credential and with an empty bearer; count the JWKS fetches
+- **Then:** the valid JWT applies the change over HTTP and gRPC; every other JWT, and no credential, gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, and nothing changes; the log names oidc and one reason from the fixed list: missing with no credential, expired for the past exp, wrong_audience for the wrong aud, wrong_issuer for the wrong iss, bad_signature for the key not in the JWKS (an unknown kid) and for alg none (an alg not allow-listed), and malformed for the malformed token; an empty bearer is never accepted; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.executor.auth-oidc`
 
 ### ACC-SRV-077: Executor: config API auth token passes with the referenced secret and fails otherwise
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** executor serve --region r over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
+- **Given:** executor serve --region r over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret of 32 bytes or more; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with the right bearer token, with a wrong token of the same length, with a prefix of the right token, with the right token plus one more character, with an empty bearer, and with no credential; then start with config_api_token set to a literal
-- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, the log names token and a failed reason from the fixed list (missing with no credential; an empty bearer is missing or malformed), and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
-- **Notes:** The ADR's reason list (missing, malformed, bad_signature, expired, wrong_issuer, wrong_audience) has no reason for a bearer that differs from the token, so this case does not assert which one the log gives for it
+- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, the log names token and one reason from the fixed list (wrong_token for the wrong token, the prefix and the extra character; missing with no credential; an empty bearer never matches and is missing or malformed), and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
+- **Notes:** Constant-time comparison cannot be observed in a black-box case. It needs a unit test on the compare function or a review. This case checks equality semantics only
 - **Features:** `servers.executor.auth-token`
 
 ### ACC-SRV-078: Executor: config API auth with several methods enabled accepts any one that passes
@@ -2962,6 +2969,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** executor serve --region r over TLS with config_api.auth set to mtls, oidc and token, each fully configured (client_ca set, tls.client_auth optional), with a valid and an invalid credential of each kind; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** PUT a reloadable change over HTTP and over gRPC with only a valid client cert, with only a valid JWT, and with only the valid token; then with a valid client cert and an invalid bearer, with the valid token and no client cert, with no valid credential, and with the valid token and a cert from another CA
 - **Then:** each valid credential alone applies the change; a request that passes any one method is authenticated even when its bearer is invalid; a bearer value is accepted if it passes oidc or token; with the valid token and a cert from another CA the handshake fails and nothing changes, because an untrusted cert is never ignored; with no valid credential the answer is 401 and UNAUTHENTICATED with a body that only says authentication failed and one WWW-Authenticate challenge per enabled bearer method (two here, oidc and token), nothing changes, and the log has one entry per enabled method with its reason from the fixed list (missing for the method with nothing to check) and no credential
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.executor.auth-multiple`
 
 ### ACC-SRV-079: Executor: the config update call is 403 with no auth method, and always under insecure_http
@@ -2979,7 +2987,8 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** executor serve --region r over TLS with config_api.auth set to mtls, oidc and token, client_ca set and tls.client_auth optional, at log level trace; the real config_api_token, a wrong token and a JWT with a wrong aud registered as secrets for the output scan
 - **When:** PUT with the wrong token, with the wrong-aud JWT and with no credential, over HTTP and over gRPC; connect with a client cert from another CA; scan every response body and header, every log line, GET /v1/config and /metrics
-- **Then:** each PUT answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID, and its detail only says authentication failed, naming no method and no reason; the log lines carry the request ID, one entry per method tried and its reason from the fixed list (oidc is wrong_audience for the wrong-aud JWT, missing with no credential; token names a failed reason for the wrong token); the cert from another CA fails the handshake and nothing is processed; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Then:** each PUT answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID, and its detail only says authentication failed, naming no method and no reason; the log lines carry the request ID, one entry per method tried and its reason from the fixed list (oidc is wrong_audience for the wrong-aud JWT, missing with no credential; token is wrong_token for the wrong token); the cert from another CA fails the handshake and nothing is processed; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.executor.auth-no-leak`
 
 ### ACC-SRV-081: Executor: with the OIDC JWKS unreachable, oidc fails closed and the other methods keep working
@@ -2989,7 +2998,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** executor serve --region r over TLS with config_api.auth set to oidc, token and mtls; the issuer's JWKS endpoint refusing connections, then answering with a certificate no trusted CA signed, then reachable; a valid JWT, the valid token and a valid client cert; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** start the server with the endpoint refusing connections; PUT a reloadable change with each credential in each of the three states; read /healthz and GET /v1/config
 - **Then:** the server starts and keeps serving with the endpoint down; while it is down or answering with the untrusted certificate the JWT gets 401 and UNAUTHENTICATED naming oidc, is never accepted from unverified keys, and changes nothing; the token and the client cert still apply the change in all three states; once the endpoint is reachable the JWT works without a restart
-- **Notes:** Starts with an empty cache. How long keys stay cached, when they refresh and what expiry does are in ACC-SRV-099
+- **Notes:** Starts with an empty cache. How long keys stay cached, when they refresh and what expiry does are in ACC-SRV-099. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.executor.auth-jwks`
 
 ### ACC-SRV-082: Executor: region is required, restart-only, and labels every log line and series
@@ -3026,18 +3035,19 @@ Phase 3 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** poller serve --region r over TLS with config_api.auth set to oidc and oidc_issuer and oidc_audience set; a fake issuer serving a JWKS over TLS that the server trusts; JWTs signed by a key in the JWKS with the right iss and aud and an exp an hour ahead, and others with a wrong iss, a wrong aud, an exp an hour past, a signature by a key not in the JWKS, alg none, and a malformed token; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
-- **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with each JWT as the bearer credential, then with no credential; count the JWKS fetches
-- **Then:** the valid JWT applies the change over HTTP and gRPC; every other JWT, and no credential, gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, and nothing changes; the log names oidc and one reason from the fixed list: missing with no credential, expired for the past exp, wrong_audience for the wrong aud, wrong_issuer for the wrong iss, bad_signature for the key not in the JWKS (an unknown kid) and for alg none (an alg not allow-listed), and malformed for the malformed token; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with each JWT as the bearer credential, then with no credential and with an empty bearer; count the JWKS fetches
+- **Then:** the valid JWT applies the change over HTTP and gRPC; every other JWT, and no credential, gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, and nothing changes; the log names oidc and one reason from the fixed list: missing with no credential, expired for the past exp, wrong_audience for the wrong aud, wrong_issuer for the wrong iss, bad_signature for the key not in the JWKS (an unknown kid) and for alg none (an alg not allow-listed), and malformed for the malformed token; an empty bearer is never accepted; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.poller.auth-oidc`
 
 ### ACC-SRV-086: Poller: config API auth token passes with the referenced secret and fails otherwise
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** poller serve --region r over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
+- **Given:** poller serve --region r over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret of 32 bytes or more; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** PUT a reloadable change over HTTP (Authorization: Bearer) and over gRPC (authorization: Bearer metadata) with the right bearer token, with a wrong token of the same length, with a prefix of the right token, with the right token plus one more character, with an empty bearer, and with no credential; then start with config_api_token set to a literal
-- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, the log names token and a failed reason from the fixed list (missing with no credential; an empty bearer is missing or malformed), and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
-- **Notes:** The ADR's reason list (missing, malformed, bad_signature, expired, wrong_issuer, wrong_audience) has no reason for a bearer that differs from the token, so this case does not assert which one the log gives for it
+- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED with a body that only says authentication failed and a WWW-Authenticate challenge, the log names token and one reason from the fixed list (wrong_token for the wrong token, the prefix and the extra character; missing with no credential; an empty bearer never matches and is missing or malformed), and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
+- **Notes:** Constant-time comparison cannot be observed in a black-box case. It needs a unit test on the compare function or a review. This case checks equality semantics only
 - **Features:** `servers.poller.auth-token`
 
 ### ACC-SRV-087: Poller: config API auth with several methods enabled accepts any one that passes
@@ -3047,6 +3057,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** poller serve --region r over TLS with config_api.auth set to mtls, oidc and token, each fully configured (client_ca set, tls.client_auth optional), with a valid and an invalid credential of each kind; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** PUT a reloadable change over HTTP and over gRPC with only a valid client cert, with only a valid JWT, and with only the valid token; then with a valid client cert and an invalid bearer, with the valid token and no client cert, with no valid credential, and with the valid token and a cert from another CA
 - **Then:** each valid credential alone applies the change; a request that passes any one method is authenticated even when its bearer is invalid; a bearer value is accepted if it passes oidc or token; with the valid token and a cert from another CA the handshake fails and nothing changes, because an untrusted cert is never ignored; with no valid credential the answer is 401 and UNAUTHENTICATED with a body that only says authentication failed and one WWW-Authenticate challenge per enabled bearer method (two here, oidc and token), nothing changes, and the log has one entry per enabled method with its reason from the fixed list (missing for the method with nothing to check) and no credential
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.poller.auth-multiple`
 
 ### ACC-SRV-088: Poller: the config update call is 403 with no auth method, and always under insecure_http
@@ -3064,7 +3075,8 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** poller serve --region r over TLS with config_api.auth set to mtls, oidc and token, client_ca set and tls.client_auth optional, at log level trace; the real config_api_token, a wrong token and a JWT with a wrong aud registered as secrets for the output scan
 - **When:** PUT with the wrong token, with the wrong-aud JWT and with no credential, over HTTP and over gRPC; connect with a client cert from another CA; scan every response body and header, every log line, GET /v1/config and /metrics
-- **Then:** each PUT answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID, and its detail only says authentication failed, naming no method and no reason; the log lines carry the request ID, one entry per method tried and its reason from the fixed list (oidc is wrong_audience for the wrong-aud JWT, missing with no credential; token names a failed reason for the wrong token); the cert from another CA fails the handshake and nothing is processed; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Then:** each PUT answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID, and its detail only says authentication failed, naming no method and no reason; the log lines carry the request ID, one entry per method tried and its reason from the fixed list (oidc is wrong_audience for the wrong-aud JWT, missing with no credential; token is wrong_token for the wrong token); the cert from another CA fails the handshake and nothing is processed; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.poller.auth-no-leak`
 
 ### ACC-SRV-090: Poller: with the OIDC JWKS unreachable, oidc fails closed and the other methods keep working
@@ -3074,7 +3086,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** poller serve --region r over TLS with config_api.auth set to oidc, token and mtls; the issuer's JWKS endpoint refusing connections, then answering with a certificate no trusted CA signed, then reachable; a valid JWT, the valid token and a valid client cert; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** start the server with the endpoint refusing connections; PUT a reloadable change with each credential in each of the three states; read /healthz and GET /v1/config
 - **Then:** the server starts and keeps serving with the endpoint down; while it is down or answering with the untrusted certificate the JWT gets 401 and UNAUTHENTICATED naming oidc, is never accepted from unverified keys, and changes nothing; the token and the client cert still apply the change in all three states; once the endpoint is reachable the JWT works without a restart
-- **Notes:** Starts with an empty cache. How long keys stay cached, when they refresh and what expiry does are in ACC-SRV-100
+- **Notes:** Starts with an empty cache. How long keys stay cached, when they refresh and what expiry does are in ACC-SRV-100. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.poller.auth-jwks`
 
 ### ACC-SRV-091: Poller: region is required, restart-only, and labels every log line and series
@@ -3143,7 +3155,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** validator serve over TLS with config_api.auth set to oidc and token; a fake issuer serving a JWKS over TLS that the server trusts, with a Cache-Control max-age the case sets and a fetch counter; a test clock the server reads; a valid JWT for each key; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** serve the JWKS with max-age 3600, with max-age 60, with max-age 0, with max-age 172800, with no-store, with no-cache and with no Cache-Control, one run each, and PUT a reloadable change with a valid JWT over HTTP and over gRPC (authorization: Bearer metadata) one second before and one second after the expected expiry; with a JWT whose kid is not in the cache, sent twice within a minute and again more than a minute after the last fetch, the key published in the JWKS first; then let the cache expire with the endpoint down
 - **Then:** max-age 3600 and no Cache-Control both keep the keys for one hour: one fetch before the second, a second fetch after; max-age 60, max-age 0, no-store and no-cache are each held to 5 minutes, and max-age 172800 to 24 hours; an unknown kid triggers one refresh, a second unknown kid within a minute triggers none and gets 401 with the log reason bad_signature, and one after a minute refreshes again; a JWT signed by a key that the refresh published is accepted; once the cache has expired and the refresh fails, a JWT signed by a key from the expired set gets 401 and UNAUTHENTICATED, because expired keys are never used, while the token still applies the change; when the endpoint is reachable again the JWT works without a restart
-- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.validator.auth-jwks-cache`
 
 ### ACC-SRV-098: Publisher: the OIDC JWKS is cached for its max-age held between 5 minutes and 24 hours, an unknown kid refreshes at most once a minute, and expired keys are never used
@@ -3153,6 +3165,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** publisher serve over TLS with config_api.auth set to oidc and token; a fake issuer serving a JWKS over TLS that the server trusts, with a Cache-Control max-age the case sets and a fetch counter; a test clock the server reads; a valid JWT for each key; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** serve the JWKS with max-age 3600, with max-age 60, with max-age 0, with max-age 172800, with no-store, with no-cache and with no Cache-Control, one run each, and PUT a reloadable change with a valid JWT over HTTP and over gRPC (authorization: Bearer metadata) one second before and one second after the expected expiry; with a JWT whose kid is not in the cache, sent twice within a minute and again more than a minute after the last fetch, the key published in the JWKS first; then let the cache expire with the endpoint down
 - **Then:** max-age 3600 and no Cache-Control both keep the keys for one hour: one fetch before the second, a second fetch after; max-age 60, max-age 0, no-store and no-cache are each held to 5 minutes, and max-age 172800 to 24 hours; an unknown kid triggers one refresh, a second unknown kid within a minute triggers none and gets 401 with the log reason bad_signature, and one after a minute refreshes again; a JWT signed by a key that the refresh published is accepted; once the cache has expired and the refresh fails, a JWT signed by a key from the expired set gets 401 and UNAUTHENTICATED, because expired keys are never used, while the token still applies the change; when the endpoint is reachable again the JWT works without a restart
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.publisher.auth-jwks-cache`
 
 ### ACC-SRV-099: Executor: the OIDC JWKS is cached for its max-age held between 5 minutes and 24 hours, an unknown kid refreshes at most once a minute, and expired keys are never used
@@ -3162,6 +3175,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** executor serve --region r over TLS with config_api.auth set to oidc and token; a fake issuer serving a JWKS over TLS that the server trusts, with a Cache-Control max-age the case sets and a fetch counter; a test clock the server reads; a valid JWT for each key; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** serve the JWKS with max-age 3600, with max-age 60, with max-age 0, with max-age 172800, with no-store, with no-cache and with no Cache-Control, one run each, and PUT a reloadable change with a valid JWT over HTTP and over gRPC (authorization: Bearer metadata) one second before and one second after the expected expiry; with a JWT whose kid is not in the cache, sent twice within a minute and again more than a minute after the last fetch, the key published in the JWKS first; then let the cache expire with the endpoint down
 - **Then:** max-age 3600 and no Cache-Control both keep the keys for one hour: one fetch before the second, a second fetch after; max-age 60, max-age 0, no-store and no-cache are each held to 5 minutes, and max-age 172800 to 24 hours; an unknown kid triggers one refresh, a second unknown kid within a minute triggers none and gets 401 with the log reason bad_signature, and one after a minute refreshes again; a JWT signed by a key that the refresh published is accepted; once the cache has expired and the refresh fails, a JWT signed by a key from the expired set gets 401 and UNAUTHENTICATED, because expired keys are never used, while the token still applies the change; when the endpoint is reachable again the JWT works without a restart
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.executor.auth-jwks-cache`
 
 ### ACC-SRV-100: Poller: the OIDC JWKS is cached for its max-age held between 5 minutes and 24 hours, an unknown kid refreshes at most once a minute, and expired keys are never used
@@ -3171,6 +3185,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** poller serve --region r over TLS with config_api.auth set to oidc and token; a fake issuer serving a JWKS over TLS that the server trusts, with a Cache-Control max-age the case sets and a fetch counter; a test clock the server reads; a valid JWT for each key; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
 - **When:** serve the JWKS with max-age 3600, with max-age 60, with max-age 0, with max-age 172800, with no-store, with no-cache and with no Cache-Control, one run each, and PUT a reloadable change with a valid JWT over HTTP and over gRPC (authorization: Bearer metadata) one second before and one second after the expected expiry; with a JWT whose kid is not in the cache, sent twice within a minute and again more than a minute after the last fetch, the key published in the JWKS first; then let the cache expire with the endpoint down
 - **Then:** max-age 3600 and no Cache-Control both keep the keys for one hour: one fetch before the second, a second fetch after; max-age 60, max-age 0, no-store and no-cache are each held to 5 minutes, and max-age 172800 to 24 hours; an unknown kid triggers one refresh, a second unknown kid within a minute triggers none and gets 401 with the log reason bad_signature, and one after a minute refreshes again; a JWT signed by a key that the refresh published is accepted; once the cache has expired and the refresh fails, a JWT signed by a key from the expired set gets 401 and UNAUTHENTICATED, because expired keys are never used, while the token still applies the change; when the endpoint is reachable again the JWT works without a restart
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved
 - **Features:** `servers.poller.auth-jwks-cache`
 
 ### ACC-SRV-101: Validator: an update is checked in the order transport, authentication, parsing, restart-only keys, values
@@ -3209,6 +3224,86 @@ Phase 3 · level `fake` · **planned**
 - **When:** PUT /v1/config over HTTP and send the gRPC update call with: a body that cannot be parsed; a body over the size limit; a wrong content type; a parseable body with a restart-only key and an invalid value; with a restart-only key and an unknown key; with only an invalid value; and a literal for config_api_token; each with the valid token, with a wrong token and, on the second server, with no credential, and each with the current If-Match, a stale one and none; and once over plain HTTP
 - **Then:** plain HTTP is refused before anything else; on the server with no method enabled every body gets 403 and PERMISSION_DENIED, before any credential is read, whatever the credential and If-Match; with a wrong token every body gets 401 and UNAUTHENTICATED, whatever the body and If-Match; with the valid token an oversized body gets 413 and RESOURCE_EXHAUSTED even if its type is wrong and it cannot be parsed, a wrong content type gets 415 even if it cannot be parsed (HTTP only), and a body that cannot be parsed gets 400 and INVALID_ARGUMENT, each whatever the If-Match; a parseable body with no If-Match gets 428 and FAILED_PRECONDITION, and with a stale one 412 and ABORTED, even when it holds a restart-only key or an invalid value; with the current If-Match a restart-only key and an invalid value gets 409 and FAILED_PRECONDITION naming the key, not 422, and so does a restart-only key with an unknown key; a literal for config_api_token gets 409 naming the key, and the literal appears in no response, log, GET /v1/config or metric; a body with only an invalid value gets 422 and INVALID_ARGUMENT; nothing changes in any case
 - **Features:** `servers.poller.check-order`
+
+### ACC-SRV-105: Validator: OIDC JWTs need exp, allow at most 60 seconds of skew, check nbf, and accept only RS256, PS256, ES256 and EdDSA with a matching key type
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve over TLS with config_api.auth set to oidc; a fake issuer serving over TLS a JWKS with an RSA, an EC and an Ed25519 key; a test clock; JWTs with the right iss and aud signed with RS256, PS256, ES256 and EdDSA by the matching keys, with no exp, with exp 30 seconds past, with exp 2 minutes past, with nbf 10 minutes ahead and with nbf in the past; JWTs signed with HS256 using the RSA public key as the secret, with alg none, with RS384, with ES384, and with alg RS256 naming the EC key; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
+- **When:** PUT a reloadable change over HTTP and over gRPC with each JWT as the bearer credential
+- **Then:** each of the four allowed algorithms applies the change; exp 30 seconds past, inside the skew, applies it, and exp 2 minutes past gets 401 and UNAUTHENTICATED with the log reason expired; a JWT with no exp gets 401; nbf 10 minutes ahead gets 401, and nbf in the past applies the change; HS256 with the public key as the secret, alg none, RS384, ES384 and an alg that does not match the key type each get 401 with the log reason bad_signature; nothing changes on any 401, and no JWT appears in the log or a response
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved. The ADR does not fix the log reason for a missing exp or for an nbf in the future, so this case asserts 401 only for them. Source: ADR-0054 Amendment 1 (PR #11), JWT rules
+- **Features:** `servers.validator.auth-jwt-rules`
+
+### ACC-SRV-106: Publisher: OIDC JWTs need exp, allow at most 60 seconds of skew, check nbf, and accept only RS256, PS256, ES256 and EdDSA with a matching key type
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve over TLS with config_api.auth set to oidc; a fake issuer serving over TLS a JWKS with an RSA, an EC and an Ed25519 key; a test clock; JWTs with the right iss and aud signed with RS256, PS256, ES256 and EdDSA by the matching keys, with no exp, with exp 30 seconds past, with exp 2 minutes past, with nbf 10 minutes ahead and with nbf in the past; JWTs signed with HS256 using the RSA public key as the secret, with alg none, with RS384, with ES384, and with alg RS256 naming the EC key; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
+- **When:** PUT a reloadable change over HTTP and over gRPC with each JWT as the bearer credential
+- **Then:** each of the four allowed algorithms applies the change; exp 30 seconds past, inside the skew, applies it, and exp 2 minutes past gets 401 and UNAUTHENTICATED with the log reason expired; a JWT with no exp gets 401; nbf 10 minutes ahead gets 401, and nbf in the past applies the change; HS256 with the public key as the secret, alg none, RS384, ES384 and an alg that does not match the key type each get 401 with the log reason bad_signature; nothing changes on any 401, and no JWT appears in the log or a response
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved. The ADR does not fix the log reason for a missing exp or for an nbf in the future, so this case asserts 401 only for them. Source: ADR-0054 Amendment 1 (PR #11), JWT rules
+- **Features:** `servers.publisher.auth-jwt-rules`
+
+### ACC-SRV-107: Executor: OIDC JWTs need exp, allow at most 60 seconds of skew, check nbf, and accept only RS256, PS256, ES256 and EdDSA with a matching key type
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r over TLS with config_api.auth set to oidc; a fake issuer serving over TLS a JWKS with an RSA, an EC and an Ed25519 key; a test clock; JWTs with the right iss and aud signed with RS256, PS256, ES256 and EdDSA by the matching keys, with no exp, with exp 30 seconds past, with exp 2 minutes past, with nbf 10 minutes ahead and with nbf in the past; JWTs signed with HS256 using the RSA public key as the secret, with alg none, with RS384, with ES384, and with alg RS256 naming the EC key; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
+- **When:** PUT a reloadable change over HTTP and over gRPC with each JWT as the bearer credential
+- **Then:** each of the four allowed algorithms applies the change; exp 30 seconds past, inside the skew, applies it, and exp 2 minutes past gets 401 and UNAUTHENTICATED with the log reason expired; a JWT with no exp gets 401; nbf 10 minutes ahead gets 401, and nbf in the past applies the change; HS256 with the public key as the secret, alg none, RS384, ES384 and an alg that does not match the key type each get 401 with the log reason bad_signature; nothing changes on any 401, and no JWT appears in the log or a response
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved. The ADR does not fix the log reason for a missing exp or for an nbf in the future, so this case asserts 401 only for them. Source: ADR-0054 Amendment 1 (PR #11), JWT rules
+- **Features:** `servers.executor.auth-jwt-rules`
+
+### ACC-SRV-108: Poller: OIDC JWTs need exp, allow at most 60 seconds of skew, check nbf, and accept only RS256, PS256, ES256 and EdDSA with a matching key type
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r over TLS with config_api.auth set to oidc; a fake issuer serving over TLS a JWKS with an RSA, an EC and an Ed25519 key; a test clock; JWTs with the right iss and aud signed with RS256, PS256, ES256 and EdDSA by the matching keys, with no exp, with exp 30 seconds past, with exp 2 minutes past, with nbf 10 minutes ahead and with nbf in the past; JWTs signed with HS256 using the RSA public key as the secret, with alg none, with RS384, with ES384, and with alg RS256 naming the EC key; every PUT sends If-Match with the current ETag from GET /v1/config, which is required
+- **When:** PUT a reloadable change over HTTP and over gRPC with each JWT as the bearer credential
+- **Then:** each of the four allowed algorithms applies the change; exp 30 seconds past, inside the skew, applies it, and exp 2 minutes past gets 401 and UNAUTHENTICATED with the log reason expired; a JWT with no exp gets 401; nbf 10 minutes ahead gets 401, and nbf in the past applies the change; HS256 with the public key as the secret, alg none, RS384, ES384 and an alg that does not match the key type each get 401 with the log reason bad_signature; nothing changes on any 401, and no JWT appears in the log or a response
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved. The ADR does not fix the log reason for a missing exp or for an nbf in the future, so this case asserts 401 only for them. Source: ADR-0054 Amendment 1 (PR #11), JWT rules
+- **Features:** `servers.poller.auth-jwt-rules`
+
+### ACC-SRV-109: Validator: start-up exits 3 when an enabled config API method lacks its settings, the token is short or empty, or the issuer is not https
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve over TLS; config_api.auth set to token, to oidc and to mtls one at a time; config_api_token as an env:// reference to a value of 0, 31 and 32 bytes, and unset; oidc_issuer set to an http URL, to an https URL and unset; oidc_audience set and unset; client_ca set and unset
+- **When:** start the server in each combination; on a server that starts, send PUT /v1/config with an empty bearer value
+- **Then:** token enabled with no config_api_token, or a value of 0 or 31 bytes, exits 3 naming config_api_token and never printing the value, and 32 bytes starts; oidc enabled with no oidc_issuer, with no oidc_audience, or with an issuer that is not https exits 3 naming the setting; mtls enabled with no client_ca exits 3 naming client_ca; each failed start exits before any storage or device contact and does not serve; an empty bearer on a server that started gets 401, whichever methods are enabled, and is never accepted
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved (the oidc rows). Source: ADR-0054 Amendment 1 (PR #11), start-up checks
+- **Features:** `servers.validator.auth-startup`
+
+### ACC-SRV-110: Publisher: start-up exits 3 when an enabled config API method lacks its settings, the token is short or empty, or the issuer is not https
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve over TLS; config_api.auth set to token, to oidc and to mtls one at a time; config_api_token as an env:// reference to a value of 0, 31 and 32 bytes, and unset; oidc_issuer set to an http URL, to an https URL and unset; oidc_audience set and unset; client_ca set and unset
+- **When:** start the server in each combination; on a server that starts, send PUT /v1/config with an empty bearer value
+- **Then:** token enabled with no config_api_token, or a value of 0 or 31 bytes, exits 3 naming config_api_token and never printing the value, and 32 bytes starts; oidc enabled with no oidc_issuer, with no oidc_audience, or with an issuer that is not https exits 3 naming the setting; mtls enabled with no client_ca exits 3 naming client_ca; each failed start exits before any storage or device contact and does not serve; an empty bearer on a server that started gets 401, whichever methods are enabled, and is never accepted
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved (the oidc rows). Source: ADR-0054 Amendment 1 (PR #11), start-up checks
+- **Features:** `servers.publisher.auth-startup`
+
+### ACC-SRV-111: Executor: start-up exits 3 when an enabled config API method lacks its settings, the token is short or empty, or the issuer is not https
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r over TLS; config_api.auth set to token, to oidc and to mtls one at a time; config_api_token as an env:// reference to a value of 0, 31 and 32 bytes, and unset; oidc_issuer set to an http URL, to an https URL and unset; oidc_audience set and unset; client_ca set and unset
+- **When:** start the server in each combination; on a server that starts, send PUT /v1/config with an empty bearer value
+- **Then:** token enabled with no config_api_token, or a value of 0 or 31 bytes, exits 3 naming config_api_token and never printing the value, and 32 bytes starts; oidc enabled with no oidc_issuer, with no oidc_audience, or with an issuer that is not https exits 3 naming the setting; mtls enabled with no client_ca exits 3 naming client_ca; each failed start exits before any storage or device contact and does not serve; an empty bearer on a server that started gets 401, whichever methods are enabled, and is never accepted
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved (the oidc rows). Source: ADR-0054 Amendment 1 (PR #11), start-up checks
+- **Features:** `servers.executor.auth-startup`
+
+### ACC-SRV-112: Poller: start-up exits 3 when an enabled config API method lacks its settings, the token is short or empty, or the issuer is not https
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r over TLS; config_api.auth set to token, to oidc and to mtls one at a time; config_api_token as an env:// reference to a value of 0, 31 and 32 bytes, and unset; oidc_issuer set to an http URL, to an https URL and unset; oidc_audience set and unset; client_ca set and unset
+- **When:** start the server in each combination; on a server that starts, send PUT /v1/config with an empty bearer value
+- **Then:** token enabled with no config_api_token, or a value of 0 or 31 bytes, exits 3 naming config_api_token and never printing the value, and 32 bytes starts; oidc enabled with no oidc_issuer, with no oidc_audience, or with an issuer that is not https exits 3 naming the setting; mtls enabled with no client_ca exits 3 naming client_ca; each failed start exits before any storage or device contact and does not serve; an empty bearer on a server that started gets 401, whichever methods are enabled, and is never accepted
+- **Notes:** oidc is pending the JWT library ADR (ADR-0054 Amendment 1, PR #11): it is specified but not built until a Proposed ADR for the JWT and JWKS library is approved (the oidc rows). Source: ADR-0054 Amendment 1 (PR #11), start-up checks
+- **Features:** `servers.poller.auth-startup`
 
 ## Feature index
 
@@ -3270,6 +3365,8 @@ Phase 3 · level `fake` · **planned**
 | `servers.validator.client-auth` | ACC-SRV-093 |
 | `servers.validator.auth-jwks-cache` | ACC-SRV-097 |
 | `servers.validator.check-order` | ACC-SRV-101 |
+| `servers.validator.auth-jwt-rules` | ACC-SRV-105 |
+| `servers.validator.auth-startup` | ACC-SRV-109 |
 | `servers.publisher.settings-sources` | ACC-SRV-015 |
 | `servers.publisher.settings-precedence` | ACC-SRV-016 |
 | `servers.publisher.settings-env-file` | ACC-SRV-017 |
@@ -3296,6 +3393,8 @@ Phase 3 · level `fake` · **planned**
 | `servers.publisher.client-auth` | ACC-SRV-094 |
 | `servers.publisher.auth-jwks-cache` | ACC-SRV-098 |
 | `servers.publisher.check-order` | ACC-SRV-102 |
+| `servers.publisher.auth-jwt-rules` | ACC-SRV-106 |
+| `servers.publisher.auth-startup` | ACC-SRV-110 |
 | `servers.executor.settings-sources` | ACC-SRV-029 |
 | `servers.executor.settings-precedence` | ACC-SRV-030 |
 | `servers.executor.settings-env-file` | ACC-SRV-031 |
@@ -3322,6 +3421,8 @@ Phase 3 · level `fake` · **planned**
 | `servers.executor.client-auth` | ACC-SRV-095 |
 | `servers.executor.auth-jwks-cache` | ACC-SRV-099 |
 | `servers.executor.check-order` | ACC-SRV-103 |
+| `servers.executor.auth-jwt-rules` | ACC-SRV-107 |
+| `servers.executor.auth-startup` | ACC-SRV-111 |
 | `servers.poller.settings-sources` | ACC-SRV-043 |
 | `servers.poller.settings-precedence` | ACC-SRV-044 |
 | `servers.poller.settings-env-file` | ACC-SRV-045 |
@@ -3348,6 +3449,8 @@ Phase 3 · level `fake` · **planned**
 | `servers.poller.client-auth` | ACC-SRV-096 |
 | `servers.poller.auth-jwks-cache` | ACC-SRV-100 |
 | `servers.poller.check-order` | ACC-SRV-104 |
+| `servers.poller.auth-jwt-rules` | ACC-SRV-108 |
+| `servers.poller.auth-startup` | ACC-SRV-112 |
 | `publisher.previews-no-secrets` | ACC-PUB-003 |
 | `publisher.bundle.contents` | ACC-PUB-005 |
 | `publisher.bundle.resolved` | ACC-PUB-006 |
