@@ -95,8 +95,8 @@ Every platform has acceptance cases per supported software release train.
   Maintenance (decided 2026-12-19). A train counts only when a cited vendor page
   shows that date; a train with no sourced Last Date of Support is left out.
 - The Cisco cases (`ACC-VER-001`..`004`) stay planned until the Cisco profiles
-  carry sourced lists, the fixtures are moved to sourced trains, and the
-  classic IOS matcher accepts rebuild suffixes.
+  carry sourced lists and the fixtures are moved to sourced trains. The
+  classic IOS matcher already accepts rebuild suffixes (GN-5).
 
 ## Consequences
 

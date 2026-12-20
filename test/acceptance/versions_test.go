@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"testing"
 
@@ -21,7 +20,7 @@ import (
 // without editing this file.
 
 // versionCases maps each platform to its validator-matrix case. A platform
-// the validator knows that is missing here fails TestVersionMatrixCoverage.
+// with model profiles that is missing here fails TestVersionMatrixCoverage.
 var versionCases = map[string]string{
 	"iosxe": "ACC-VER-001",
 	"nxos":  "ACC-VER-002",
@@ -80,7 +79,7 @@ func sampleVersion(train string) string {
 	return train
 }
 
-// fixtureDoc is a parsed ConfigSet with the index of each device by model.
+// fixtureDoc is a parsed ConfigSet and the file it came from.
 type fixtureDoc struct {
 	path string
 	root *yaml.Node
@@ -144,7 +143,7 @@ func modelIn(p profile, model string) bool {
 	return false
 }
 
-// matching returns the names of devices in doc whose target matches p.
+// matching returns the devices in doc whose target matches p.
 func matching(doc *yaml.Node, p profile) []*yaml.Node {
 	var out []*yaml.Node
 	for _, d := range devicesOf(doc) {
@@ -157,7 +156,9 @@ func matching(doc *yaml.Node, p profile) []*yaml.Node {
 }
 
 // fixtureFor finds a valid fixture holding a device of profile p. Invalid
-// fixtures and demos that are meant to fail are skipped.
+// fixtures and demos that are meant to fail are skipped. Directories are
+// searched in order, all-fields first because those files use the most
+// version-gated features; os.ReadDir sorts the files in each.
 func fixtureFor(t *testing.T, p profile) (fixtureDoc, bool) {
 	t.Helper()
 	var files []string
@@ -173,7 +174,6 @@ func fixtureFor(t *testing.T, p profile) (fixtureDoc, bool) {
 			}
 		}
 	}
-	sort.Strings(files)
 	for _, f := range files {
 		b, err := os.ReadFile(f)
 		if err != nil {
@@ -222,6 +222,11 @@ func versionIssue(rep report, dev string) bool {
 	return false
 }
 
+// issueKey identifies an issue for comparing reports.
+func issueKey(code, severity, device, path string) string {
+	return code + " " + severity + " " + device + " " + path
+}
+
 // issueSet is every issue except CV5102 on target.software_version, so runs
 // at different trains can be compared.
 func issueSet(rep report) map[string]bool {
@@ -230,32 +235,28 @@ func issueSet(rep report) map[string]bool {
 		if i.Code == "CV5102" && strings.HasSuffix(i.Path, "target.software_version") {
 			continue
 		}
-		s[i.Code+" "+i.Severity+" "+i.Device+" "+i.Path] = true
+		s[issueKey(i.Code, i.Severity, i.Device, i.Path)] = true
 	}
 	return s
 }
 
-type keySet map[string]bool
-
-func (s keySet) containsKey(k string) bool { return s[k] }
-
 var needsRE = regexp.MustCompile(`needs software (\S+) or later; device runs (\S+)`)
 
 // minVersionIssues returns the CV5102 feature-minimum issues in rep. Each must
-// name a minimum above the version the device runs (at, when not empty); an
-// issue claiming a minimum at or below it fails the test.
-func minVersionIssues(t *testing.T, rep report, at string) keySet {
+// name a minimum above the version the device runs; an issue claiming a
+// minimum at or below it fails the test.
+func minVersionIssues(t *testing.T, rep report) map[string]bool {
 	t.Helper()
-	s := keySet{}
+	s := map[string]bool{}
 	for _, i := range rep.Issues {
 		m := needsRE.FindStringSubmatch(i.Message)
 		if i.Code != "CV5102" || m == nil {
 			continue
 		}
-		if at != "" && validate.CompareVersions(m[2], m[1]) >= 0 {
+		if validate.CompareVersions(m[2], m[1]) >= 0 {
 			t.Errorf("%s: %s claims minimum %s but the device runs %s", i.Device, i.Path, m[1], m[2])
 		}
-		s[i.Code+" "+i.Severity+" "+i.Device+" "+i.Path] = true
+		s[issueKey(i.Code, i.Severity, i.Device, i.Path)] = true
 	}
 	return s
 }
@@ -279,8 +280,8 @@ func injectUnsupported(d *yaml.Node, platform string) {
 func requireNew(t *testing.T, rep, base report, code, dev, what string) {
 	t.Helper()
 	had := issueSet(base)
-	for k := range issueSet(rep) {
-		if strings.HasPrefix(k, code+" ") && !had[k] && strings.Contains(k, " "+dev+" ") {
+	for _, i := range rep.Issues {
+		if i.Code == code && i.Device == dev && !had[issueKey(i.Code, i.Severity, i.Device, i.Path)] {
 			return
 		}
 	}
@@ -325,36 +326,38 @@ func versionMatrix(t *testing.T, platform string) {
 			continue
 		}
 		base := validateDoc(t, fx.root)
+		want, baseMin := issueSet(base), minVersionIssues(t, base)
 		for _, train := range p.Software.Supported {
 			trains++
 			t.Run(p.Name+"/"+train, func(t *testing.T) {
+				v := sampleVersion(train)
 				doc := fx.clone()
 				devs := matching(doc, p)
-				setVersion(devs, sampleVersion(train))
+				setVersion(devs, v)
 				rep := validateDoc(t, doc)
 				for _, d := range devs {
 					if versionIssue(rep, deviceName(d)) {
-						t.Errorf("%s at %s: CV5102 on a supported train", deviceName(d), sampleVersion(train))
+						t.Errorf("%s at %s: CV5102 on a supported train", deviceName(d), v)
 					}
 				}
-				got, want := issueSet(rep), issueSet(base)
-				newer := minVersionIssues(t, rep, sampleVersion(train))
+				got, newer := issueSet(rep), minVersionIssues(t, rep)
 				for k := range got {
 					if !want[k] && !newer[k] {
 						t.Errorf("%s: train %s adds issue %s", filepath.Base(fx.path), train, k)
 					}
 				}
 				for k := range want {
-					if !got[k] && !minVersionIssues(t, base, "").containsKey(k) {
+					if !got[k] && !baseMin[k] {
 						t.Errorf("%s: train %s drops issue %s", filepath.Base(fx.path), train, k)
 					}
 				}
+				// CV3002 does not depend on the version; the ADR checks it per train.
 				bad := fx.clone()
 				bd := matching(bad, p)
-				setVersion(bd, sampleVersion(train))
+				setVersion(bd, v)
 				injectUnsupported(bd[0], platform)
 				requireNew(t, validateDoc(t, bad), base, "CV3002", deviceName(bd[0]),
-					"a config type "+platform+" cannot run at "+sampleVersion(train))
+					"a config type "+platform+" cannot run at "+v)
 			})
 		}
 		t.Run(p.Name+"/unsupported-release", func(t *testing.T) {
@@ -380,22 +383,21 @@ func versionMatrix(t *testing.T, platform string) {
 				t.Error("verified profile: an unsupported release must make the config invalid")
 			}
 		})
-		t.Run(p.Name+"/unsupported-type", func(t *testing.T) {
-			doc := fx.clone()
-			d := matching(doc, p)[0]
-			injectUnsupported(d, platform)
-			requireNew(t, validateDoc(t, doc), base, "CV3002", deviceName(d), "a config type "+platform+" cannot run")
-		})
 	}
 	t.Logf("%s: %d profiles, %d trains", platform, len(mine), trains)
 }
 
 // TestVersionMatrixCoverage fails when the validator serves a platform that
-// has no ACC-VER case, or a case maps to a platform with no profile.
+// has no ACC-VER case, a case maps to a platform with no profile, or a case
+// is still planned though its platform's profiles list trains.
 func TestVersionMatrixCoverage(t *testing.T) {
 	seen := map[string]bool{}
+	withTrains := map[string]string{}
 	for _, p := range modelProfiles(t) {
 		seen[p.Platform] = true
+		if len(p.Software.Supported) > 0 {
+			withTrains[p.Platform] = p.Name
+		}
 		if _, ok := versionCases[p.Platform]; !ok {
 			t.Errorf("platform %s has model profiles but no ACC-VER case in versionCases", p.Platform)
 		}
@@ -405,16 +407,9 @@ func TestVersionMatrixCoverage(t *testing.T) {
 			t.Errorf("%s: platform %s has no model profile", id, pl)
 		}
 	}
-	c := loadCatalog(t)
 	status := map[string]string{}
-	for _, k := range c.Cases {
+	for _, k := range loadCatalog(t).Cases {
 		status[k.ID] = k.Status
-	}
-	withTrains := map[string]string{}
-	for _, p := range modelProfiles(t) {
-		if len(p.Software.Supported) > 0 {
-			withTrains[p.Platform] = p.Name
-		}
 	}
 	for pl, id := range versionCases {
 		st, ok := status[id]
