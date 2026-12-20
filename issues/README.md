@@ -13,8 +13,8 @@ How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 | [GN-4](./GN-0004-software-version-optional.md) | Make target.software_version optional and drop it from fixtures | feat | open | 1 |
 | [GN-5](./GN-0005-ios-version-rebuild-suffix.md) | Match classic IOS rebuild versions to their release train | fix | done | 1 |
 | [GN-6](./GN-0006-yaml-block-style.md) | YAML files are block style across the repo | chore | done | 1 |
-| [GN-7](./GN-0007-software-version-detected.md) | Software version is detected, not declared (ADR-0053) | docs | done | 1 |
-| [GN-8](./GN-0008-publisher-sink-cases.md) | Publisher sink acceptance cases ACC-PUB-016..027 | test | open | 1 |
+| [GN-7](./GN-0007-software-version-detected.md) | Software version is detected, not declared (ADR-0053) | docs | open | 1 |
+| [GN-8](./GN-0008-publisher-sink-cases.md) | Publisher sink acceptance cases ACC-PUB-016..027 | test | done | 1 |
 | [GN-9](./GN-0009-server-source-firmware-cases.md) | Executor, publisher and poller server acceptance cases | test | open | 1 |
 | [GN-10](./GN-0010-config-storage-metrics-adr.md) | Settings, storage, metrics and logging for every server (ADR-0054) | docs | done | 1 |
 | [GN-11](./GN-0011-server-config-storage-cases.md) | ADR-0054 acceptance cases ACC-SRV-001..056 | test | open | 1 |

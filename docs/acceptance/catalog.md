@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 235 cases: 18 implemented, 217 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 247 cases: 18 implemented, 229 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -421,6 +421,114 @@ Phase 2 · level `fake` · **planned**
 - **When:** publish
 - **Then:** succeeds within the time and memory budget recorded in the bench baseline; each region index lists only its devices
 - **Features:** `publisher.bundle.scale`
+
+### ACC-PUB-016: Every sink stores the same layout
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** local folder, push to a fake executor, and a fake GCS bucket
+- **When:** publish the mock estate
+- **Then:** bundles/&lt;id&gt;.json, devices/&lt;region&gt;/&lt;device&gt;/current and the bundle bytes are identical in the folder and the bucket, and equal to the pushed body
+- **Features:** `publisher.sink.layout`
+
+### ACC-PUB-017: Local sink writes atomically
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** a local sink directory watched by a reader that reads every file as it appears
+- **When:** publish, and kill the publisher mid-write once
+- **Then:** the reader never sees a partial bundle or an index pointing at a missing bundle; a killed write leaves only a temp file, which the next publish removes
+- **Features:** `publisher.sink.local-atomic`, `publisher.sink.local`
+
+### ACC-PUB-018: Local sink files are private
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** a local sink directory
+- **When:** publish
+- **Then:** bundle and index files have mode 0600 and directories 0700; a sink path that does not exist or is not writable fails the publish before any bundle is reported published
+- **Features:** `publisher.sink.local-permissions`
+
+### ACC-PUB-019: Push verifies the executor TLS certificate
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** push sinks to an executor with a trusted cert, an untrusted cert, and plain HTTP
+- **When:** publish
+- **Then:** trusted succeeds; untrusted fails that sink naming certificate verification; plain HTTP is refused unless the sink sets insecure, which logs a warning per push
+- **Features:** `publisher.sink.push-tls`, `security.tls-verify-default`
+
+### ACC-PUB-020: Push retries transient failures, not rejections
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** a fake executor that returns 503 twice then 202; another that returns 422
+- **When:** publish
+- **Then:** the first gets the bundle after bounded retries with backoff, recorded in the result; the 422 is not retried and the sink is reported failed with the executor message
+- **Features:** `publisher.sink.push-retry`
+
+### ACC-PUB-021: Push sends each executor only its region
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** a region map with two executors per region and one unmapped region
+- **When:** publish the mock estate
+- **Then:** each executor of a region receives the bundle; no executor receives a bundle for a region it does not serve; the unmapped region is reported
+- **Features:** `publisher.sink.push-routing`, `executor.region.publisher-routing`
+
+### ACC-PUB-022: GCS writes use generation match
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a fake GCS honouring ifGenerationMatch; two publishers writing the same device index at once
+- **When:** publish from both
+- **Then:** bundle objects are created with ifGenerationMatch=0 (write-once); index updates use the generation read; the loser re-reads and retries, and the index ends pointing at the newer bundle
+- **Features:** `publisher.sink.gcs-generation`, `publisher.bundle.write-once`
+
+### ACC-PUB-023: GCS authentication failures are clear and never logged with secrets
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a fake GCS rejecting the token; ADC missing
+- **When:** publish
+- **Then:** the GCS sink fails with an auth cause; no token or key material appears in logs or results
+- **Features:** `publisher.sink.gcs-auth`, `security.secrets-never-logged`
+
+### ACC-PUB-024: The GCS index is what executors read
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a publish to a fake GCS, then an executor sourcing from it
+- **When:** executor polls
+- **Then:** the executor finds each device of its region through devices/&lt;region&gt;/&lt;device&gt;/current and loads the bundle it names
+- **Features:** `publisher.sink.gcs-index`, `publisher.bundle.index`
+
+### ACC-PUB-025: Several sinks in one publish report per sink
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** local, push and GCS sinks; one of them failing
+- **When:** publish
+- **Then:** the result lists each sink with ok or failed and cause; the others complete; exit 1; a retried publish of the same bundle does not duplicate it in the sinks that already have it
+- **Features:** `publisher.sink.multi`, `publisher.sink.status`, `publisher.sink.idempotent`
+
+### ACC-PUB-026: Sinks are configured by flag, environment or file
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** the same sink list given by --sink flags, GLEIP_PUBLISHER_SINKS and the config file; then an unknown scheme
+- **When:** start the publisher, and gleip publish
+- **Then:** precedence is flag, then environment, then file; an unknown scheme or malformed URL exits 3 before anything is published
+- **Features:** `publisher.sink.config`
+
+### ACC-PUB-027: Nothing a sink writes holds a secret value
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** a config with secret refs and registered real secret values
+- **When:** publish to every sink and scan every written object, push body and log line
+- **Then:** only ref strings appear; no registered secret value appears anywhere
+- **Features:** `publisher.sink.no-secrets`, `publisher.previews-no-secrets`
 
 ## Executor
 
@@ -2131,18 +2239,32 @@ Phase 10 · level `lab` · **planned**
 | `validator.grpc.shutdown` | ACC-VAL-015 |
 | `publisher.invalid-never-published` | ACC-PUB-001 |
 | `publisher.bundle` | ACC-PUB-002 |
-| `publisher.sink.local` | ACC-PUB-002 |
+| `publisher.sink.local` | ACC-PUB-002, ACC-PUB-017 |
 | `publisher.sink.push` | ACC-PUB-002, ACC-EXE-044 |
 | `publisher.sink.gcs` | ACC-PUB-004 |
-| `publisher.previews-no-secrets` | ACC-PUB-003 |
+| `publisher.sink.layout` | ACC-PUB-016 |
+| `publisher.sink.local-atomic` | ACC-PUB-017 |
+| `publisher.sink.local-permissions` | ACC-PUB-018 |
+| `publisher.sink.push-tls` | ACC-PUB-019 |
+| `publisher.sink.push-retry` | ACC-PUB-020 |
+| `publisher.sink.push-routing` | ACC-PUB-021 |
+| `publisher.sink.gcs-generation` | ACC-PUB-022 |
+| `publisher.sink.gcs-auth` | ACC-PUB-023 |
+| `publisher.sink.gcs-index` | ACC-PUB-024 |
+| `publisher.sink.multi` | ACC-PUB-025 |
+| `publisher.sink.status` | ACC-PUB-025 |
+| `publisher.sink.idempotent` | ACC-PUB-025 |
+| `publisher.sink.config` | ACC-PUB-026 |
+| `publisher.sink.no-secrets` | ACC-PUB-027 |
+| `publisher.previews-no-secrets` | ACC-PUB-003, ACC-PUB-027 |
 | `publisher.bundle.contents` | ACC-PUB-005 |
 | `publisher.bundle.resolved` | ACC-PUB-006 |
 | `publisher.bundle.deterministic` | ACC-PUB-007 |
-| `publisher.bundle.index` | ACC-PUB-008 |
+| `publisher.bundle.index` | ACC-PUB-008, ACC-PUB-024 |
 | `publisher.bundle.labels` | ACC-PUB-009 |
 | `publisher.bundle.previews` | ACC-PUB-010 |
 | `publisher.bundle.integrity` | ACC-PUB-011 |
-| `publisher.bundle.write-once` | ACC-PUB-012 |
+| `publisher.bundle.write-once` | ACC-PUB-012, ACC-PUB-022 |
 | `publisher.bundle.parity` | ACC-PUB-013 |
 | `publisher.bundle.sink-failure` | ACC-PUB-014 |
 | `publisher.bundle.scale` | ACC-PUB-015 |
@@ -2157,7 +2279,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.region.parity` | ACC-EXE-041 |
 | `executor.region.config-source` | ACC-EXE-042 |
 | `executor.region.storage` | ACC-EXE-043 |
-| `executor.region.publisher-routing` | ACC-EXE-044 |
+| `executor.region.publisher-routing` | ACC-PUB-021, ACC-EXE-044 |
 | `executor.region.move` | ACC-EXE-045 |
 | `executor.apply-changed-only` | ACC-PUB-008, ACC-EXE-002 |
 | `executor.idempotent` | ACC-EXE-002 |
@@ -2336,6 +2458,6 @@ Phase 10 · level `lab` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-POL-008 |
-| `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013, ACC-EXE-098 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-PUB-023, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-POL-008 |
+| `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013, ACC-PUB-019, ACC-EXE-098 |
 | `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007, ACC-EXE-098 |

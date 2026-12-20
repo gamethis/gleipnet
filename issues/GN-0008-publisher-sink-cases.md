@@ -2,7 +2,7 @@
 id: GN-8
 title: Publisher sink acceptance cases ACC-PUB-016..027
 type: test
-status: open
+status: done
 phase: 1
 adrs:
   - ADR-0016
