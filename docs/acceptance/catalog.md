@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 209 cases: 17 implemented, 192 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 221 cases: 17 implemented, 204 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -1168,6 +1168,115 @@ Phase 10 · level `lab` · **planned**
 - **Then:** the good change passes; the bad one fails the health check and is rolled back
 - **Features:** `executor.postcheck.lab`
 
+### ACC-EXE-084: The backup is the full running config
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake whose config is larger than one read page and includes native and unmapped sections
+- **When:** apply
+- **Then:** the backup holds the whole running config, not only the parts gleipnet manages; a truncated or partial read fails the backup and nothing is applied
+- **Features:** `executor.backup.complete`, `executor.rollback.backup-first`
+
+### ACC-EXE-085: Each backup carries a hash that is checked before use
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a stored backup
+- **When:** read it back, then corrupt one byte and run a rollback that needs it
+- **Then:** the stored sha256 matches the file; the corrupted backup is refused before any rollback write and the result reports rollback_failed with the reason
+- **Features:** `executor.backup.hash`
+
+### ACC-EXE-086: A backup can restore the device exactly
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a backup taken from a fake; the fake is then changed in many places
+- **When:** restore from the backup through the platform rollback path
+- **Then:** the device config hash equals the backup hash after normalisation
+- **Features:** `executor.backup.restorable`
+
+### ACC-EXE-087: Backups are stored per region and device, local by default
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor --region us-central1 with no backup settings
+- **When:** apply to two devices
+- **Then:** files at backups/us-central1/&lt;device&gt;/&lt;ts&gt;.cfg on the executor host, with mode 0600; nothing is uploaded
+- **Features:** `executor.backup.location`
+
+### ACC-EXE-088: Optional upload to the bucket never blocks the apply on success paths, and never loses the local copy
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** backup upload to a fake GCS turned on; once healthy, once failing
+- **When:** apply
+- **Then:** healthy uploads to the same path in the bucket; a failing upload is reported as a warning, the local copy is kept, and the apply still proceeds because the local backup exists
+- **Features:** `executor.backup.upload`
+
+### ACC-EXE-089: Retention keeps the newest backups and never the one in use
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** backup_retention 5 and 8 earlier backups for a device; one of the old backups is referenced by an unfinished job
+- **When:** apply
+- **Then:** the 5 newest remain plus the one the unfinished job needs; older ones are removed; retention never removes the backup of the current apply
+- **Features:** `executor.backup.retention`
+
+### ACC-EXE-090: Backups are protected because they hold secrets
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a device config with passwords, keys and communities
+- **When:** apply, then read logs, results, job responses and the file mode of the backup
+- **Then:** the backup itself keeps the device secrets so it can restore them, but is 0600 locally and encrypted at rest in the bucket; no secret value from it appears in any log, result or API response
+- **Features:** `executor.backup.secrets`, `security.secrets-never-logged`
+
+### ACC-EXE-091: The backup is taken after the lock and before the drift guard
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a recording fake and lock store
+- **When:** apply, and a no-op apply
+- **Then:** order is lock, precheck, fast drift check, backup, full drift guard, plan; when the bundle hash is unchanged and the fast check proves the live config equals the baseline, the run ends no_change before any backup (ACC-EXE-069)
+- **Features:** `executor.backup.timing`
+
+### ACC-EXE-092: Plan and drift check take no backup
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a device
+- **When:** POST /v1/plan, drift check and gleip plan
+- **Then:** no backup file is written and the retention count is unchanged
+- **Features:** `executor.backup.read-only`
+
+### ACC-EXE-093: Each platform backs up in the form its rollback needs
+
+Phase 7 · level `fake` · **planned**
+
+- **Given:** one fake per platform
+- **When:** apply
+- **Then:** IOS XE and classic IOS store text usable by configure replace; NX-OS also records the checkpoint name; IOS XR stores the config and the commit ID
+- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10
+- **Features:** `executor.backup.per-platform`
+
+### ACC-EXE-094: Backups can be found for a job
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** several applies to one device
+- **When:** GET /v1/jobs/{id} and GET /v1/devices/{name}
+- **Then:** each job names its backup path and hash; the device lists its backups newest first; contents are never returned by the API
+- **Features:** `executor.backup.lookup`
+
+### ACC-EXE-095: Real device backups restore exactly
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab Cat8000v, XRd and Nexus 9000v
+- **When:** back up, change many settings, restore
+- **Then:** each device hash equals its backup hash
+- **Features:** `executor.backup.lab`
+
 ## Apply order
 
 ### ACC-ORD-001: Referenced objects are created before their users
@@ -1948,6 +2057,18 @@ Phase 10 · level `lab` · **planned**
 | `executor.postcheck.confirm-after` | ACC-EXE-081 |
 | `executor.postcheck.report` | ACC-EXE-082 |
 | `executor.postcheck.lab` | ACC-EXE-083 |
+| `executor.backup.complete` | ACC-EXE-084 |
+| `executor.backup.hash` | ACC-EXE-085 |
+| `executor.backup.restorable` | ACC-EXE-086 |
+| `executor.backup.location` | ACC-EXE-087 |
+| `executor.backup.upload` | ACC-EXE-088 |
+| `executor.backup.retention` | ACC-EXE-089 |
+| `executor.backup.secrets` | ACC-EXE-090 |
+| `executor.backup.timing` | ACC-EXE-091 |
+| `executor.backup.read-only` | ACC-EXE-092 |
+| `executor.backup.per-platform` | ACC-EXE-093 |
+| `executor.backup.lookup` | ACC-EXE-094 |
+| `executor.backup.lab` | ACC-EXE-095 |
 | `executor.drift.block` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-061 |
 | `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
@@ -1965,7 +2086,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.baseline.stored-after-success` | ACC-EXE-018 |
 | `executor.baseline.protected` | ACC-EXE-019 |
 | `executor.rollback` | ACC-EXE-005, ACC-EXE-021, ACC-EXE-067, ACC-ORD-011 |
-| `executor.rollback.backup-first` | ACC-EXE-020 |
+| `executor.rollback.backup-first` | ACC-EXE-020, ACC-EXE-084 |
 | `executor.rollback.verified` | ACC-EXE-021 |
 | `executor.rollback.restconf` | ACC-EXE-022 |
 | `executor.rollback.confirm-timer` | ACC-EXE-023, ACC-EXE-081 |
@@ -2072,6 +2193,6 @@ Phase 10 · level `lab` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-POL-008 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-POL-008 |
 | `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013 |
 | `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007 |

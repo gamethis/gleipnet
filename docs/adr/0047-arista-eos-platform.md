@@ -132,3 +132,13 @@ feature set, interface names and defaults differ.
   features is incomplete.
 - Manage EOS through CloudVision: controller-managed, out of scope (ADR-0011).
 - Plain `configure terminal` apply: no atomic commit and no auto rollback.
+
+## Checked against code (2026-12-19)
+
+Checked against `proto/gleipnet/config/v1` and `validate/` at commit `bf97df7`.
+The enum name, the intent section names, CV3002, CV2011 and CP1001 (planned poller code) match. These gaps must be closed before this ADR is accepted:
+
+- **`intent.nxos` block.** Reject it on this platform (CV3002), as on every non-NX-OS platform. VXLAN/EVPN, vPC/MLAG-style features live under `intent.nxos` today (`validate/features.go`: `nxos.vxlan_evpn`, `nxos.vpc`); supporting them here first needs the platform-neutral generalisation that ADR-0019 requires, through its own schema ADR (see ADR-0023).
+- **Transports.** Each transport named here needs an entry in the `transports` registry in `validate/platform.go`, so CV3005 rejects a `transport_preference` the platform cannot use. Transports that need a new library (NETCONF, gNMI) wait for their dependency ADRs (ADR-0010 for gNMI).
+- **Escape hatch.** `native.eos` would be a new field in the `Native` message (`services.proto`), a schema change, and CV2011 would have to cover it (today CV2011 covers `native.cli` only). ADR-0046 (FRR) instead reuses `native.cli` for raw config lines. Choose one pattern for all platforms before implementing; until then prefer the ADR-0046 pattern.
+- **Enum number.** Assigned at implementation as the next free value after `TARGET_PLATFORM_FRR = 5`; numbers are never reused.

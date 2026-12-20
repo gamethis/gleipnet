@@ -90,6 +90,18 @@ features:
   - executor.postcheck.confirm-after
   - executor.postcheck.report
   - executor.postcheck.lab
+  - executor.backup.complete
+  - executor.backup.hash
+  - executor.backup.restorable
+  - executor.backup.location
+  - executor.backup.upload
+  - executor.backup.retention
+  - executor.backup.secrets
+  - executor.backup.timing
+  - executor.backup.read-only
+  - executor.backup.per-platform
+  - executor.backup.lookup
+  - executor.backup.lab
   - executor.drift.block
   - executor.drift.warn
   - executor.drift.overwrite
@@ -1278,6 +1290,116 @@ cases:
     level: lab
     status: planned
     features: [executor.postcheck.lab]
+
+  - id: ACC-EXE-084
+    title: The backup is the full running config
+    given: a fake whose config is larger than one read page and includes native and unmapped sections
+    when: apply
+    then: the backup holds the whole running config, not only the parts gleipnet manages; a truncated or partial read fails the backup and nothing is applied
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.complete, executor.rollback.backup-first]
+  - id: ACC-EXE-085
+    title: Each backup carries a hash that is checked before use
+    given: a stored backup
+    when: read it back, then corrupt one byte and run a rollback that needs it
+    then: the stored sha256 matches the file; the corrupted backup is refused before any rollback write and the result reports rollback_failed with the reason
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.hash]
+  - id: ACC-EXE-086
+    title: A backup can restore the device exactly
+    given: a backup taken from a fake; the fake is then changed in many places
+    when: restore from the backup through the platform rollback path
+    then: the device config hash equals the backup hash after normalisation
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.restorable]
+  - id: ACC-EXE-087
+    title: Backups are stored per region and device, local by default
+    given: executor --region us-central1 with no backup settings
+    when: apply to two devices
+    then: files at backups/us-central1/<device>/<ts>.cfg on the executor host, with mode 0600; nothing is uploaded
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.location]
+  - id: ACC-EXE-088
+    title: Optional upload to the bucket never blocks the apply on success paths, and never loses the local copy
+    given: backup upload to a fake GCS turned on; once healthy, once failing
+    when: apply
+    then: healthy uploads to the same path in the bucket; a failing upload is reported as a warning, the local copy is kept, and the apply still proceeds because the local backup exists
+    phase: 4
+    level: fake
+    status: planned
+    features: [executor.backup.upload]
+  - id: ACC-EXE-089
+    title: Retention keeps the newest backups and never the one in use
+    given: backup_retention 5 and 8 earlier backups for a device; one of the old backups is referenced by an unfinished job
+    when: apply
+    then: the 5 newest remain plus the one the unfinished job needs; older ones are removed; retention never removes the backup of the current apply
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.retention]
+  - id: ACC-EXE-090
+    title: Backups are protected because they hold secrets
+    given: a device config with passwords, keys and communities
+    when: apply, then read logs, results, job responses and the file mode of the backup
+    then: the backup itself keeps the device secrets so it can restore them, but is 0600 locally and encrypted at rest in the bucket; no secret value from it appears in any log, result or API response
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.secrets, security.secrets-never-logged]
+  - id: ACC-EXE-091
+    title: The backup is taken after the lock and before the drift guard
+    given: a recording fake and lock store
+    when: apply, and a no-op apply
+    then: order is lock, precheck, fast drift check, backup, full drift guard, plan; when the bundle hash is unchanged and the fast check proves the live config equals the baseline, the run ends no_change before any backup (ACC-EXE-069)
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.timing]
+  - id: ACC-EXE-092
+    title: Plan and drift check take no backup
+    given: a device
+    when: POST /v1/plan, drift check and gleip plan
+    then: no backup file is written and the retention count is unchanged
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.read-only]
+  - id: ACC-EXE-093
+    title: Each platform backs up in the form its rollback needs
+    given: one fake per platform
+    when: apply
+    then: IOS XE and classic IOS store text usable by configure replace; NX-OS also records the checkpoint name; IOS XR stores the config and the commit ID
+    phase: 7
+    level: fake
+    status: planned
+    notes: IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10
+    features: [executor.backup.per-platform]
+  - id: ACC-EXE-094
+    title: Backups can be found for a job
+    given: several applies to one device
+    when: GET /v1/jobs/{id} and GET /v1/devices/{name}
+    then: each job names its backup path and hash; the device lists its backups newest first; contents are never returned by the API
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.backup.lookup]
+  - id: ACC-EXE-095
+    title: Real device backups restore exactly
+    given: containerlab Cat8000v, XRd and Nexus 9000v
+    when: back up, change many settings, restore
+    then: each device hash equals its backup hash
+    phase: 10
+    level: lab
+    status: planned
+    features: [executor.backup.lab]
 
   # ---------------- apply order (phase 3) ----------------
   - id: ACC-ORD-001
