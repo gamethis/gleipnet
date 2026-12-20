@@ -34,6 +34,7 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0016](./0016-acceptance-tests.md) | Every feature and config item has an acceptance test; apply order is tested | Accepted |
 | [0017](./0017-product-name-gleipnet.md) | The product is named Gleipnet, with the CLI `gleip` | Accepted |
 | [0018](./0018-release-please.md) | Releases are cut by Release Please from conventional commits | Accepted |
+| [0019](./0019-multi-vendor-platform-roadmap.md) | Multi-vendor platform roadmap: which platforms come after Cisco, in what order | Proposed |
 | [0020](./0020-parity-with-terraform-and-ansible.md) | Gleipnet covers at least what Cisco's Terraform providers and Ansible collections can configure | Proposed |
 | [0021](./0021-list-ownership-modes.md) | List ownership: merge, replace, full, and explicit removal | Proposed |
 | [0022](./0022-offline-render-and-parse.md) | Offline render and parse, from one symmetric table per resource | Proposed |
