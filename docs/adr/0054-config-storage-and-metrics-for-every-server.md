@@ -257,7 +257,8 @@ exits 4. A test checks every handler's errors against this table.
   HTTP challenge exists for a client certificate. The log records
   each method tried and a bounded reason: `missing`, `malformed`,
   `bad_signature` (also an unknown `kid` or an algorithm off the allow-list),
-  `expired`, `wrong_issuer` or `wrong_audience`. Never the credential.
+  `expired`, `wrong_issuer`, `wrong_audience`, or `wrong_token` for a static
+  token that does not match. Never the credential.
 - *Check order* for an update: transport, then the update call being
   disabled (403, before any credential is read), then authentication (401),
   then size (413), content type (415) and parsing (400), then `If-Match` (428, 412), then
