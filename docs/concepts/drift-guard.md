@@ -20,7 +20,10 @@ gone without a trace.
   config as its **baseline**. It normalizes the text first, so timestamps and
   counters do not count as changes.
 - Before each apply, it compares the live config to the baseline. It checks a
-  fast platform signal first and a full hash second.
+  fast platform signal first and a full hash second. The order is: lock,
+  precheck, fast check, backup, full check, plan. If the bundle is unchanged
+  and the fast check shows nothing changed, the run ends `no_change` without
+  taking a backup. An unchanged bundle alone never skips the check.
 - If they differ, the device has **drifted**. The `on_drift` setting decides
   what happens:
   - `block` (the default): stop, and apply nothing to that device.
