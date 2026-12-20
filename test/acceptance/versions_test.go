@@ -35,6 +35,10 @@ type profile struct {
 	Models   []string `json:"models"`
 	Platform string   `json:"platform"`
 	Verified bool     `json:"verified"`
+	Source   struct {
+		URL     string `json:"url"`
+		Checked string `json:"checked"`
+	} `json:"source"`
 	Software struct {
 		Supported   []string `json:"supported"`
 		Recommended string   `json:"recommended"`
@@ -49,6 +53,9 @@ func modelProfiles(t *testing.T) []profile {
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /v1/models: status %d", resp.StatusCode)
+	}
 	var out []profile
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("GET /v1/models: %v", err)
@@ -60,10 +67,15 @@ func modelProfiles(t *testing.T) []profile {
 }
 
 // sampleVersion turns a train pattern into a version inside it:
-// "10.7.x" -> "10.7.1"; an exact version is returned unchanged.
+// "10.7.x" -> "10.7.1"; a classic IOS train ends in a letter and takes a
+// rebuild number, "15.2(7)E" -> "15.2(7)E1"; an exact version is returned
+// unchanged.
 func sampleVersion(train string) string {
 	if p, ok := strings.CutSuffix(train, ".x"); ok {
 		return p + ".1"
+	}
+	if n := len(train); n > 0 && (train[n-1] >= 'a' && train[n-1] <= 'z' || train[n-1] >= 'A' && train[n-1] <= 'Z') {
+		return train + "1"
 	}
 	return train
 }
@@ -261,6 +273,32 @@ func injectUnsupported(d *yaml.Node, platform string) {
 	mapSet(mapEnsure(intent, "management"), "restconf", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
 }
 
+// requireNew fails unless rep has an issue with code on dev that base does not.
+// Matching on the device and against the baseline stops a CV3002 the fixture
+// already carries, or one on another device, from passing for the injected one.
+func requireNew(t *testing.T, rep, base report, code, dev, what string) {
+	t.Helper()
+	had := issueSet(base)
+	for k := range issueSet(rep) {
+		if strings.HasPrefix(k, code+" ") && !had[k] && strings.Contains(k, " "+dev+" ") {
+			return
+		}
+	}
+	t.Errorf("%s: %s was not rejected with a new %s", dev, what, code)
+}
+
+// platformOf returns the platform whose validator-matrix case is id.
+func platformOf(t *testing.T, id string) string {
+	t.Helper()
+	for pl, c := range versionCases {
+		if c == id {
+			return pl
+		}
+	}
+	t.Fatalf("%s is not in versionCases", id)
+	return ""
+}
+
 func versionMatrix(t *testing.T, platform string) {
 	profiles := modelProfiles(t)
 	var mine []profile
@@ -277,6 +315,9 @@ func versionMatrix(t *testing.T, platform string) {
 		if len(p.Software.Supported) == 0 {
 			t.Errorf("profile %s (%s) lists no software.supported trains (ADR-0016 vendor version matrix)", p.Name, platform)
 			continue
+		}
+		if p.Source.URL == "" || p.Source.Checked == "" {
+			t.Errorf("profile %s lists supported trains without source.url and source.checked (ADR-0016: trains need a cited vendor page and check date)", p.Name)
 		}
 		fx, ok := fixtureFor(t, p)
 		if !ok {
@@ -308,6 +349,12 @@ func versionMatrix(t *testing.T, platform string) {
 						t.Errorf("%s: train %s drops issue %s", filepath.Base(fx.path), train, k)
 					}
 				}
+				bad := fx.clone()
+				bd := matching(bad, p)
+				setVersion(bd, sampleVersion(train))
+				injectUnsupported(bd[0], platform)
+				requireNew(t, validateDoc(t, bad), base, "CV3002", deviceName(bd[0]),
+					"a config type "+platform+" cannot run at "+sampleVersion(train))
 			})
 		}
 		t.Run(p.Name+"/unsupported-release", func(t *testing.T) {
@@ -320,6 +367,15 @@ func versionMatrix(t *testing.T, platform string) {
 					t.Errorf("%s at 0.0.1: want CV5102 on target.software_version", deviceName(d))
 				}
 			}
+			for _, i := range rep.Issues {
+				if i.Code != "CV5102" || !strings.HasSuffix(i.Path, "target.software_version") {
+					continue
+				}
+				// CV5102 is an error from a verified profile, a warning from an unverified one.
+				if want := map[bool]string{true: "error", false: "warning"}[p.Verified]; i.Severity != want {
+					t.Errorf("%s at 0.0.1: CV5102 is %s, want %s (profile verified=%v)", i.Device, i.Severity, want, p.Verified)
+				}
+			}
 			if p.Verified && rep.Valid {
 				t.Error("verified profile: an unsupported release must make the config invalid")
 			}
@@ -328,9 +384,7 @@ func versionMatrix(t *testing.T, platform string) {
 			doc := fx.clone()
 			d := matching(doc, p)[0]
 			injectUnsupported(d, platform)
-			if !hasIssue(validateDoc(t, doc), "CV3002", "") {
-				t.Errorf("%s: a config type %s cannot run was not rejected with CV3002", deviceName(d), platform)
-			}
+			requireNew(t, validateDoc(t, doc), base, "CV3002", deviceName(d), "a config type "+platform+" cannot run")
 		})
 	}
 	t.Logf("%s: %d profiles, %d trains", platform, len(mine), trains)
@@ -352,15 +406,39 @@ func TestVersionMatrixCoverage(t *testing.T) {
 		}
 	}
 	c := loadCatalog(t)
-	ids := map[string]bool{}
+	status := map[string]string{}
 	for _, k := range c.Cases {
-		ids[k.ID] = true
+		status[k.ID] = k.Status
+	}
+	withTrains := map[string]string{}
+	for _, p := range modelProfiles(t) {
+		if len(p.Software.Supported) > 0 {
+			withTrains[p.Platform] = p.Name
+		}
 	}
 	for pl, id := range versionCases {
-		if !ids[id] {
+		st, ok := status[id]
+		switch {
+		case !ok:
 			t.Errorf("platform %s: case %s is not in catalog.yaml", pl, id)
+		case st != "implemented" && withTrains[pl] != "":
+			// The ADR keeps a case planned only until its profiles carry trains.
+			t.Errorf("platform %s: profile %s lists trains but %s is %s; implement it", pl, withTrains[pl], id, st)
 		}
 	}
 }
 
-func TestACCVER005(t *testing.T) { versionMatrix(t, "frr") }
+func TestSampleVersion(t *testing.T) {
+	for in, want := range map[string]string{
+		"10.7.x":   "10.7.1",
+		"17.12.4":  "17.12.4",
+		"10.4(3)":  "10.4(3)",
+		"15.2(7)E": "15.2(7)E1",
+	} {
+		if got := sampleVersion(in); got != want {
+			t.Errorf("sampleVersion(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestACCVER005(t *testing.T) { versionMatrix(t, platformOf(t, "ACC-VER-005")) }
