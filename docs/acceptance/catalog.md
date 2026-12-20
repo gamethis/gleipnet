@@ -1292,7 +1292,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** a fake that rejects the executor credentials and locks the account after 3 failed logins
 - **When:** apply
-- **Then:** precheck fails on auth after at most one attempt per transport; the account is never locked; the cause says auth, without the username password or key
+- **Then:** exactly one login attempt per apply; precheck fails (status failed, phase precheck, cause auth) and no other transport is tried; the account is never locked; the cause carries no username, password or key
 - **Features:** `executor.precheck.auth`, `security.secrets-never-logged`
 
 ### ACC-EXE-098: TLS is verified, and the lab opt-out warns
@@ -1355,7 +1355,7 @@ Phase 5 · level `fake` · **planned**
 
 - **Given:** IOS XE fakes with RESTCONF off; with RESTCONF and NETCONF off; with all off
 - **When:** apply
-- **Then:** the selector falls back in preference order and logs the chosen transport and why; with none usable precheck fails listing each transport and its reason
+- **Then:** the selector falls back in preference order only on connection-level failures (refused, timeout, DNS, TLS, transport not enabled) and logs the chosen transport and why; an auth failure stops fallback for that device; with none usable precheck fails listing each transport and its reason
 - **Notes:** SSH CLI fallback in phase 10
 - **Features:** `executor.precheck.transport`
 
