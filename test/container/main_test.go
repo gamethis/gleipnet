@@ -191,8 +191,15 @@ func TestMain(m *testing.M) {
 	ctx := context.Background()
 	if ok, out := probe(ctx); !ok {
 		if os.Getenv("GLEIP_CONTAINER") == "skip" {
-			fmt.Println("container tests SKIPPED: GLEIP_CONTAINER=skip and no Docker engine")
-			os.Exit(m.Run()) // only the tests that need no engine run
+			// Only the tests that need no engine run. The run still fails:
+			// the container level never passes without running (ADR-0055
+			// Amendment 1), so a skip can never turn a job green.
+			code := m.Run()
+			fmt.Fprintln(os.Stderr, "container cases NOT RUN: GLEIP_CONTAINER=skip and no Docker engine; failing on purpose")
+			if code == 0 {
+				code = 1
+			}
+			os.Exit(code)
 		}
 		fmt.Fprintf(os.Stderr, "container tests NOT RUN: no Docker engine.\n%s\ndocker info said:\n%s\n", setupHelp, out)
 		os.Exit(1)

@@ -63,10 +63,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$GLEIP_CONTAINER_OUT"
-          set -o pipefail
-          go tool -modfile=tools/go.mod task test:container 2>&1 | tee "$GLEIP_CONTAINER_OUT/results.txt"
-      # Evidence uploads only when the job passed, which includes the
-      # registered-secret scan over the container logs (ACC-CTR-004).
+          go tool -modfile=tools/go.mod task test:container
+      # Evidence uploads only when the job passed. The folder holds only what
+      # the tests wrote after the registered-secret scan passed on it
+      # (ACC-CTR-004); the test output itself stays in the job log.
       - name: Upload evidence
         if: success()
         uses: actions/upload-artifact@v4
