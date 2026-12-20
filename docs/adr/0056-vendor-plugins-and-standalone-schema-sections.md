@@ -6,8 +6,9 @@
 - Issue: [#84](https://github.com/gamethis/gleipnet/issues/84)
 - Amends on acceptance: ADR-0002 (one module), ADR-0003 and ADR-0013 (the
   list of public packages), ADR-0007 (where model profiles live), ADR-0016
-  (where vendor acceptance cases live), ADR-0018 (one release per module),
-  ADR-0019 (what a new platform adds), ADR-0046 (the platform bit table),
+  (where vendor acceptance cases live), ADR-0018 (one version and tag per
+  module, not one per repository), ADR-0019 (what a new platform adds, and
+  which `native` blocks warn), ADR-0046 (the platform bit table),
   and the hard rules and recipes in `docs/CONTRIBUTING.md` that name
   `validate/models/` and one acceptance catalog
 - Supersedes in part on acceptance: ADR-0036 (per-platform YANG paths, CLI
@@ -90,16 +91,17 @@ is no import cycle:
 
 | Package | Holds | Imports (beyond stdlib and yaml.v3) |
 | --- | --- | --- |
-| `spec/ext` | the registry of vendor blocks at extension points (section 5) | none |
+| `spec/ext` | the index of known platform, transport and vendor block names; the registry of vendor blocks at extension points (section 6); the merge and resolve hooks of sections (section 7) | none |
 | `spec/core` | types shared by sections | none |
 | `spec/<section>` | one section's generated types | `spec/core` |
 | `spec` | `ConfigSet`, `Intent`, the loader, `Resolve`, `Hash`, `Managed` | `spec/ext`, `spec/core`, `spec/<section>` |
 | `validate/rule` | the rule API: codes, issues, the emitter, the read-only view of a device | `spec` |
-| `platform` | the `Descriptor` type and `Register` | `spec/ext`, `validate/rule` |
-| `validate/section` | the section registry (section 6) | `validate/rule` |
+| `platform` | the `Descriptor` type, `Register` and the core feature names | `spec/ext`, `validate/rule` |
+| `validate/section` | the section registry (section 7) | `validate/rule` |
 | `validate/sections/<section>` | the default rules and hooks of one section | `validate/rule`, `validate/section`, `spec/<section>` |
 | `validate` | the engine, cross-section and cross-device checks | all of the above |
-| `platform/platformtest`, `spec/sectiontest` | conformance suites (section 7) | the packages they test, and `testing` |
+| `platform/platformtest`, `spec/sectiontest` | conformance suites (section 8) | the packages they test, and `testing` |
+| `platform/fakeplatform` | a test platform for core tests (section 8) | `platform` |
 | `gleip` | `Main()`, the program entry point | `internal/...` |
 
 The package is named `platform`, not `plugin`, so it does not shadow the
@@ -117,8 +119,8 @@ A vendor package calls `platform.Register` from `init`. The first form
 covers what the validator needs:
 
 - the platform value (`iosxe`, `frr`) and a display name;
-- for **every** feature the core defines (`validate.FeatureNames()`):
-  supported or not supported;
+- for **every** feature the core defines (`platform.FeatureNames()`; the
+  list moves from `validate` to `platform`): supported or not supported;
 - the interface-name pattern, with sample good and bad names;
 - the transports it offers, by name. `transport_preference` becomes a
   `string` checked against the registered transports, as `platform` is;
@@ -165,8 +167,11 @@ plugins/defaults/go.mod   imports the validator packages of the default vendor s
 - **No `go.work`.** It breaks the tool commands (see Context). Each nested
   module has a `replace` line to the code beside it (`../..`). Go ignores
   `replace` lines in a module that is a dependency, so importers are not
-  affected. `go install …/cmd/gleip@version` refuses a module with `replace`
-  lines; release binaries come from the release build (ADR-0018) instead.
+  affected. For the same reason a nested module's `require` always names a
+  published version, never a `v0.0.0-…` placeholder: an importer fetches
+  exactly that version. `go install …/cmd/gleip@version` refuses a module
+  with `replace` lines; release binaries come from the release build
+  (ADR-0018) instead.
 
 ### 4. A build selects vendors three ways
 
@@ -192,10 +197,10 @@ Today that is Cisco and FRR. The full set is every in-tree vendor.
 ### 5. A config naming a vendor not in the build is an error, never a pass
 
 The core keeps a short index of known platform names, transports and
-vendor block names: each one with an ADR, and the module that provides it.
-`Target.platform` and `transport_preference` become `string` in proto. The
-loader checks only that they are strings. Layer 3 checks them against the
-registry and the index:
+vendor block names, in `spec/ext`: each one with an ADR, and the module
+that provides it. `Target.platform` and `transport_preference` become
+`string` in proto. The loader checks only that they are strings. Layer 3
+checks them against the registry and the index:
 
 - A registered platform passes.
 - A known platform that is not registered is **CV3007**, error, "platform
@@ -204,8 +209,11 @@ registry and the index:
   CV3004 (an unexplained gap) and not CV3006 (claimed by the tester proposal,
   `docs/proposals/tester.md`).
 - Any other value is CV1004, as today, listing the registered platforms.
-- A known vendor block whose vendor is not registered is CV3007 too. An
-  unknown key stays CV1002.
+  The code constant stays in `spec`; layer 3 in `validate` emits it.
+- At an extension point, the loader reports a key that is neither
+  registered nor in the index as CV1002, as today. It keeps a known key
+  whose vendor is not registered aside, undecoded, and layer 3 reports it
+  as CV3007.
 
 A library that imports `validate` with no vendor gets CV3007 for every
 device. It never gets a silent pass (ADR-0012: block on doubt).
@@ -243,15 +251,26 @@ top-level key.
 - **Vendor blocks** leave the shared schema. `nxos` and `native.nxapi` move
   to the Cisco plugin, as the proto package `gleipnet.vendor.cisco.v1`.
   `native.cli` and `native.yang` stay in `Native`, in the composer: every
-  CLI or YANG platform uses them. Blocks under `Native` keep today's
-  warnings: `native.cli` warns (CV2011), the others do not.
+  CLI or YANG platform uses them. Every vendor block under `Native` warns
+  with CV2011, as ADR-0019 says for `native.<platform>`. This is a change:
+  `native.nxapi` does not warn today. `native.cli` still warns;
+  `native.yang` still does not. CV2011 now means any raw vendor block, not
+  only raw CLI. This ADR records that change of meaning, and its catalog
+  summary changes with it.
 - **Extension points.** The composer has two: the top level of `Intent` and
   `Native`. In proto, each is a `map<string, google.protobuf.Value>` field
-  with the option `extension_point: true`. The generator already handles
-  `google.protobuf.Value` and gains this map form. The generated Go field holds the decoded vendor
+  with a new option, `extension_point: true`, so its keys sit inline beside
+  the typed fields. The existing `embed` option does not do this: it only
+  makes a message field a value instead of a pointer. The generator already
+  maps `google.protobuf.Value` to `any`; the inline map is new in the
+  generator and the loader. The generated Go field holds the decoded vendor
   values. The loader decodes each key through `spec/ext` into the Go type
   the vendor registered, with the same strict paths and lines as today.
-  The vendor package gives typed access (`nxos.From(intent)`). The YAML
+  The vendor package gives typed access (`nxos.From(intent)`). `Intent`
+  and `Native` get JSON methods that encode and decode the inline keys
+  through `spec/ext`, so `Resolve` and `Hash`, which round-trip through
+  JSON, keep the vendor types. A config's JSON form, and so its
+  `resolved_sha256`, does not change. The YAML
   shape does not change: `nxos:` stays at the top of an intent, and
   `apiVersion` stays `gleipnet/v1`.
 - No API carries the config protos in wire form: the validator API takes
@@ -261,18 +280,24 @@ top-level key.
 ### 7. Sections register, so a replacement plugs in
 
 `validate/section` keeps a registry keyed by name and version
-(`routing/v1`). A registration carries the section's rules, its merge and
-resolve hooks, the names it provides and references, and its glossary
-source. The types stay in `spec/<section>`, which registers nothing.
+(`routing/v1`). A registration carries the section's rules, the names it
+provides and references, and its glossary source. Its merge and resolve
+hooks register in `spec/ext` under the same key, because `spec.Resolve`
+calls them and `spec` cannot import `validate`. The types stay in
+`spec/<section>`, which registers nothing.
 
 - `validate` imports the default implementations
   (`validate/sections/<section>`), and each registers itself with
   `section.Register`. Every build and every library importer has all
   sections, with no extra import.
 - A replacement calls `section.Replace` with the same name and version,
-  from a package of its own that a build imports, as in section 4. Two
-  `Replace` calls for one key, or a `Replace` of a key that does not exist,
-  stop the program at start, before any work.
+  from a package of its own that a build imports, as in section 4. Go runs
+  the `init` of packages that do not import each other in import-path
+  order, so whether the replacement or the default runs first depends on
+  their names. `Replace` therefore only records the request. The registry
+  resolves on first use: two `Replace` calls for one key, or a `Replace` of
+  a key no default registered, stop the program then, before any config is
+  read.
 - The contract is the proto package and version. A replacement keeps the
   messages and passes `sectiontest`. An incompatible schema is a new version
   (`routing/v2`), through its own ADR.
@@ -281,20 +306,28 @@ source. The types stay in `spec/<section>`, which registers nothing.
   checks. They read what each section reports it provides and references,
   not the section's types.
 - **Rule codes** stay one public namespace in the core's catalog. Core
-  sections allocate there, as today. Each vendor gets one block of codes in
-  the core's index, once, when it is added. It allocates inside its block in
-  its own repository, never reusing a code. The rule catalog page lists the
-  codes of every compiled-in vendor.
+  sections allocate there, as today. Each vendor gets code blocks in the
+  core's index, once, when it is added: one block of 50 in layer 2
+  (semantic) and one in layer 3 (platform). Vendor blocks start at CV2500
+  and CV3500 and are handed out in the order vendors are added. Hardening
+  rules (CV6xxx) stay core rules. A vendor allocates inside its blocks in
+  its own repository, never reusing a code. The rule catalog page is
+  generated in `cmd/gleip` with the full set, so it lists every in-tree
+  vendor's codes.
 - **Per section:** a glossary page (the generator's glossary mode writes
   one page per section; the docs pipeline of issue #85 decides where it is
   published), acceptance cases tagged with their section, its file in
   `test/acceptance/testdata/all-fields/`, and `buf breaking` run per proto
   package.
-- **Moving a section** to its own repository first moves `spec/core` and
-  the `options` package into a small leaf module that the core and the
-  section both require. Then the section's directory gets its own
-  `go.mod`, and the core requires it. There is no module cycle. Sections
-  stay packages of the core module until the owner moves one.
+- **Moving a section** to its own repository first moves `spec/core` into a
+  small leaf module that the core and the section both require. The
+  section's proto build also needs `options.proto`; its Go code does not
+  import the options. Then the section's type directory (`spec/<section>`)
+  gets its own `go.mod`, and the core requires it. Its default rules in
+  `validate/sections/<section>` stay in the core: they import
+  `validate/rule`, which imports `spec`. With that, there is no module
+  cycle. Sections stay packages of the core module until the owner moves
+  one.
 
 ### 8. Each vendor and section proves its contract
 
@@ -306,16 +339,18 @@ source. The types stay in `spec/<section>`, which registers nothing.
     `spec` generates (no protobuf import, ADR-0013);
   - the interface pattern accepts the sample good names and rejects the bad
     ones;
-  - the vendor emits only codes inside its block;
+  - the vendor emits only codes inside its blocks;
   - its pass and fail fixtures give the expected codes.
 - `spec/sectiontest`: `Run(t, section)` checks that the generated field list
   equals the contract version's, that the section's golden fixtures load,
   resolve and hash to the same bytes, and that its rule fixtures give the
   expected codes. A replacement changes rules, so the rule fixtures are the
   main proof.
-- **Core tests** register `platformtest.Fake`, a test platform in the core
-  module. Tests that need a real vendor (Cisco and FRR acceptance, goldens
-  built from real configs) live in that vendor's module or in `cmd/gleip`.
+- **Core tests** register a test platform from `platform/fakeplatform`,
+  which imports only `platform`, so tests inside `validate` can use it
+  without an import cycle (`platformtest` imports `validate`). Tests that
+  need a real vendor (Cisco and FRR acceptance, goldens built from real
+  configs) live in that vendor's module or in `cmd/gleip`.
 
 What a vendor owns travels with its module: model profiles
 (`plugins/<vendor>/models/`), fixtures (`plugins/<vendor>/testdata/`), and
@@ -334,7 +369,9 @@ from the core and that vendor alone.
 - `task ci` runs test, vet, lint, vuln, apidiff and coverage in each module
   in turn (`./...` does not cross into nested modules). It builds the
   default set, the full set, and each in-tree vendor alone. Each module
-  keeps the 95% coverage floor.
+  keeps the 95% coverage floor. The core's coverage also counts the tests
+  that moved to `cmd/gleip` and the vendor modules: they run with
+  `-coverpkg` set to the core's packages, and the profiles are merged.
 - `.github/workflows/ci.yml` runs the same `task ci`, as today.
 
 ### 10. Releases and moving a vendor to its own repository
@@ -345,16 +382,30 @@ from the core and that vendor alone.
   custom `main` modules keep their imports.
 - **Release order.** Release Please keeps one version per module (Go tags
   need `tag-separator: /`, as `plugins/cisco/v1.2.0`). It does not bump
-  `require` lines between modules. A release tags the core first. Then
-  `task modules:bump` sets each vendor's and `cmd/gleip`'s `require` to that
-  tag, and the vendors and `cmd/gleip` are tagged. After tagging, a CI job
+  `require` lines between modules, and merging one release PR creates all
+  its tags at once. So a release that changes the core takes two release
+  PRs: the first tags the core alone; then `task modules:bump` sets each
+  vendor's, `plugins/defaults`' and `cmd/gleip`'s `require` to that tag,
+  and the second release PR tags them. A nested module's `require` always
+  names a published version, never a placeholder: consumers ignore its
+  `replace` line and must fetch that version. After tagging, a CI job
   builds a generated `main` from the published tags, with no `replace`
   lines, and fails the release if it does not build.
+  `.github/workflows/release-please.yml` moves to the per-module outputs and
+  builds the binary from `cmd/gleip`, in migration step 2.
 - **Moving a vendor**, when the owner decides (for example when it gets its
   own maintainers or release cadence): tag it, move the directory to the new
-  repository, point the vanity page at it, and drop its `replace` line in
-  `cmd/gleip`. The vendor's own CI runs `platformtest`, its acceptance cases
-  and its build against the core version it requires.
+  repository with its history, and re-tag each released version there as
+  `vX.Y.Z` with the module at the root. The module's files do not change,
+  so `go.sum` hashes stay valid. This needs a `LICENSE` file in each vendor
+  module from the start: Go adds the repository root's `LICENSE` to the zip
+  of a subdirectory module that has none, and a re-tagged copy without it
+  would hash differently. Then point the vanity page at it and drop its
+  `replace` lines in `cmd/gleip` and `plugins/defaults`. A build pinned to
+  an old version keeps working, because the new repository has that
+  version; the Go module proxy also keeps every version it has served. The
+  vendor's own CI runs `platformtest`, its acceptance cases and its build
+  against the core version it requires.
 
 ## Migration
 
