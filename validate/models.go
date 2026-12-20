@@ -267,6 +267,8 @@ func compareToken(x, y string) int {
 	switch {
 	case xe == nil && ye == nil:
 		return cmpInt(xn, yn)
+	case x == "" && ye == nil && yn == 0, y == "" && xe == nil && xn == 0:
+		return 0 // a missing part equals zero: "10.3" is "10.3.0"
 	case x == "":
 		return -1
 	case y == "":
