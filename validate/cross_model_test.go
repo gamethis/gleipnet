@@ -242,6 +242,9 @@ func TestCompareVersions(t *testing.T) {
 		{"10.3", "10.3.0", 0},
 		{"10.3.0.0", "10.3", 0},
 		{"10.3", "10.3.0.1", -1},
+		{"17.3.1", "17.3.1a", -1},
+		{"17.3.1a", "17.3.1.0", 1},
+		{"15.2(7)E", "15.2(7)0", 1},
 	}
 	for _, tc := range cases {
 		if got := CompareVersions(tc.a, tc.b); got != tc.want {

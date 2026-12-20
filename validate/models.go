@@ -239,9 +239,10 @@ var reVirtual = regexp.MustCompile(`(?i)^(vlan|loopback|tunnel|port-channel|bdi|
 func IsVirtualInterface(name string) bool { return reVirtual.MatchString(name) }
 
 // CompareVersions compares Cisco-style versions ("17.12.4", "15.2(7)E9",
-// "10.4(3)"). It returns -1, 0 or 1.
+// "10.4(3)"). It returns -1, 0 or 1. Trailing zero parts are ignored, so
+// "10.3" equals "10.3.0".
 func CompareVersions(a, b string) int {
-	ta, tb := versionTokens(a), versionTokens(b)
+	ta, tb := trimZeros(versionTokens(a)), trimZeros(versionTokens(b))
 	for i := 0; i < len(ta) || i < len(tb); i++ {
 		var x, y string
 		if i < len(ta) {
@@ -261,14 +262,20 @@ var reVerTok = regexp.MustCompile(`\d+|[A-Za-z]+`)
 
 func versionTokens(v string) []string { return reVerTok.FindAllString(v, -1) }
 
+// trimZeros drops trailing all-zero number parts: "10.3.0" compares as "10.3".
+func trimZeros(t []string) []string {
+	for len(t) > 0 && strings.Trim(t[len(t)-1], "0") == "" {
+		t = t[:len(t)-1]
+	}
+	return t
+}
+
 func compareToken(x, y string) int {
 	xn, xe := strconv.Atoi(x)
 	yn, ye := strconv.Atoi(y)
 	switch {
 	case xe == nil && ye == nil:
 		return cmpInt(xn, yn)
-	case x == "" && ye == nil && yn == 0, y == "" && xe == nil && xn == 0:
-		return 0 // a missing part equals zero: "10.3" is "10.3.0"
 	case x == "":
 		return -1
 	case y == "":

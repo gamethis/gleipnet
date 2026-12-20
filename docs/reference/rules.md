@@ -71,7 +71,7 @@ reused or renumbered. See [rules and layers](../concepts/rules-and-layers.md).
 | Code | Severity | Meaning |
 | --- | --- | --- |
 | `CV5101` | error | model cannot run this feature (warning if profile unverified) |
-| `CV5102` | error | firmware not supported or below a feature's minimum (warning if profile unverified) |
+| `CV5102` | error | firmware not supported, not recommended, or below a feature's minimum; with no software_version, a feature on only some supported trains (warning if profile unverified) |
 | `CV5103` | error | port does not exist on this model (warning if profile unverified) |
 | `CV5104` | error | scale limit exceeded; warning at 80% or if profile unverified |
 | `CV5105` | error | license tier disallows feature (warning if profile unverified) |

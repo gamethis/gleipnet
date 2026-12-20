@@ -263,7 +263,7 @@
             {
               "id": "CV5102",
               "shortDescription": {
-                "text": "firmware not supported or below a feature's minimum (warning if profile unverified)"
+                "text": "firmware not supported, not recommended, or below a feature's minimum; with no software_version, a feature on only some supported trains (warning if profile unverified)"
               }
             },
             {
