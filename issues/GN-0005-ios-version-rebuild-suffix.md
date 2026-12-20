@@ -2,7 +2,7 @@
 id: GN-5
 title: Match classic IOS rebuild versions to their release train
 type: fix
-status: open
+status: done
 phase: 1
 created: 2026-12-19
 ---

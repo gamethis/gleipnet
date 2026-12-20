@@ -250,8 +250,31 @@ func TestCompareVersions(t *testing.T) {
 			t.Errorf("versionMatches(%q) != %v", v, want)
 		}
 	}
-	if !versionMatches("1.2.3", "1.2.3") || versionMatches("1.2.4", "1.2.3") {
-		t.Fatal("exact match")
+	for _, tc := range []struct {
+		v, pattern string
+		want       bool
+	}{
+		{"1.2.3", "1.2.3", true},
+		{"1.2.4", "1.2.3", false},
+		{"15.2(7)E", "15.2(7)E", true},
+		{"15.2(7)E9", "15.2(7)E", true},
+		{"15.2(7)E10", "15.2(7)E", true},
+		{"15.2(7)EA", "15.2(7)E", false},
+		{"15.2(7)E9a", "15.2(7)E", true},
+		{"15.2(7)E0s", "15.2(7)E", true},
+		{"15.1(4)M12a", "15.1(4)M", true},
+		{"15.2(7)E9A", "15.2(7)E", false},
+		{"15.2(7)Ea", "15.2(7)E", false},
+		{"15.2(7)E9a1", "15.2(7)E", false},
+		{"15.2(8)E9", "15.2(7)E", false},
+		{"15.2(7)", "15.2(7)E", false},
+		{"1.2.34", "1.2.3", false},
+		{"10.4(3)1", "10.4(3)", false},
+		{"9", "", false},
+	} {
+		if got := versionMatches(tc.v, tc.pattern); got != tc.want {
+			t.Errorf("versionMatches(%q, %q) = %v, want %v", tc.v, tc.pattern, got, tc.want)
+		}
 	}
 }
 

@@ -3,7 +3,7 @@
 Generated from the files in this folder by `task issues:index`; do not edit.
 How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 
-14 issue(s): 11 open, 0 in progress, 3 done, 0 won't fix.
+14 issue(s): 10 open, 0 in progress, 4 done, 0 won't fix.
 
 | Issue | Title | Type | Status | Phase |
 | --- | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 | [GN-2](./GN-0002-executor-plan-cases.md) | Executor plan acceptance cases ACC-EXE-109..122 | test | open | 1 |
 | [GN-3](./GN-0003-version-matrix.md) | Vendor version matrix and ADR-0053 acceptance cases | test | open | 1 |
 | [GN-4](./GN-0004-software-version-optional.md) | Make target.software_version optional and drop it from fixtures | feat | open | 1 |
-| [GN-5](./GN-0005-ios-version-rebuild-suffix.md) | Match classic IOS rebuild versions to their release train | fix | open | 1 |
+| [GN-5](./GN-0005-ios-version-rebuild-suffix.md) | Match classic IOS rebuild versions to their release train | fix | done | 1 |
 | [GN-6](./GN-0006-yaml-block-style.md) | YAML files are block style across the repo | chore | open | 1 |
 | [GN-7](./GN-0007-software-version-detected.md) | Software version is detected, not declared (ADR-0053) | docs | open | 1 |
 | [GN-8](./GN-0008-publisher-sink-cases.md) | Publisher sink acceptance cases ACC-PUB-016..027 | test | open | 1 |

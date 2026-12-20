@@ -290,10 +290,27 @@ func cmpInt(a, b int) int {
 	return 0
 }
 
-// versionMatches reports whether v matches a pattern like "17.12.x" or "17.12.4".
+// versionMatches reports whether v matches a pattern: a train such as
+// "17.12.x", an exact release such as "17.12.4", or a classic IOS train such
+// as "15.2(7)E", which also matches its rebuilds such as "15.2(7)E9",
+// "15.2(7)E10" and lettered ones such as "15.2(7)E0s". A pattern that ends in a digit never takes a suffix, so "1.2.3" does
+// not match "1.2.34".
 func versionMatches(v, pattern string) bool {
 	if p, ok := strings.CutSuffix(pattern, ".x"); ok {
 		return v == p || strings.HasPrefix(v, p+".") || strings.HasPrefix(v, p+"(")
 	}
-	return v == pattern
+	if v == pattern {
+		return true
+	}
+	if pattern == "" || !isASCIILetter(pattern[len(pattern)-1]) {
+		return false
+	}
+	// A rebuild is digits, then optional lowercase letters: E9, E10, M12a, E0s.
+	rebuild, ok := strings.CutPrefix(v, pattern)
+	digits := strings.TrimRight(rebuild, "abcdefghijklmnopqrstuvwxyz")
+	return ok && digits != "" && strings.Trim(digits, "0123456789") == ""
 }
+
+// isASCIILetter is ASCII only on purpose: unicode.IsLetter accepts some
+// non-ASCII bytes.
+func isASCIILetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
