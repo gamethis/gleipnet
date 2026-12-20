@@ -12,7 +12,10 @@ devices:
       management:
         nxapi: true
       nxos:
-        features: [vpc, nv overlay, bgp]
+        features:
+          - vpc
+          - nv overlay
+          - bgp
         vpc:
           domain: 10
           peer_keepalive: 10.90.0.4
@@ -23,15 +26,23 @@ devices:
           source_interface: loopback1
           anycast_gateway_mac: "0000.2222.3333"
           vnis:
-            - {vni: 10100, vlan: 100, multicast_group: 239.1.1.100}
-            - {vni: 50001, vrf: TENANT-A, ingress_replication: true}
+            - vni: 10100
+              vlan: 100
+              multicast_group: 239.1.1.100
+            - vni: 50001
+              vrf: TENANT-A
+              ingress_replication: true
       visibility:
         sflow:
           collector: 10.255.4.30
           port: 6343
           sampling_rate: 4096
-          interfaces: [Ethernet1/1]
+          interfaces:
+            - Ethernet1/1
       native:
         nxapi:
           - dn: sys/fm/lldp
-            body: {fmLldp: {attributes: {adminSt: enabled}}}
+            body:
+              fmLldp:
+                attributes:
+                  adminSt: enabled

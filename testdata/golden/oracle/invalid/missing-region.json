@@ -12,8 +12,8 @@
         "code": "CV1005",
         "severity": "error",
         "path": "devices[0].target.region",
-        "line": 5,
-        "column": 13,
+        "line": 6,
+        "column": 7,
         "message": "required field \"region\" is missing"
       }
     ]

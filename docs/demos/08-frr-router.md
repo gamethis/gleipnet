@@ -30,32 +30,57 @@ devices:
       model: frr
       software_version: "10.2.1"
       mgmt_address: 10.50.0.1
-      transport_preference: [vtysh]
+      transport_preference:
+        - vtysh
     intent:
       system:
         hostname: frr-edge-01
       interfaces:
-        - {name: lo, ipv4: {address: 10.255.50.1/32}}
+        - name: lo
+          ipv4:
+            address: 10.255.50.1/32
         - name: eth1
           description: "Uplink to core"
-          ipv4: {address: 10.50.1.1/31}
-          ospf: {process: 1, area: 0, network_type: point-to-point}
-          bfd: {interval_ms: 300, min_rx_ms: 300, multiplier: 3}
+          ipv4:
+            address: 10.50.1.1/31
+          ospf:
+            process: 1
+            area: 0
+            network_type: point-to-point
+          bfd:
+            interval_ms: 300
+            min_rx_ms: 300
+            multiplier: 3
       routing:
         ospf:
-          - {process: 1, router_id: 10.255.50.1, areas: [{id: 0}]}
+          - process: 1
+            router_id: 10.255.50.1
+            areas:
+              - id: 0
         bgp:
           asn: 65050
           router_id: 10.255.50.1
           neighbors:
-            - {address: 10.50.1.0, remote_as: 65000, description: "core", bfd: true}
+            - address: 10.50.1.0
+              remote_as: 65000
+              description: "core"
+              bfd: true
           address_families:
             - afi: ipv4-unicast
-              networks: [10.255.50.1/32]
-              neighbors: [{address: 10.50.1.0, activate: true, prefix_list_out: LOOPBACKS}]
+              networks:
+                - 10.255.50.1/32
+              neighbors:
+                - address: 10.50.1.0
+                  activate: true
+                  prefix_list_out: LOOPBACKS
         policy:
           prefix_lists:
-            - {name: LOOPBACKS, entries: [{seq: 10, action: permit, prefix: 10.255.0.0/16, ge: 32}]}
+            - name: LOOPBACKS
+              entries:
+                - seq: 10
+                  action: permit
+                  prefix: 10.255.0.0/16
+                  ge: 32
 
   # Three mistakes on an FRR host.
   - target:
@@ -65,16 +90,19 @@ devices:
       model: frr
       software_version: "10.2.1"
       mgmt_address: 10.50.0.2
-      transport_preference: [sshcli]   # CV3005: FRR uses vtysh
+      transport_preference:   # CV3005: FRR uses vtysh
+        - sshcli
     intent:
       system:
         hostname: frr-edge-02
       services:
         ntp:                            # CV3002: the Linux host owns NTP
-          servers: [{address: 10.255.0.10}]
+          servers:
+            - address: 10.255.0.10
       interfaces:
         - name: GigabitEthernet0/0/1    # CV3003: not a Linux interface name
-          ipv4: {address: 10.50.2.1/31}
+          ipv4:
+            address: 10.50.2.1/31
 ```
 
 ## Table output
@@ -115,7 +143,7 @@ Exit code: `1`.
 
 ## The fix
 
-Set `transport_preference: [vtysh]`, remove the `services` block, and
-rename the interface to the Linux name, for example `eth2`.
+Change the `transport_preference` item to `vtysh`, remove the `services`
+block, and rename the interface to the Linux name, for example `eth2`.
 
 Previous: [Demo 07: Validator server](07-validator-server.md).

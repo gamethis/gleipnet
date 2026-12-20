@@ -1,15 +1,20 @@
 apiVersion: gleipnet/v1
 kind: ModelProfile
 name: asr-9901
-models: [ASR-9901]
+models:
+  - ASR-9901
 platform: iosxr
 verified: false
 source:
   url: ""   # TO DO: cite the Cisco datasheet page used to verify this profile
   checked: ""
 ports:
-  - {pattern: "TenGigE0/0/0/{0-31}"}
-  - {pattern: "HundredGigE0/0/0/{0-31}"}
-  - {pattern: "MgmtEth0/RSP0/CPU0/{0-1}"}
+  - pattern: "TenGigE0/0/0/{0-31}"
+  - pattern: "HundredGigE0/0/0/{0-31}"
+  - pattern: "MgmtEth0/RSP0/CPU0/{0-1}"
 features:
-  unsupported: [layer2, stacking, interface.poe, interface.dot1x]
+  unsupported:
+    - layer2
+    - stacking
+    - interface.poe
+    - interface.dot1x

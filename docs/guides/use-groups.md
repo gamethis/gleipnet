@@ -28,8 +28,9 @@ groups:
     services:
       ntp:
         servers:
-          - {address: 10.255.0.10, prefer: true}
-          - {address: 10.255.0.11}
+          - address: 10.255.0.10
+            prefer: true
+          - address: 10.255.0.11
       snmp:
         contact: "netops@example.com"
         location: "unknown"
@@ -42,13 +43,19 @@ groups:
             secret: "env://NETADMIN_SECRET"
   site-dc1:
     services:
-      snmp: {location: "DC1, Row 4"}
+      snmp:
+        location: "DC1, Row 4"
 
 devices:
-  - target: {device: sw-dc1-01, ...}
-    use: [baseline, site-dc1]
+  - target:
+      device: sw-dc1-01
+      # ...
+    use:
+      - baseline
+      - site-dc1
     intent:
-      system: {hostname: sw-dc1-01}
+      system:
+        hostname: sw-dc1-01
 ```
 
 `sw-dc1-01` gets the baseline NTP servers, the admin user, the baseline SNMP

@@ -31,7 +31,7 @@ the right name. Check the field in the [glossary](../reference/glossary.md).
 ## CV1005: required field missing
 
 ```text
-error     CV1005  -       devices[0].target.region (line 5)  required field "region" is missing
+error     CV1005  -       devices[0].target.region (line 6)  required field "region" is missing
 ```
 
 Every `target` needs `device`, `region`, `platform`, `model`,

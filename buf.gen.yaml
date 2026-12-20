@@ -7,11 +7,21 @@ inputs:
       - proto/gleipnet/config
 plugins:
   # Plain Go structs with struct tags, in package spec.
-  - local: [go, -C, tools, run, ./protoc-gen-gleipnet]
+  - local:
+      - go
+      - -C
+      - tools
+      - run
+      - ./protoc-gen-gleipnet
     out: spec
     strategy: all
   # Glossary page for the docs site.
-  - local: [go, -C, tools, run, ./protoc-gen-gleipnet]
+  - local:
+      - go
+      - -C
+      - tools
+      - run
+      - ./protoc-gen-gleipnet
     out: docs/reference
     opt: mode=glossary
     strategy: all

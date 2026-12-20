@@ -40,11 +40,14 @@ groups:
         contact: "netops@example.com"
         location: "unknown"
 devices:
-  - target: {...}
-    use: [baseline]
+  - target:
+      # ...
+    use:
+      - baseline
     intent:
       services:
-        snmp: {location: "DC1, Row 5"}
+        snmp:
+          location: "DC1, Row 5"
 ```
 
 The resolved device has `contact: "netops@example.com"` (from the group) and

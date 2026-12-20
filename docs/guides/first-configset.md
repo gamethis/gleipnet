@@ -45,8 +45,10 @@ Under the device, add `intent`. Describe the result you want:
         hostname: sw-lab-01
       layer2:
         vlans:
-          - {id: 10, name: USERS}
-          - {id: 99, name: MGMT}
+          - id: 10
+            name: USERS
+          - id: 99
+            name: MGMT
       interfaces:
         - name: GigabitEthernet1/0/1
           description: "Desk 1"
@@ -56,10 +58,13 @@ Under the device, add `intent`. Describe the result you want:
         - name: Vlan99
           description: "Management SVI"
           enabled: true
-          ipv4: {address: 10.0.0.11/24}
+          ipv4:
+            address: 10.0.0.11/24
       routing:
         static_routes:
-          - {prefix: 0.0.0.0/0, next_hop: 10.0.0.1, name: DEFAULT}
+          - prefix: 0.0.0.0/0
+            next_hop: 10.0.0.1
+            name: DEFAULT
 ```
 
 Plain lists like these are [managed lists](../concepts/managed-lists.md) in

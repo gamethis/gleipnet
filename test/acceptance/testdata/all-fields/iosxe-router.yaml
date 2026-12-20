@@ -1,7 +1,8 @@
 apiVersion: gleipnet/v1
 kind: ConfigSet
 metadata:
-  labels: {purpose: acceptance-all-fields}
+  labels:
+    purpose: acceptance-all-fields
 devices:
   - target:
       device: acc-xe-rtr01
@@ -14,120 +15,262 @@ devices:
     intent:
       system:
         hostname: acc-xe-rtr01
-        banners: {exec: "Session is logged."}
+        banners:
+          exec: "Session is logged."
       aaa:
         users:
-          - {name: ops, privilege: 15, secret: "vault://kv/net/ops#hash", role: network-admin}
+          - name: ops
+            privilege: 15
+            secret: "vault://kv/net/ops#hash"
+            role: network-admin
         tacacs:
           servers:
-            - {name: TAC1, address: 10.255.2.10, key: "vault://kv/net/tacacs#key", port: 49}
-          groups: [{name: TAC, servers: [TAC1], vrf: Mgmt-vrf}]
+            - name: TAC1
+              address: 10.255.2.10
+              key: "vault://kv/net/tacacs#key"
+              port: 49
+          groups:
+            - name: TAC
+              servers:
+                - TAC1
+              vrf: Mgmt-vrf
         authentication:
-          enable: [{list: default, methods: [group TAC, enable]}]
+          enable:
+            - list: default
+              methods:
+                - group TAC
+                - enable
         authorization:
-          network: [{list: default, methods: [group TAC]}]
+          network:
+            - list: default
+              methods:
+                - group TAC
       interfaces:
         - name: GigabitEthernet0/0/0
-          ipv4: {address: 198.51.100.2/30}
+          ipv4:
+            address: 198.51.100.2/30
           acl_out: WAN-OUT
-          qos: {service_policy_out: WAN-SHAPE}
-          eigrp: {name: CORP, passive: false}
-          vrrp: [{group: 5, vip: 198.51.100.3, priority: 120}]
+          qos:
+            service_policy_out: WAN-SHAPE
+          eigrp:
+            name: CORP
+            passive: false
+          vrrp:
+            - group: 5
+              vip: 198.51.100.3
+              priority: 120
         - name: GigabitEthernet0/0/1
           dhcp_client: true
         - name: GigabitEthernet0/0/2
           unnumbered: Loopback0
         - name: Loopback0
-          ipv4: {address: 10.254.9.1/32}
+          ipv4:
+            address: 10.254.9.1/32
         - name: Tunnel40
-          tunnel: {type: gre, source: Loopback0, destination: 10.254.9.2, vrf: TRANSIT}
-          ipv4: {address: 172.16.40.1/30}
+          tunnel:
+            type: gre
+            source: Loopback0
+            destination: 10.254.9.2
+            vrf: TRANSIT
+          ipv4:
+            address: 172.16.40.1/30
         - name: Tunnel50
           tunnel:
             type: dmvpn
             source: GigabitEthernet0/0/0
-            nhrp: {network_id: 50, role: hub, redirect: true}
-          ipv4: {address: 172.16.50.1/24}
+            nhrp:
+              network_id: 50
+              role: hub
+              redirect: true
+          ipv4:
+            address: 172.16.50.1/24
       routing:
-        vrfs: [{name: TRANSIT, rd: "65090:1"}]
+        vrfs:
+          - name: TRANSIT
+            rd: "65090:1"
         eigrp:
-          - {name: CORP, asn: 100, af: ipv4, router_id: 10.254.9.1, networks: [10.254.9.0/24]}
+          - name: CORP
+            asn: 100
+            af: ipv4
+            router_id: 10.254.9.1
+            networks:
+              - 10.254.9.0/24
         ospf:
           - process: 2
             vrf: TRANSIT
-            redistribute: [{protocol: ospf, process: 1}]
+            redistribute:
+              - protocol: ospf
+                process: 1
         bgp:
           asn: 65090
           neighbors:
-            - {address: 10.254.9.2, remote_as: 65090, update_source: Loopback0}
-            - {address: 192.0.2.9, remote_as: 64512, vrf: TRANSIT}
+            - address: 10.254.9.2
+              remote_as: 65090
+              update_source: Loopback0
+            - address: 192.0.2.9
+              remote_as: 64512
+              vrf: TRANSIT
           address_families:
             - afi: ipv4-unicast
-              neighbors: [{address: 10.254.9.2, prefix_list_in: FROM-PEER}]
+              neighbors:
+                - address: 10.254.9.2
+                  prefix_list_in: FROM-PEER
         policy:
           prefix_lists:
-            - {name: FROM-PEER, entries: [{seq: 5, action: permit, prefix: 10.0.0.0/8, ge: 16, le: 24}]}
-          community_lists: [{name: NO-EXPORT, type: standard, entries: [{action: permit, community: "65090:100"}]}]
+            - name: FROM-PEER
+              entries:
+                - seq: 5
+                  action: permit
+                  prefix: 10.0.0.0/8
+                  ge: 16
+                  le: 24
+          community_lists:
+            - name: NO-EXPORT
+              type: standard
+              entries:
+                - action: permit
+                  community: "65090:100"
           route_maps:
             - name: TAGGED
               entries:
                 - seq: 10
                   action: permit
-                  match: {community_list: NO-EXPORT, tag: 7}
-                  set: {med: 50, weight: 200, community: ["65090:200"]}
+                  match:
+                    community_list: NO-EXPORT
+                    tag: 7
+                  set:
+                    med: 50
+                    weight: 200
+                    community:
+                      - "65090:200"
         fhrp_tracking:
           track:
-            - {id: 2, type: interface, interface: GigabitEthernet0/0/0, state: line-protocol}
+            - id: 2
+              type: interface
+              interface: GigabitEthernet0/0/0
+              state: line-protocol
       security:
         acls:
           - name: WAN-OUT
             type: ipv4-extended
             entries:
-              - {seq: 5, action: remark, remark: "Allow web out"}
-              - {seq: 10, action: permit, protocol: tcp, source: any, src_port: {gt: 1023}, destination: any, dst_port: {range: [80, 443]}}
-              - {seq: 20, action: permit, protocol: udp, source: any, destination: any, dst_port: {lt: 1024}}
+              - seq: 5
+                action: remark
+                remark: "Allow web out"
+              - seq: 10
+                action: permit
+                protocol: tcp
+                source: any
+                src_port:
+                  gt: 1023
+                destination: any
+                dst_port:
+                  range:
+                    - 80
+                    - 443
+              - seq: 20
+                action: permit
+                protocol: udp
+                source: any
+                destination: any
+                dst_port:
+                  lt: 1024
         copp:
           policy: system-cpp-policy
-          overrides: [{class: system-cpp-police-protocol-snooping, rate_pps: 500}]
+          overrides:
+            - class: system-cpp-police-protocol-snooping
+              rate_pps: 500
         pki_trustpoints:
-          - {name: VPN-TP, enrollment: url, url: "http://10.255.5.10/certsrv", private_key: "vault://kv/net/pki/acc#key"}
+          - name: VPN-TP
+            enrollment: url
+            url: "http://10.255.5.10/certsrv"
+            private_key: "vault://kv/net/pki/acc#key"
       vpn:
         ikev2:
-          proposals: [{name: P-CBC, encryption: [aes-cbc-256], integrity: [sha256], group: [19]}]
+          proposals:
+            - name: P-CBC
+              encryption:
+                - aes-cbc-256
+              integrity:
+                - sha256
+              group:
+                - 19
           profiles:
-            - {name: PROF-CERT, match_identity_remote: "address 192.0.2.9", trustpoint: VPN-TP}
+            - name: PROF-CERT
+              match_identity_remote: "address 192.0.2.9"
+              trustpoint: VPN-TP
         ipsec:
-          transform_sets: [{name: TS1, esp: [esp-aes 256, esp-sha256-hmac], mode: tunnel}]
+          transform_sets:
+            - name: TS1
+              esp:
+                - esp-aes 256
+                - esp-sha256-hmac
+              mode: tunnel
           crypto_maps:
-            - {name: CMAP, seq: 10, peer: 192.0.2.9, acl: VPN-TRAFFIC, transform_sets: [TS1], ikev2_profile: PROF-CERT, interface: GigabitEthernet0/0/0}
+            - name: CMAP
+              seq: 10
+              peer: 192.0.2.9
+              acl: VPN-TRAFFIC
+              transform_sets:
+                - TS1
+              ikev2_profile: PROF-CERT
+              interface: GigabitEthernet0/0/0
         flexvpn:
           role: server
           ikev2_profile: PROF-CERT
           pool: FLEX-POOL
           virtual_template: 1
-          peers: [192.0.2.20]
+          peers:
+            - 192.0.2.20
       nat:
         dynamic:
-          - {route_map: NAT-RM, interface: GigabitEthernet0/0/0, overload: true}
+          - route_map: NAT-RM
+            interface: GigabitEthernet0/0/0
+            overload: true
         static:
-          - {inside_local: 10.254.9.50, inside_global: 198.51.100.40, vrf: TRANSIT}
+          - inside_local: 10.254.9.50
+            inside_global: 198.51.100.40
+            vrf: TRANSIT
       services:
         ntp:
-          servers: [{address: 10.255.0.10, vrf: Mgmt-vrf}]
+          servers:
+            - address: 10.255.0.10
+              vrf: Mgmt-vrf
         syslog:
           severity: warnings
         snmp:
-          v3_groups: [{name: NMS-RW, security: priv, read_view: ALL, write_view: ALL}]
-          trap_hosts: [{address: 10.255.1.31, version: 2c, community: "vault://kv/net/snmp#trap"}]
+          v3_groups:
+            - name: NMS-RW
+              security: priv
+              read_view: ALL
+              write_view: ALL
+          trap_hosts:
+            - address: 10.255.1.31
+              version: 2c
+              community: "vault://kv/net/snmp#trap"
       qos:
         class_maps:
-          - {name: BULK, match_all: [{acl: BULK-ACL, cos: [1]}]}
+          - name: BULK
+            match_all:
+              - acl: BULK-ACL
+                cos:
+                  - 1
         policy_maps:
           - name: WAN-SHAPE
             classes:
-              - {class: class-default, shape: {average_bps: 50000000}}
-              - {class: BULK, bandwidth_pct: 10, set: {cos: 1}}
-              - {class: VOICE, priority_level: 1}
+              - class: class-default
+                shape:
+                  average_bps: 50000000
+              - class: BULK
+                bandwidth_pct: 10
+                set:
+                  cos: 1
+              - class: VOICE
+                priority_level: 1
       visibility:
         netflow:
-          exporters: [{name: E2, destination: 10.255.4.11, transport_udp: 2055, vrf: Mgmt-vrf}]
+          exporters:
+            - name: E2
+              destination: 10.255.4.11
+              transport_udp: 2055
+              vrf: Mgmt-vrf

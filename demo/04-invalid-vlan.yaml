@@ -15,8 +15,10 @@ devices:
         hostname: sw-lab-02
       layer2:
         vlans:
-          - {id: 10, name: USERS}
-          - {id: 4095, name: BAD}         # CV2002: out of range 1-4094
+          - id: 10
+            name: USERS
+          - id: 4095         # CV2002: out of range 1-4094
+            name: BAD
       interfaces:
         - name: GigabitEthernet1/0/2
           enabled: true

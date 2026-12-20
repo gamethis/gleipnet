@@ -1,7 +1,8 @@
 apiVersion: gleipnet/v1
 kind: ModelProfile
 name: catalyst-2960x-24ps-l
-models: [WS-C2960X-24PS-L]
+models:
+  - WS-C2960X-24PS-L
 platform: ios
 verified: false
 source:
@@ -9,10 +10,24 @@ source:
   checked: ""
 notes: "LAN Base image: static routing only. Confirm the routed-feature list before marking verified."
 ports:
-  - {pattern: "GigabitEthernet{1-8}/0/{1-24}", poe: true}
-  - {pattern: "GigabitEthernet{1-8}/0/{25-28}"}
-  - {pattern: "FastEthernet0"}
-stack: {max_members: 8}
+  - pattern: "GigabitEthernet{1-8}/0/{1-24}"
+    poe: true
+  - pattern: "GigabitEthernet{1-8}/0/{25-28}"
+  - pattern: "FastEthernet0"
+stack:
+  max_members: 8
 licenses:
   lanbase:
-    disallow: [routing.ospf, routing.ospfv3, routing.eigrp, routing.isis, routing.bgp, routing.vrf, routing.pbr, routing.mpls, routing.multicast, vpn, nat, security.zone_firewall]
+    disallow:
+      - routing.ospf
+      - routing.ospfv3
+      - routing.eigrp
+      - routing.isis
+      - routing.bgp
+      - routing.vrf
+      - routing.pbr
+      - routing.mpls
+      - routing.multicast
+      - vpn
+      - nat
+      - security.zone_firewall

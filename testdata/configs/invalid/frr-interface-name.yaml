@@ -2,7 +2,15 @@
 apiVersion: gleipnet/v1
 kind: ConfigSet
 devices:
-  - target: {device: frr-rt-03, region: us-central1, platform: frr, model: frr, software_version: "10.2.1", mgmt_address: 10.50.0.4}
+  - target:
+      device: frr-rt-03
+      region: us-central1
+      platform: frr
+      model: frr
+      software_version: "10.2.1"
+      mgmt_address: 10.50.0.4
     intent:
       interfaces:
-        - {name: GigabitEthernet0/0/1, ipv4: {address: 10.50.2.1/30}}
+        - name: GigabitEthernet0/0/1
+          ipv4:
+            address: 10.50.2.1/30

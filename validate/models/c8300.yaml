@@ -1,7 +1,8 @@
 apiVersion: gleipnet/v1
 kind: ModelProfile
 name: catalyst-8300-1n1s-6t
-models: [C8300-1N1S-6T]
+models:
+  - C8300-1N1S-6T
 platform: iosxe
 verified: false
 source:
@@ -9,8 +10,14 @@ source:
   checked: ""
 notes: "Switchport features apply only with an optional switch module; not modelled yet."
 ports:
-  - {pattern: "GigabitEthernet0/0/{0-5}"}
-  - {pattern: "TenGigabitEthernet0/0/{4-5}"}
-  - {pattern: "GigabitEthernet0"}
+  - pattern: "GigabitEthernet0/0/{0-5}"
+  - pattern: "TenGigabitEthernet0/0/{4-5}"
+  - pattern: "GigabitEthernet0"
 features:
-  unsupported: [layer2, stacking, interface.switchport, interface.poe, interface.dot1x, interface.port_security]
+  unsupported:
+    - layer2
+    - stacking
+    - interface.switchport
+    - interface.poe
+    - interface.dot1x
+    - interface.port_security

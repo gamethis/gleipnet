@@ -4,7 +4,8 @@ title: Contribution guide and issue, review and merge workflow
 type: docs
 status: done
 phase: 1
-adrs: [ADR-0052]
+adrs:
+  - ADR-0052
 created: 2026-12-19
 ---
 

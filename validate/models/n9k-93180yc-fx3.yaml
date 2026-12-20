@@ -1,14 +1,17 @@
 apiVersion: gleipnet/v1
 kind: ModelProfile
 name: nexus-93180yc-fx3
-models: [N9K-C93180YC-FX3]
+models:
+  - N9K-C93180YC-FX3
 platform: nxos
 verified: false
 source:
   url: ""   # TO DO: cite the Cisco datasheet page used to verify this profile
   checked: ""
 ports:
-  - {pattern: "Ethernet1/{1-54}"}
-  - {pattern: "mgmt0"}
+  - pattern: "Ethernet1/{1-54}"
+  - pattern: "mgmt0"
 features:
-  unsupported: [interface.poe, stacking]
+  unsupported:
+    - interface.poe
+    - stacking

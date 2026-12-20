@@ -22,8 +22,9 @@ groups:
     services:
       ntp:
         servers:
-          - {address: 10.255.0.10, prefer: true}
-          - {address: 10.255.0.11}
+          - address: 10.255.0.10
+            prefer: true
+          - address: 10.255.0.11
       snmp:
         contact: "netops@example.com"
         location: "unknown"
@@ -36,7 +37,8 @@ groups:
             secret: "env://NETADMIN_SECRET"
   site-dc1:                       # site-specific values
     services:
-      snmp: {location: "DC1, Row 4"}
+      snmp:
+        location: "DC1, Row 4"
 devices:
   - target:
       device: sw-dc1-01
@@ -46,9 +48,12 @@ devices:
       model: C9300-48P
       software_version: "17.12.4"
       mgmt_address: 10.10.0.21
-    use: [baseline, site-dc1]     # baseline first, then site-dc1 wins
+    use:     # baseline first, then site-dc1 wins
+      - baseline
+      - site-dc1
     intent:
-      system: {hostname: sw-dc1-01}
+      system:
+        hostname: sw-dc1-01
   - target:
       device: sw-dc1-02
       region: us-central1
@@ -57,11 +62,15 @@ devices:
       model: C9300-48P
       software_version: "17.12.4"
       mgmt_address: 10.10.0.22
-    use: [baseline, site-dc1]
+    use:
+      - baseline
+      - site-dc1
     intent:
-      system: {hostname: sw-dc1-02}
+      system:
+        hostname: sw-dc1-02
       services:
-        snmp: {location: "DC1, Row 5"}   # the device's own intent wins last
+        snmp:   # the device's own intent wins last
+          location: "DC1, Row 5"
 ```
 
 ## Run it

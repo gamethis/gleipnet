@@ -7,9 +7,16 @@ inputs:
     paths:
       - proto/gleipnet/validator
 plugins:
-  - local: [go, run, google.golang.org/protobuf/cmd/protoc-gen-go]
+  - local:
+      - go
+      - run
+      - google.golang.org/protobuf/cmd/protoc-gen-go
     out: internal/gen/validatorv1
     opt: module=gleipnet.local/gleipnet/internal/gen/validatorv1
-  - local: [go, tool, -modfile=tools/go.mod, protoc-gen-go-grpc]
+  - local:
+      - go
+      - tool
+      - -modfile=tools/go.mod
+      - protoc-gen-go-grpc
     out: internal/gen/validatorv1
     opt: module=gleipnet.local/gleipnet/internal/gen/validatorv1

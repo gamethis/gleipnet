@@ -43,9 +43,15 @@ linters:
       - internal/gen/
     rules:
       - path: _test\.go
-        linters: [gosec, errcheck, bodyclose, misspell]
+        linters:
+          - gosec
+          - errcheck
+          - bodyclose
+          - misspell
       - path: internal/testutil/
-        linters: [gosec]
+        linters:
+          - gosec
 
 formatters:
-  enable: [gofmt]
+  enable:
+    - gofmt

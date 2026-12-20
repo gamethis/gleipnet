@@ -11,14 +11,28 @@ devices:
     intent:
       layer2:
         vlans:
-          - {id: 40, name: QUARANTINE, state: suspend}
+          - id: 40
+            name: QUARANTINE
+            state: suspend
       stacking:
-        stackwise_virtual: {domain: 1, links: [TenGigabitEthernet1/1/1], dad_links: [TenGigabitEthernet1/1/2]}
+        stackwise_virtual:
+          domain: 1
+          links:
+            - TenGigabitEthernet1/1/1
+          dad_links:
+            - TenGigabitEthernet1/1/2
       interfaces:
         - name: GigabitEthernet1/0/5
           mode: access
           access_vlan: 40
-          storm_control: {unicast_pct: 20.0, action: shutdown}
+          storm_control:
+            unicast_pct: 20.0
+            action: shutdown
       visibility:
         span:
-          - {session: 2, type: local, source: [{vlan: 40, direction: rx}], destination: GigabitEthernet1/0/44}
+          - session: 2
+            type: local
+            source:
+              - vlan: 40
+                direction: rx
+            destination: GigabitEthernet1/0/44

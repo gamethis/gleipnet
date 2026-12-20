@@ -1,7 +1,8 @@
 apiVersion: gleipnet/v1
 kind: ModelProfile
 name: catalyst-9300-48p
-models: [C9300-48P]
+models:
+  - C9300-48P
 platform: iosxe
 # Not yet checked line by line against the datasheet: findings are warnings.
 verified: false
@@ -10,10 +11,19 @@ source:
   checked: ""
 notes: "Port names and the unsupported-feature list need datasheet and Feature Navigator confirmation for each release."
 ports:
-  - {pattern: "GigabitEthernet{1-8}/0/{1-48}", poe: true}
-  - {pattern: "TenGigabitEthernet{1-8}/1/{1-8}", module: C9300-NM-8X}
-  - {pattern: "GigabitEthernet{1-8}/1/{1-4}", module: C9300-NM-4G}
-  - {pattern: "GigabitEthernet0/0"}
-stack: {max_members: 8, stackwise_virtual: false}
+  - pattern: "GigabitEthernet{1-8}/0/{1-48}"
+    poe: true
+  - pattern: "TenGigabitEthernet{1-8}/1/{1-8}"
+    module: C9300-NM-8X
+  - pattern: "GigabitEthernet{1-8}/1/{1-4}"
+    module: C9300-NM-4G
+  - pattern: "GigabitEthernet0/0"
+stack:
+  max_members: 8
+  stackwise_virtual: false
 features:
-  unsupported: [vpn, tunnel.ipsec-vti, tunnel.dmvpn, security.zone_firewall]
+  unsupported:
+    - vpn
+    - tunnel.ipsec-vti
+    - tunnel.dmvpn
+    - security.zone_firewall

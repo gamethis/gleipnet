@@ -46,17 +46,33 @@ apply. No raw show commands, no regex.
 
 ```yaml
 checks:
-  defaults: {derive: true, disable: [CT4002]}
+  defaults:
+    derive: true
+    disable:
+      - CT4002
 devices:
-  - target: {device: c8300-dc1-wan01, ...}
+  - target:
+      device: c8300-dc1-wan01
+      # ...
     checks:
-      bgp: [{neighbor: 198.51.100.1, min_prefixes_received: 1}]
-      routes: [{prefix: 0.0.0.0/0, protocol: bgp}]
-      reachability: [{destination: 10.254.1.1, source_interface: Loopback0}]
-  - target: {device: c9300-dc1-acc01, ...}
+      bgp:
+        - neighbor: 198.51.100.1
+          min_prefixes_received: 1
+      routes:
+        - prefix: 0.0.0.0/0
+          protocol: bgp
+      reachability:
+        - destination: 10.254.1.1
+          source_interface: Loopback0
+  - target:
+      device: c9300-dc1-acc01
+      # ...
     checks:
-      interfaces: [{name: GigabitEthernet1/0/1, expect: any}]
-      skip: [CT4001]
+      interfaces:
+        - name: GigabitEthernet1/0/1
+          expect: any
+      skip:
+        - CT4001
 ```
 
 New validator rules: CV2017 check names an object not in the intent; CV3006

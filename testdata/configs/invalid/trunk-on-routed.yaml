@@ -2,7 +2,17 @@
 apiVersion: gleipnet/v1
 kind: ConfigSet
 devices:
-  - target: {device: r1, region: us-central1, platform: iosxe, model: C9300-48P, software_version: "17.12.4", mgmt_address: 10.0.0.1}
+  - target:
+      device: r1
+      region: us-central1
+      platform: iosxe
+      model: C9300-48P
+      software_version: "17.12.4"
+      mgmt_address: 10.0.0.1
     intent:
       interfaces:
-        - {name: GigabitEthernet1/0/1, trunk_vlans: [10], ipv4: {address: 10.1.1.1/24}}
+        - name: GigabitEthernet1/0/1
+          trunk_vlans:
+            - 10
+          ipv4:
+            address: 10.1.1.1/24

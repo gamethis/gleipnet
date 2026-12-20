@@ -53,6 +53,10 @@ Name the goal a change serves, and the one it costs, in its ADR or report.
   Executors never contact other-region devices
   ([ADR-0004](adr/0004-region-bound-apply-on-change.md)).
 - Rule codes and exit codes are public API. Never reuse or renumber one.
+- YAML is block style: one `key: value` per line and `- item` lists. No flow
+  collections such as `{a: 1}` or `[a, b]`; only empty `[]` and `{}` are allowed.
+  `test/style` (`TestYAMLIsBlockStyle`) checks every `.yaml` and `.yml` file,
+  and in Markdown every ```` ```yaml ```` block and the front matter.
 - Every feature and config item has an acceptance case in
   `test/acceptance/catalog.yaml` ([ADR-0016](adr/0016-acceptance-tests.md)).
   A new schema field also goes in `test/acceptance/testdata/all-fields/`.

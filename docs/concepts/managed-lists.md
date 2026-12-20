@@ -31,8 +31,10 @@ layer2:
   vlans:
     managed: full
     items:
-      - {id: 10, name: USERS}
-      - {id: 99, name: MGMT}
+      - id: 10
+        name: USERS
+      - id: 99
+        name: MGMT
 ```
 
 The object accepts only those two keys. Any other key is an error.

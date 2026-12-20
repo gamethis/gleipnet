@@ -14,7 +14,8 @@ vars:
 
 tasks:
   default:
-    cmds: ["{{.TOOL}} task --list"]
+    cmds:
+      - "{{.TOOL}} task --list"
 
   setup:
     desc: Download modules and install the git hooks
@@ -25,7 +26,8 @@ tasks:
 
   fmt:
     desc: Format all Go files
-    cmds: ["gofmt -w ."]
+    cmds:
+      - "gofmt -w ."
 
   fmt:check:
     desc: Fail if any Go file is not gofmt-clean
@@ -34,15 +36,19 @@ tasks:
 
   vet:
     desc: go vet
-    cmds: ["go vet ./...", "cd test/importer && go vet ./..."]
+    cmds:
+      - "go vet ./..."
+      - "cd test/importer && go vet ./..."
 
   lint:
     desc: golangci-lint (config in .golangci.yml)
-    cmds: ["{{.TOOL}} golangci-lint run ./..."]
+    cmds:
+      - "{{.TOOL}} golangci-lint run ./..."
 
   vuln:
     desc: Known-vulnerability scan of the module and its dependencies
-    cmds: ["{{.TOOL}} govulncheck ./..."]
+    cmds:
+      - "{{.TOOL}} govulncheck ./..."
 
   apidiff:
     desc: Flag breaking changes to the public library since the last tag
@@ -56,7 +62,8 @@ tasks:
 
   test:
     desc: Unit, golden, example and parity tests
-    cmds: ["go test -count=1 ./..."]
+    cmds:
+      - "go test -count=1 ./..."
 
   test:race:
     desc: Tests under the race detector (needs a C compiler for cgo)
@@ -82,27 +89,33 @@ tasks:
 
   test:mutation:
     desc: Mutation testing (advisory, not part of ci)
-    cmds: ["{{.TOOL}} gremlins unleash ./validate ./spec"]
+    cmds:
+      - "{{.TOOL}} gremlins unleash ./validate ./spec"
 
   test:acceptance:
     desc: Black-box acceptance cases from test/acceptance/catalog.yaml (ADR-0016)
-    cmds: ["go test -count=1 -v -run '^Test(ACC|Catalog)' ./test/acceptance"]
+    cmds:
+      - "go test -count=1 -v -run '^Test(ACC|Catalog)' ./test/acceptance"
 
   docs:acceptance:
     desc: Regenerate docs/acceptance/catalog.md from test/acceptance/catalog.yaml
-    cmds: ["go test -count=1 -run '^TestCatalogPage$' ./test/acceptance -update"]
+    cmds:
+      - "go test -count=1 -run '^TestCatalogPage$' ./test/acceptance -update"
 
   issues:index:
     desc: Check issue files and regenerate issues/README.md (ADR-0052)
-    cmds: ["go test -count=1 -run '^TestIssues$' ./test/issues -update"]
+    cmds:
+      - "go test -count=1 -run '^TestIssues$' ./test/issues -update"
 
   test:docs:
     desc: Re-run every command and file shown on the docs site; check generated pages (ADR-0014)
-    cmds: ["go test -count=1 ./test/docs"]
+    cmds:
+      - "go test -count=1 ./test/docs"
 
   docs:update:
     desc: Rewrite docs demo outputs and the rule catalog page from the current binary
-    cmds: ["go test -count=1 ./test/docs -update"]
+    cmds:
+      - "go test -count=1 ./test/docs -update"
 
   test:all:
     desc: Every test type that runs without lab devices
@@ -121,22 +134,28 @@ tasks:
 
   cover:check:
     desc: Fail if total coverage is below COVER_MIN (default 95)
-    deps: [cover]
-    cmds: ["go -C tools run ./covercheck -profile ../coverage/cover.out -ignore ../.coverignore -min {{.COVER_MIN}}"]
+    deps:
+      - cover
+    cmds:
+      - "go -C tools run ./covercheck -profile ../coverage/cover.out -ignore ../.coverignore -min {{.COVER_MIN}}"
 
   cover:html:
     desc: HTML coverage report
-    deps: [cover]
-    cmds: ["go tool cover -html=coverage/cover.out -o coverage/cover.html"]
+    deps:
+      - cover
+    cmds:
+      - "go tool cover -html=coverage/cover.out -o coverage/cover.html"
 
   bench:
     desc: Benchmarks
-    cmds: ["go test -run='^$' -bench=. -benchmem ./..."]
+    cmds:
+      - "go test -run='^$' -bench=. -benchmem ./..."
 
   build:
     desc: Static binaries for every platform into dist/
     cmds:
-      - for: { var: PLATFORMS }
+      - for:
+          var: PLATFORMS
         cmd: |
           os=$(echo {{.ITEM}} | cut -d/ -f1); arch=$(echo {{.ITEM}} | cut -d/ -f2); ext=""
           [ "$os" = windows ] && ext=.exe
@@ -144,7 +163,8 @@ tasks:
 
   build:check-static:
     desc: Confirm the linux binaries are statically linked
-    deps: [build]
+    deps:
+      - build
     cmds:
       # CGO_ENABLED=0 in the embedded build info means no libc link: the
       # binary is fully static. Then smoke-run the host binary.
@@ -155,12 +175,16 @@ tasks:
 
   validate:
     desc: Validate a config file (FILE=path)
-    cmds: ["go run ./cmd/gleip validate -f {{.FILE}}"]
-    requires: { vars: [FILE] }
+    cmds:
+      - "go run ./cmd/gleip validate -f {{.FILE}}"
+    requires:
+      vars:
+        - FILE
 
   run:validator:
     desc: Run the validator server on :8443 over plain HTTP (local development only)
-    cmds: ["go run ./cmd/gleip validator serve --insecure-http --listen 127.0.0.1:8443"]
+    cmds:
+      - "go run ./cmd/gleip validator serve --insecure-http --listen 127.0.0.1:8443"
 
   generate:
     desc: Regenerate the config model and glossary from proto/ (ADR-0013)
@@ -201,7 +225,8 @@ tasks:
 
   fixtures:update:
     desc: Regenerate golden files after an intended change
-    cmds: ["go test -count=1 ./internal/output -update"]
+    cmds:
+      - "go test -count=1 ./internal/output -update"
 
   ci:
     desc: The gate for every phase
@@ -221,4 +246,5 @@ tasks:
 
   clean:
     desc: Remove build and coverage output
-    cmds: ["rm -rf dist coverage"]
+    cmds:
+      - "rm -rf dist coverage"

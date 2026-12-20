@@ -21,7 +21,7 @@ groups:                      # optional; named blocks of shared intent
     services:
       ntp:
         servers:
-          - {address: 10.255.0.10}
+          - address: 10.255.0.10
 devices:                     # required; one entry per device
   - target:                  # who the device is
       device: sw-lab-01
@@ -30,7 +30,8 @@ devices:                     # required; one entry per device
       model: C9300-48P
       software_version: "17.12.4"
       mgmt_address: 10.0.0.11
-    use: [baseline]          # groups to merge in, in order
+    use:                     # groups to merge in, in order
+      - baseline
     intent:                  # what the device should look like
       system:
         hostname: sw-lab-01

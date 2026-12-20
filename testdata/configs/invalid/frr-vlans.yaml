@@ -2,7 +2,15 @@
 apiVersion: gleipnet/v1
 kind: ConfigSet
 devices:
-  - target: {device: frr-sw-01, region: us-central1, platform: frr, model: frr, software_version: "10.2.1", mgmt_address: 10.50.0.2}
+  - target:
+      device: frr-sw-01
+      region: us-central1
+      platform: frr
+      model: frr
+      software_version: "10.2.1"
+      mgmt_address: 10.50.0.2
     intent:
       layer2:
-        vlans: [{id: 10, name: USERS}]
+        vlans:
+          - id: 10
+            name: USERS
