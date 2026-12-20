@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 249 cases: 18 implemented, 231 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 265 cases: 19 implemented, 246 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -1332,13 +1332,13 @@ Phase 3 · level `fake` · **planned**
 - **Then:** precheck fails naming both models, because the model limits were checked against the wrong hardware; zero writes
 - **Features:** `executor.precheck.model`
 
-### ACC-EXE-101: The running software must match target.software_version
+### ACC-EXE-101: A set target.software_version must match the device
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** target.software_version 17.12.4 on a fake running 17.9.5; then one running 17.12.4
+- **Given:** target.software_version 17.12.4 on a fake running 17.15.6; then one running 17.12.4; then the field unset (ADR-0053)
 - **When:** apply
-- **Then:** the first fails precheck naming both versions; the second passes; a firmware upgrade bundle checks the version before the upgrade against software_version, not target_version
+- **Then:** a set version that differs gives status failed, phase precheck, naming both versions, zero writes (not blocked_unsupported_version, which is only for a release outside the supported list); a matching one passes; unset, the detected version decides; a firmware upgrade bundle compares the detected pre-upgrade version, not target_version
 - **Features:** `executor.precheck.software`
 
 ### ACC-EXE-102: Serial is checked when set
@@ -2044,6 +2044,15 @@ Phase 3 · level `fake` · **planned**
 - **Then:** devices polled, failures, last success per device and capture duration are exported; readyz stays ready while some devices fail
 - **Features:** `poller.schedule.metrics`
 
+### ACC-POL-040: Capture records the detected version and flags unsupported releases
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes on a supported and an unsupported release
+- **When:** capture
+- **Then:** facts.software_version holds the detected release; target.software_version is not written; the unsupported device gets a report entry naming the release and the supported list
+- **Features:** `poller.capture.software-version`
+
 ## Transports and platforms
 
 ### ACC-TRN-001: NETCONF confirmed-commit applies, rolls back on missed confirm, and falls back
@@ -2231,6 +2240,150 @@ Phase 10 · level `lab` · **planned**
 - **Then:** all derived checks pass; shutting a BGP peer fails CT2001
 - **Features:** `tester.run`
 
+## Vendor version matrix
+
+### ACC-VER-001: IOS XE validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each IOS XE model profile with its software.supported trains, and a valid fixture holding that model
+- **When:** validate the fixture at each train, at 0.0.1, and with an NX-API block added
+- **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102; the NX-API block gives CV3002; a profile with no trains or no fixture fails
+- **Notes:** blocked until the Cisco profiles carry software.supported trains with a cited Last Date of Support, and the fixtures use those trains (ADR-0016 vendor version matrix)
+- **Features:** `versions.validator.iosxe`
+
+### ACC-VER-002: NX-OS validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each NX-OS model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001
+- **Features:** `versions.validator.nxos`
+
+### ACC-VER-003: IOS XR validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each IOS XR model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001
+- **Features:** `versions.validator.iosxr`
+
+### ACC-VER-004: Classic IOS validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each classic IOS model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001; rebuild suffixes such as 15.2(7)E9 already match train 15.2(7)E (GN-5)
+- **Features:** `versions.validator.ios`
+
+### ACC-VER-005: FRR validates at every supported train
+
+Phase 1 · level `fake` · **implemented** · `TestACCVER005`
+
+- **Given:** each FRR model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102 and makes the config invalid (verified profile); restconf gives CV3002
+- **Features:** `versions.validator.frr`
+
+### ACC-VER-101: Every platform applies and round trips at every supported train, with the version detected
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** for each platform and train, a fake of that platform reporting that version, and the platform full fixture with no target.software_version (ADR-0053)
+- **When:** apply, plan, capture
+- **Then:** precheck accepts the detected train; version-gated features at or above their minimum apply, ones below it are refused at precheck with zero writes; the second plan is empty and the capture equals the resolved intent at every train
+- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR and ADR-0047..0051 vendors in their own executor phase
+- **Features:** `versions.apply`, `versions.detected`
+
+### ACC-VER-102: Config types are gated by their minimum version per platform
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** the ADR-0036 platforms and min_version options on every config type
+- **When:** validate each type at the train just below and at its min_version on each platform
+- **Then:** below gives CV5102 naming the type and the minimum; at the minimum passes; a type with no platforms tag fails the catalog check
+- **Notes:** needs the ADR-0036 proto options, which do not exist yet
+- **Features:** `versions.min-version`
+
+### ACC-VER-103: Real devices at each lab-available train apply and round trip
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab images of each train available for Cat8000v, XRd, Nexus 9000v and FRR
+- **When:** apply the platform full fixture, plan, capture
+- **Then:** empty plan and matching capture on each image
+- **Features:** `versions.lab`
+
+### ACC-VER-104: A device on a release outside software.supported is refused at precheck
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fixture with no target.software_version; a fake reporting a release not in the profile list
+- **When:** apply, and gleip plan
+- **Then:** status blocked_unsupported_version naming the detected release and the supported list; exit 4; zero writes
+- **Features:** `executor.precheck.unsupported-version`
+
+### ACC-VER-105: An unreadable version is refused, never assumed
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes whose version output is empty, garbled, or in an unknown format; and a profile with no software.supported list
+- **When:** apply
+- **Then:** each is refused at precheck with blocked_unsupported_version and the cause; exit 4; zero writes
+- **Features:** `executor.precheck.version-unparseable`
+
+### ACC-VER-106: The detected version is recorded
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fixture with no target.software_version
+- **When:** apply, then read results and GET /v1/jobs/{id}
+- **Then:** both show the detected version and the supported train it matched
+- **Features:** `executor.precheck.version-recorded`
+
+### ACC-VER-107: Version formats parse per platform
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes reporting 17.12.4 (IOS XE), 10.4(3) (NX-OS), 24.4.2 (IOS XR), 15.2(7)E9 (classic IOS) and 10.7.1 (FRR)
+- **When:** apply against profiles listing the matching trains
+- **Then:** each is matched to its train and accepted; a release one train outside each list is refused
+- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR in its executor phase
+- **Features:** `versions.detected`
+
+### ACC-VER-108: A profile with no supported list skips the offline train check and precheck refuses the device
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a model profile with no software.supported list, and a config for that model with no software_version
+- **When:** validate, then apply against a fake
+- **Then:** the validator runs no per-train check for that model; precheck refuses the device with blocked_unsupported_version, exit 4, zero writes
+- **Features:** `versions.no-supported-list`
+
+### ACC-VER-109: A device on an unlisted release may take a firmware-only upgrade to a supported release
+
+Phase 9 · level `fake` · **planned**
+
+- **Given:** a fake reporting a release outside software.supported; one bundle changing only firmware to a supported target_version, another also changing other intent
+- **When:** apply each
+- **Then:** the firmware-only bundle passes precheck and upgrades; the rest of the intent applies only after the reload, once the detected version is listed; the mixed bundle is refused before any write with blocked_unsupported_version
+- **Features:** `versions.firmware-from-unlisted`
+
+### ACC-VER-110: A supported release too old for a version-gated feature is refused before any write
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake on a supported release below a feature's feature_min_version, and intent that uses that feature
+- **When:** apply
+- **Then:** status blocked_feature_version, exit 4, zero writes, naming the feature, its minimum and the detected version; the same intent on a release at or above the minimum applies
+- **Features:** `executor.precheck.feature-version`
+
 ## Feature index
 
 | Feature | Cases |
@@ -2357,6 +2510,22 @@ Phase 10 · level `lab` · **planned**
 | `executor.plan.stale` | ACC-EXE-120 |
 | `executor.plan.multi-device` | ACC-EXE-121 |
 | `executor.plan.lab` | ACC-EXE-122 |
+| `versions.validator.iosxe` | ACC-VER-001 |
+| `versions.validator.nxos` | ACC-VER-002 |
+| `versions.validator.iosxr` | ACC-VER-003 |
+| `versions.validator.ios` | ACC-VER-004 |
+| `versions.validator.frr` | ACC-VER-005 |
+| `versions.apply` | ACC-VER-101 |
+| `versions.min-version` | ACC-VER-102 |
+| `versions.lab` | ACC-VER-103 |
+| `versions.detected` | ACC-VER-101, ACC-VER-107 |
+| `versions.no-supported-list` | ACC-VER-108 |
+| `versions.firmware-from-unlisted` | ACC-VER-109 |
+| `executor.precheck.feature-version` | ACC-VER-110 |
+| `executor.precheck.unsupported-version` | ACC-VER-104 |
+| `executor.precheck.version-unparseable` | ACC-VER-105 |
+| `executor.precheck.version-recorded` | ACC-VER-106 |
+| `poller.capture.software-version` | ACC-POL-040 |
 | `executor.drift.block` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-061 |
 | `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
