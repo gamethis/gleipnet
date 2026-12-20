@@ -55,6 +55,16 @@ Add an **acceptance** test type.
      place before old access is removed, so the executor never locks itself out.
    - Firmware changes run alone, never mixed with config changes.
    - Ordering is deterministic: same input, same sequence (repeatability).
+   - A change to an object in use never leaves a reference dangling: edit in
+     place in sequence order, or build new, re-point, then remove old.
+   - Moving an interface to another VRF re-applies its addresses after the move.
+   - Native blocks apply after typed config, in file order.
+   - Before removing old management access, the executor logs in through the
+     new access; if that fails, nothing old is removed and the change rolls back.
+   - A change with no safe order is refused before any write.
+   - A failure mid-sequence rolls back in reverse order of what was applied.
+   - The plan lists steps in the same order apply uses.
+   - Order is per device. Rollout order across devices belongs upstream (ADR-0001).
 7. `task test:acceptance` runs the fake level and prints a coverage report by
    area; `task ci` runs it.
 

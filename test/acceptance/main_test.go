@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -95,8 +96,8 @@ func serve(t *testing.T, extra ...string) string {
 	args := append([]string{"validator", "serve", "--listen", addr}, extra...)
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = repoRoot()
-	var errb bytes.Buffer
-	cmd.Stderr = &errb
+	errb := &lockedBuffer{}
+	cmd.Stderr = errb
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -115,4 +116,23 @@ func serve(t *testing.T, extra ...string) string {
 	}
 	t.Fatalf("server did not become healthy: %s", errb.String())
 	return ""
+}
+
+// lockedBuffer is a bytes.Buffer safe to read while a child process's
+// output goroutine is still writing to it.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
 }

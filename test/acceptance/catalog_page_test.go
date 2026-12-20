@@ -2,23 +2,22 @@ package acceptance
 
 import (
 	"bytes"
-	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
-)
 
-var updatePage = flag.Bool("update", false, "rewrite docs/acceptance/catalog.md from catalog.yaml")
+	"gleipnet.local/gleipnet/internal/testutil"
+)
 
 // TestCatalogPage keeps the docs site page in step with catalog.yaml.
 // Regenerate with: task docs:acceptance
 func TestCatalogPage(t *testing.T) {
 	got := renderCatalog(loadCatalog(t))
 	path := filepath.Join(repoRoot(), "docs", "acceptance", "catalog.md")
-	if *updatePage {
+	if *testutil.Update {
 		if err := os.WriteFile(path, got, 0o644); err != nil {
 			t.Fatal(err)
 		}

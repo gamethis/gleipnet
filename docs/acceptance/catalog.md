@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 70 cases: 10 implemented, 60 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 159 cases: 17 implemented, 142 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -92,15 +92,68 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL016`
 - **Then:** the router is valid with no findings; NTP and VLANs each fail with CV3002 (ADR-0046)
 - **Features:** `validator.platform.frr`
 
-### ACC-VAL-009: Validator gRPC service answers the same as the CLI
+### ACC-VAL-009: Validator gRPC service gives the same report as the CLI
 
-Phase 2 · level `fake` · **planned**
+Phase 1 · level `fake` · **implemented** · `TestACCVAL009`
 
-- **Given:** validator serve with gRPC enabled
-- **When:** Validate RPC on each fixture
-- **Then:** report equals the CLI JSON report
-- **Notes:** lands with the protobuf rework (ADR-0013) before phase 2
-- **Features:** `validator.grpc`
+- **Given:** gleip validator serve --grpc-listen; every fixture, with and without region and strict
+- **When:** Validate RPC and gleip validate --output json on the same input
+- **Then:** valid, counts, every device (name, scope, hash) and every issue (code, severity, device, path, message) identical; valid matches the CLI exit code
+- **Features:** `validator.grpc`, `validator.parity`
+
+### ACC-VAL-010: ListRules matches gleip rules
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL010`
+
+- **Given:** running gRPC service
+- **When:** ListRules RPC and gleip rules --output json
+- **Then:** same codes in the same order with the same layer, severity and summary
+- **Features:** `validator.grpc.rules`
+
+### ACC-VAL-011: Invalid documents are reports, not RPC errors
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL011`
+
+- **Given:** a syntax error, an empty document, a document of another kind
+- **When:** Validate RPC
+- **Then:** a normal response with valid false and a CV1xxx issue; no RPC error
+- **Features:** `validator.grpc.invalid-not-error`
+
+### ACC-VAL-012: Document size limit holds over gRPC
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL012`
+
+- **Given:** GLEIP_VALIDATOR_MAX_BODY_BYTES=4096
+- **When:** Validate with exactly 4096 bytes, then 4097
+- **Then:** the first is answered; the second fails with ResourceExhausted
+- **Features:** `validator.grpc.size-limit`
+
+### ACC-VAL-013: gRPC uses TLS and clients must verify the server
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL013`
+
+- **Given:** serve with --tls-cert and --tls-key
+- **When:** call from a client trusting the CA, one that does not, and a plaintext client
+- **Then:** only the trusting client succeeds; no plaintext warning is logged
+- **Features:** `validator.grpc.tls`, `security.tls-verify-default`
+
+### ACC-VAL-014: Mutual TLS requires a client certificate
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL014`
+
+- **Given:** serve with --client-ca
+- **When:** call without a client certificate, then with a CA-signed one
+- **Then:** the first is refused; the second succeeds
+- **Features:** `validator.grpc.mtls`
+
+### ACC-VAL-015: Plaintext gRPC warns, and SIGTERM stops the server cleanly
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL015`
+
+- **Given:** serve with --insecure-http and --grpc-listen
+- **When:** start, then send SIGTERM
+- **Then:** a "without TLS" warning is logged; the process exits 0 within 15 s and the gRPC port closes
+- **Features:** `validator.grpc.shutdown`, `security.tls-insecure-warns`
 
 ## Config items
 
@@ -259,6 +312,106 @@ Phase 4 · level `fake` · **planned**
 - **Then:** each device applied once
 - **Features:** `publisher.sink.gcs`, `executor.device-lock`
 
+### ACC-PUB-005: Bundle carries everything an executor needs, and nothing it should not
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** mock estate with labels
+- **When:** publish
+- **Then:** metadata has id, created, validator_version, schema_version and labels; each device has target, resolved, resolved_sha256, render and report; report holds warnings only; golden matches apart from id and created
+- **Features:** `publisher.bundle.contents`
+
+### ACC-PUB-006: Resolved intent is the group merge with device overrides
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** mock estate (asr9k-eqx-dc2-core01 overrides the group snmp.location)
+- **When:** publish
+- **Then:** resolved snmp.location is the device value; group-only settings present on every device that uses the group; resolved_sha256 equals the validator report hash for the same device
+- **Features:** `publisher.bundle.resolved`
+
+### ACC-PUB-007: Same input gives the same bundle
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** the mock estate as YAML, as JSON, and with keys and groups reordered
+- **When:** publish each
+- **Then:** identical resolved and resolved_sha256 per device; bundle bytes identical apart from id and created
+- **Features:** `publisher.bundle.deterministic`
+
+### ACC-PUB-008: Per-device index points at the latest bundle, per region
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** two publishes where only one device changes
+- **When:** read devices/&lt;region&gt;/&lt;device&gt;/current after each
+- **Then:** every device points at the newest bundle; the unchanged devices keep the same resolved_sha256 so executors skip them
+- **Features:** `publisher.bundle.index`, `executor.apply-changed-only`
+
+### ACC-PUB-009: Labels pass through unvalidated
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** metadata.labels with arbitrary keys and values (change_ref, requested_by, unicode)
+- **When:** publish, then an executor applies
+- **Then:** labels appear unchanged in the bundle, the executor results and its log lines; no validation issue for any label
+- **Features:** `publisher.bundle.labels`
+
+### ACC-PUB-010: Previews are rendered per platform and match goldens
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** one device per platform plus native yang, nxapi and cli blocks
+- **When:** publish
+- **Then:** RESTCONF JSON for IOS XE, NX-API DME for NX-OS, NETCONF XML for IOS XR, CLI text for IOS; native blocks included; goldens match
+- **Notes:** IOS XE in phase 2; other platforms add their renderer in 7, 8 and 10
+- **Features:** `publisher.bundle.previews`
+
+### ACC-PUB-011: Executor refuses a bundle it cannot trust
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** bundles with an unknown schema_version, a resolved block edited after publishing (hash no longer matches), and a missing field
+- **When:** an executor loads each
+- **Then:** each rejected before any device contact with a named reason; exit 4
+- **Features:** `publisher.bundle.integrity`
+
+### ACC-PUB-012: Bundles are write-once
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** a published bundle
+- **When:** the sink is asked to write the same bundle id again, or a publish is retried
+- **Then:** the stored bundle never changes; a retry creates a new id or returns the existing one unchanged
+- **Features:** `publisher.bundle.write-once`
+
+### ACC-PUB-013: CLI publish and the publisher server give the same bundle
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** the same config
+- **When:** gleip publish -f cfg.yaml --sink file://dir, and POST /v1/bundles then GET /v1/bundles/{id}
+- **Then:** bundles identical apart from id and created; same report and exit or HTTP status
+- **Features:** `publisher.bundle.parity`
+
+### ACC-PUB-014: A failing sink is reported and never leaves a half-written bundle
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** push to one region executor that returns 500; a local sink whose disk fills mid-write
+- **When:** publish
+- **Then:** other regions still receive the bundle; the result lists the failed sink and exits 1; no partial bundle file or index pointer is left behind
+- **Features:** `publisher.bundle.sink-failure`
+
+### ACC-PUB-015: Publishes a large estate
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** generated ConfigSet of 5000 devices across 50 regions and 2000 sites
+- **When:** publish
+- **Then:** succeeds within the time and memory budget recorded in the bench baseline; each region index lists only its devices
+- **Features:** `publisher.bundle.scale`
+
 ## Executor
 
 ### ACC-EXE-001: Executor touches only its own region
@@ -324,6 +477,243 @@ Phase 3 · level `fake` · **planned**
 - **Then:** no secret value in any output; a TLS warning per connection to that device
 - **Features:** `security.secrets-never-logged`, `security.tls-insecure-warns`, `executor.transport.restconf`
 
+### ACC-EXE-008: Drift guard defaults are block, for drift and for a missing baseline
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor with no drift settings in its config or the bundle; one drifted device, one device with no baseline
+- **When:** apply
+- **Then:** both blocked with zero write calls; statuses blocked_drift and blocked_no_baseline; exit 4
+- **Features:** `executor.drift.defaults`, `executor.drift.block`, `executor.baseline.missing`
+
+### ACC-EXE-009: Fast check and full check agree, and the full check runs when the fast one cannot decide
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes exposing a config-change counter (XE), a checksum (NX-OS) and a commit ID (XR), unchanged and changed; one fake with no fast check
+- **When:** apply
+- **Then:** unchanged fast marker skips the full read; changed marker triggers the full read; a changed marker with only volatile differences passes; no fast check falls back to the full read
+- **Notes:** XE in phase 3, NX-OS in 7, XR in 8
+- **Features:** `executor.drift.fast-check`
+
+### ACC-EXE-010: Per-device drift policy in the bundle overrides the executor default
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor default block; bundle sets on_drift warn on device A and overwrite on device B; both drifted
+- **When:** apply
+- **Then:** A applies and logs a drift warning with the diff; B applies and the result records that drift was overwritten; neither is silent
+- **Features:** `executor.drift.per-device-policy`, `executor.drift.warn`, `executor.drift.overwrite`
+
+### ACC-EXE-011: expected_base_sha256 acts like If-Match
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** bundle device with expected_base_sha256 equal to the live hash, then different, then absent
+- **When:** apply each
+- **Then:** equal applies; different is refused (blocked_stale_base, zero writes) even with on_drift overwrite; absent falls back to the baseline check
+- **Features:** `executor.expected-base`
+
+### ACC-EXE-012: Missing baseline adopt takes the live config, then applies
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** device with no baseline; on_missing_baseline adopt
+- **When:** apply
+- **Then:** live config stored as baseline first (recorded as adopted), then the change applies; a later out-of-band change is caught as drift
+- **Features:** `executor.baseline.missing`
+
+### ACC-EXE-013: Drift report is written to results and the job, redacted
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** drifted device whose drift includes a changed secret
+- **When:** apply (blocked)
+- **Then:** results/&lt;region&gt;/&lt;device&gt;/&lt;bundle&gt;.json and GET /v1/jobs/{id} carry the baseline-vs-live diff by path; secret values appear in neither
+- **Features:** `executor.drift.report`, `security.secrets-never-logged`
+
+### ACC-EXE-014: One drifted device does not stop the others
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** 3-device bundle, one drifted
+- **When:** apply
+- **Then:** two devices applied; the drifted one blocked; exit 1 (partial); per-device statuses in results
+- **Features:** `executor.drift.partial`
+
+### ACC-EXE-015: Drift check is available on its own, from CLI and server
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** drifted and clean devices
+- **When:** gleip drift check --device d --region r, and POST /v1/devices/{name}/drift-check
+- **Then:** same result JSON from both; zero writes; exit 4 when drifted, 0 when clean
+- **Features:** `executor.drift.check-command`
+
+### ACC-EXE-016: Planning a drifted device never writes
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** drifted device
+- **When:** POST /v1/plan and gleip plan
+- **Then:** plan reports the drift and what would be applied; zero write calls
+- **Features:** `executor.drift.plan-read-only`
+
+### ACC-EXE-017: No window between drift check and apply
+
+Phase 5 · level `fake` · **planned**
+
+- **Given:** a change injected on the fake between the drift check and the first write
+- **When:** apply over NETCONF (lock held), then over RESTCONF (no lock)
+- **Then:** NETCONF rejects the outside change while locked and applies cleanly; RESTCONF post-check finds live != baseline + change, rolls back, status blocked_drift
+- **Notes:** RESTCONF half is also covered in phase 3 by ACC-EXE-005
+- **Features:** `executor.drift.lock-window`, `executor.concurrent-change`
+
+### ACC-EXE-018: Baseline moves only after a successful apply, and history is kept
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a device with baseline B1
+- **When:** apply that passes post-check, then apply that fails post-check and rolls back
+- **Then:** first stores B2 (with bundle id, transport, time) and keeps B1 in history; second leaves B2 as current
+- **Features:** `executor.baseline.stored-after-success`
+
+### ACC-EXE-019: Stored baselines do not leak secrets
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** device config with passwords, keys and communities, real values registered
+- **When:** apply, then read the baseline store
+- **Then:** human-readable baseline copy is redacted; full copy is encrypted at rest or local only; GET /v1/devices/{name} never returns secret values
+- **Features:** `executor.baseline.protected`, `security.secrets-never-logged`
+
+### ACC-EXE-020: No backup, no apply
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake whose running-config read fails, and one whose backup cannot be stored
+- **When:** apply
+- **Then:** zero writes on both; status failed with the reason; exit 4
+- **Features:** `executor.rollback.backup-first`
+
+### ACC-EXE-021: A rollback is verified, not assumed
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** post-check failure on a fake
+- **When:** apply
+- **Then:** after rollback the executor re-reads the config; its normalized hash equals the backup hash; the result records both hashes
+- **Features:** `executor.rollback.verified`, `executor.rollback`
+
+### ACC-EXE-022: RESTCONF rollback restores the backup with configure replace
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** IOS XE fake over RESTCONF that fails post-check
+- **When:** apply
+- **Then:** configure replace of the stored backup runs; the log says RESTCONF has no candidate; device equals backup
+- **Features:** `executor.rollback.restconf`
+
+### ACC-EXE-023: Confirmed commit undoes the change when the executor cannot confirm
+
+Phase 5 · level `fake` · **planned**
+
+- **Given:** NETCONF (IOS XE, IOS XR) and IOS XR native commit-confirmed fakes; the device becomes unreachable right after commit
+- **When:** apply
+- **Then:** the executor never confirms; the fake reverts when its timer expires; the executor reports rolled_back_by_device after it reconnects
+- **Notes:** IOS XR native commit-confirmed in phase 8
+- **Features:** `executor.rollback.confirm-timer`
+
+### ACC-EXE-024: NX-OS rolls back to its checkpoint
+
+Phase 7 · level `fake` · **planned**
+
+- **Given:** NX-API fake that fails post-check
+- **When:** apply
+- **Then:** a named checkpoint is taken before the first write and rolled back to; the log notes NX-OS has no confirm timer; the checkpoint is deleted afterwards
+- **Features:** `executor.rollback.nxos-checkpoint`
+
+### ACC-EXE-025: Classic IOS uses configure replace when archive is set, and says when it cannot
+
+Phase 10 · level `fake` · **planned**
+
+- **Given:** IOS fakes with and without archive configured
+- **When:** apply that fails post-check
+- **Then:** with archive, configure replace restores the backup; without, reverse commands run, the result is marked rollback best_effort, and the hash check reports any difference
+- **Features:** `executor.rollback.ios`
+
+### ACC-EXE-026: A dropped connection mid-apply still ends rolled back
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that drops the session after write 3 of 8, then accepts new sessions
+- **When:** apply
+- **Then:** the executor reconnects, rolls back writes 1-3, verifies against the backup; status failed with the cause
+- **Features:** `executor.rollback.connection-lost`
+
+### ACC-EXE-027: An executor that crashes mid-apply recovers on restart
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the executor process is killed (SIGKILL) after write 4 of 8
+- **When:** the executor restarts
+- **Then:** it finds the unfinished job in its journal before taking new work, rolls the device back to the backup and verifies it; the device is never left half-applied
+- **Features:** `executor.rollback.crash-recovery`
+
+### ACC-EXE-028: SIGTERM during an apply finishes or rolls back, never stops halfway
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** an apply in progress with --shutdown-timeout 5s, once with a fast fake and once with a fake too slow to finish
+- **When:** send SIGTERM
+- **Then:** the fast apply completes and is reported; the slow one rolls back within the timeout; the process then exits 0
+- **Features:** `executor.rollback.shutdown`
+
+### ACC-EXE-029: A failed rollback is loud and blocks further applies
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that rejects the rollback itself
+- **When:** apply that fails post-check
+- **Then:** status rollback_failed with the diff between backup and live; exit 2; a metric and an error log; later bundles for that device are refused until a baseline accept
+- **Features:** `executor.rollback.failed`
+
+### ACC-EXE-030: Rollback is reported step by step, without secrets
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a rolled-back apply whose change included a secret
+- **When:** read results/&lt;region&gt;/&lt;device&gt;/&lt;bundle&gt;.json and GET /v1/jobs/{id}
+- **Then:** both list the failed step, the cause, each undo step in order and the verify result; no secret value appears
+- **Features:** `executor.rollback.report`, `security.secrets-never-logged`
+
+### ACC-EXE-031: One device rolling back does not affect the others
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** 3-device bundle where one device fails post-check
+- **When:** apply
+- **Then:** the other two stay applied with new baselines; only the failed device rolls back; exit 1
+- **Features:** `executor.rollback.isolated`, `executor.drift.partial`
+
+### ACC-EXE-032: A failed firmware upgrade returns to the previous image
+
+Phase 9 · level `fake` · **planned**
+
+- **Given:** firmware upgrade whose new image fails the post-version check or never comes back after reload
+- **When:** apply
+- **Then:** the previous image is activated, the device reloads into it and reports the old version; status failed; config untouched
+- **Features:** `executor.rollback.firmware`, `executor.firmware`
+
+### ACC-EXE-033: Real devices roll back cleanly
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab Cat8000v, XRd and Nexus 9000v
+- **When:** apply a change that fails a forced post-check, on each transport each platform supports
+- **Then:** each device ends equal to its backup by hash
+- **Features:** `executor.rollback.lab`
+
 ## Apply order
 
 ### ACC-ORD-001: Referenced objects are created before their users
@@ -373,6 +763,107 @@ Phase 9 · level `fake` · **planned**
 - **Features:** `executor.firmware`
 - **Config objects:** Firmware
 
+### ACC-ORD-006: Changing an object in use never leaves a gap
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** an ACL applied inbound on an interface and a route map used by a BGP neighbor, both edited
+- **When:** apply to a fake that records writes and checks every reference after each write
+- **Then:** no write leaves the interface or neighbor pointing at a missing or half-written object; entries are changed in place in sequence-number order, or a new object is built, re-pointed, then the old one removed
+- **Features:** `executor.order.replace`
+
+### ACC-ORD-007: Moving an interface to another VRF keeps its addresses
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** an interface with IPv4 and IPv6 addresses moved from VRF A to VRF B
+- **When:** apply
+- **Then:** VRF B exists first; the interface VRF changes, then its addresses are re-applied; the final state has both addresses in VRF B
+- **Notes:** on IOS XE and NX-OS a VRF change clears interface addresses
+- **Features:** `executor.order.vrf-move`
+
+### ACC-ORD-008: Removing something still in use clears its users first
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** managed full lists removing a VRF that interfaces and routes still name, a VLAN access ports still use, a port-channel with members, and an AAA server group still in method lists
+- **When:** apply
+- **Then:** each user is changed or removed before the object; the fake never rejects a write
+- **Features:** `executor.order.in-use-removal`, `executor.order.remove`
+
+### ACC-ORD-009: A change with no safe order is refused before any write
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a resolved intent whose changes cannot be ordered (a reference to an object the device lacks and the intent does not create)
+- **When:** plan and apply
+- **Then:** both refuse with a named reason and the dependency chain; zero writes
+- **Features:** `executor.order.unresolvable`
+
+### ACC-ORD-010: Order is per device and does not depend on bundle order
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the same 3 devices listed in every order in the bundle
+- **When:** apply to fresh fakes
+- **Then:** each device gets the same write sequence every time; no device waits on another (cross-device rollout order belongs upstream, ADR-0001)
+- **Features:** `executor.order.per-device`, `executor.order.deterministic`
+
+### ACC-ORD-011: A failure mid-sequence rolls back in reverse order
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that rejects write 7 of 12
+- **When:** apply
+- **Then:** writes 1-6 are undone in reverse order (6 first); the device ends equal to its backup; the result names the failed step
+- **Features:** `executor.order.rollback-reverse`, `executor.rollback`
+
+### ACC-ORD-012: The plan shows the steps in the order apply will use
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the ACC-ORD-001 change set
+- **When:** plan, then apply
+- **Then:** the numbered step list in the plan equals the recorded write sequence
+- **Features:** `executor.order.plan-matches-apply`
+
+### ACC-ORD-013: Every transport keeps the order
+
+Phase 5 · level `fake` · **planned**
+
+- **Given:** the ACC-ORD-001 change set
+- **When:** apply over RESTCONF (separate requests), NETCONF (one edit-config, then commit), NX-API, IOS XR commit and SSH CLI
+- **Then:** request order, or element and line order inside a single payload, follows the dependency order on each transport
+- **Notes:** RESTCONF in phase 3; each later transport adds its run (5 NETCONF, 7 NX-API, 8 IOS XR, 10 SSH CLI)
+- **Features:** `executor.order.transport`
+
+### ACC-ORD-014: Native blocks apply after typed config, in the order written
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** typed changes plus native yang, nxapi and cli entries
+- **When:** apply
+- **Then:** typed changes first, then native entries in file order; a native entry referencing typed config finds it present
+- **Features:** `executor.order.native-last`
+
+### ACC-ORD-015: The executor proves new access works before removing old access
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a change that replaces the SSH user, the AAA login method list and the vty access-class the executor itself connects through
+- **When:** apply
+- **Then:** new access is added, a fresh session logs in with it, and only then is the old access removed; if the fresh login fails, nothing old is removed and the change rolls back
+- **Features:** `executor.order.lockout-proof`, `executor.order.management-last`
+
+### ACC-ORD-016: Real devices accept the order
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab Cat8000v, XRd and Nexus 9000v
+- **When:** apply the ACC-ORD-001, -002, -007 and -015 change sets
+- **Then:** every write is accepted with no device error, and each device ends in the intended state
+- **Features:** `executor.order.lab`
+
 ## Poller
 
 ### ACC-POL-001: Poller never writes to a device
@@ -403,14 +894,332 @@ Phase 3 · level `fake` · **planned**
 - **Then:** CP1001-CP1003 for unmapped lines, kept in native; CP1005 and capture://unresolved for the key; key value absent from every output
 - **Features:** `poller.unmapped-reported`, `poller.secrets-never-written`
 
-### ACC-POL-004: Drift report against published intent
+### ACC-POL-004: Drift report names each changed path against published intent
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** managed device changed out of band
+- **Given:** managed device whose published intent sets a description, a VLAN and a BGP neighbor; the fake is then changed out of band
 - **When:** poll
-- **Then:** drift report names each changed path
+- **Then:** report lists each drifted path with its intended and live value; a device matching its intent reports no drift
 - **Features:** `poller.drift-report`
+
+### ACC-POL-005: Drift report classifies added, changed and removed config
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** published intent; the fake then gains a VLAN, changes an interface description and loses a BGP neighbor
+- **When:** poll
+- **Then:** three entries marked added, changed and removed, each with its YAML path and device
+- **Features:** `poller.drift.kinds`
+
+### ACC-POL-006: Volatile changes are not drift
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** only timestamps, "Last configuration change" header, ntp clock-period, counters and uptime differ
+- **When:** poll
+- **Then:** no drift reported; the normalization rule that removed each difference is named in debug output
+- **Features:** `poller.drift.volatile-ignored`
+
+### ACC-POL-007: Merge scope ignores unlisted config; full scope reports it
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a device with an extra interface and an extra static route not in its intent
+- **When:** poll with intent scope merge, then with scope full
+- **Then:** merge reports no drift for the extras (only listed items and managed-full lists count); full reports both as added
+- **Features:** `poller.drift.scope`
+
+### ACC-POL-008: Drift reports never reveal secrets
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** out-of-band change to a BGP password, an SNMP community and a local user secret, with the real values registered
+- **When:** poll
+- **Then:** drift entries name the paths and say the secret changed; no secret value, old or new, appears in the report, logs, API response or metrics
+- **Features:** `poller.drift.redacted`, `security.secrets-never-logged`
+
+### ACC-POL-009: Drift clears after an apply or a baseline accept, and the history stays
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a drifted device
+- **When:** executor applies intent (on_drift overwrite), poll; drift again, accept the baseline, poll
+- **Then:** each following poll reports no drift; the earlier reports are still readable with their timestamps
+- **Features:** `poller.drift.lifecycle`, `executor.baseline.accept`
+
+### ACC-POL-010: Drift report is written, served and counted the same everywhere
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a drifted device
+- **When:** poll once via CLI (gleip poll --once) and via poller serve
+- **Then:** captures/&lt;region&gt;/&lt;device&gt;/&lt;ts&gt;.report.json written; GET /v1/devices/{name}/report returns it byte-identical to the CLI; /metrics counts drifted devices; exit code 1 when any device drifted
+- **Features:** `poller.drift.outputs`
+
+### ACC-POL-011: A device that cannot be read is unknown, never "no drift"
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** unreachable device, bad credentials, unparseable config
+- **When:** poll
+- **Then:** drift status unknown with the reason; never reported as in sync; non-zero exit
+- **Features:** `poller.drift.unknown`
+
+### ACC-POL-012: Drift inside native blocks and unmapped config is reported
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** intent with a native yang block and a native cli line; the fake changes both, and adds an EEM applet the schema cannot express
+- **When:** poll
+- **Then:** native drift reported at its native path; the EEM applet reported as unmapped (CP1001) and as drift only when scope is full
+- **Features:** `poller.drift.native`
+
+### ACC-POL-013: Executor knows about drift the poller already found
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller reported drift on a device
+- **When:** executor plans an apply for that device
+- **Then:** plan shows blocked_drift citing the poller report, before contacting the device for a write; same result as its own drift check
+- **Features:** `poller.drift.feeds-executor`
+
+### ACC-POL-014: Every config field survives apply then capture
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the all-fields set (device-all-options.yaml and test/acceptance/testdata/all-fields)
+- **When:** apply each device to a fake of its platform, capture it, compare
+- **Then:** the captured intent equals the resolved intent field for field; a field the capture loses fails with its path
+- **Notes:** IOS XE fields in phase 3b; NX-OS, IOS XR and IOS fields in phases 7, 8 and 10
+- **Features:** `poller.capture.every-field`
+
+### ACC-POL-015: Round trip holds on every platform
+
+Phase 7 · level `fake` · **planned**
+
+- **Given:** fakes seeded from real-format running config for IOS XE, NX-OS, IOS XR and classic IOS
+- **When:** capture, validate, plan against the same fake
+- **Then:** plan empty on each platform; editing one field, applying and capturing again changes only that field
+- **Notes:** IOS XE is ACC-POL-002 in phase 3b; NX-OS 7, IOS XR 8, IOS 10
+- **Features:** `poller.capture.platforms`, `poller.round-trip`
+
+### ACC-POL-016: Captured target and facts come from the device
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake reporting model, serial, software version, license and inventory; then one whose model differs from the declared target
+- **When:** capture
+- **Then:** target and facts filled from the device; the mismatch is reported CP1007 with both values
+- **Features:** `poller.capture.facts`
+
+### ACC-POL-017: Captured YAML is valid gleipnet config
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a capture of each fake
+- **When:** gleip validate on the written YAML
+- **Then:** no schema (CV1xxx) issue; the validator findings in the capture report equal a fresh validate run
+- **Features:** `poller.capture.valid-yaml`
+
+### ACC-POL-018: Capturing an unchanged device twice gives identical bytes
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** an unchanged fake whose config the device returns in a different order each time
+- **When:** capture twice
+- **Then:** the two YAML files are byte-identical apart from captured_at and uptime facts; lists keep a stable order
+- **Features:** `poller.capture.stable`
+
+### ACC-POL-019: Unmapped config round trips through native, or is left out on request
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake with config the schema cannot express
+- **When:** capture with include_native true (default), then false
+- **Then:** with native, plan against the device is empty; without, the YAML holds typed config only and the report still lists each gap
+- **Features:** `poller.capture.native-option`
+
+### ACC-POL-020: Captured secrets must be replaced before an apply
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake with a BGP password and SNMP community in its config
+- **When:** capture, validate the YAML, then replace the placeholders with vault refs and plan
+- **Then:** the YAML holds capture://unresolved placeholders (CP1005), validate fails with CV2005 so nothing can be applied; after replacement the plan is empty
+- **Features:** `poller.capture.secret-placeholder`, `poller.secrets-never-written`
+
+### ACC-POL-021: An unmanaged device can be onboarded from its capture
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a brownfield fake gleipnet has never managed, added via POST /v1/devices
+- **When:** capture, replace secrets, publish the YAML, executor applies with on_missing_baseline adopt
+- **Then:** the first apply writes nothing; the device is now managed with a baseline
+- **Features:** `poller.capture.brownfield`
+
+### ACC-POL-022: A capture is a safe base for full scope
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a capture with scope full
+- **When:** plan against the same fake
+- **Then:** empty plan; nothing would be removed, management access included
+- **Features:** `poller.capture.scope-full`, `executor.scope-full`
+
+### ACC-POL-023: CLI capture and the poller server give the same YAML and report
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the same fake
+- **When:** gleip capture -o out.yaml, and POST /v1/capture then GET /v1/devices/{name}/capture and /report
+- **Then:** identical YAML and report apart from captured_at
+- **Features:** `poller.capture.parity`
+
+### ACC-POL-024: The whole estate round trips end to end
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** validator, publisher, executor and poller servers for each region, and fakes for the mock estate
+- **When:** publish the mock estate, executors apply, pollers capture
+- **Then:** each captured device equals its resolved intent from the bundle; every plan afterwards is empty
+- **Features:** `poller.capture.estate`
+
+### ACC-POL-025: Real devices round trip
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab Cat8000v, XRd and Nexus 9000v configured from the all-fields set their platform supports
+- **When:** capture, then plan
+- **Then:** empty plans; every CP gap listed in the phase report
+- **Features:** `poller.capture.lab`
+
+### ACC-POL-026: Every device is captured once per poll interval
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller with poll_interval 2s (default 1h) and 10 fakes, run for 10 s
+- **When:** count captures per fake
+- **Then:** each fake captured 5 times, plus or minus 1; the default is 1h when unset
+- **Features:** `poller.schedule.interval`
+
+### ACC-POL-027: Jitter spreads captures across the interval
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** 100 fakes, poll_interval 10s, jitter 50%
+- **When:** record the first capture time of each fake
+- **Then:** no more than the worker count start in the same 100 ms; start times span at least half the interval
+- **Features:** `poller.schedule.jitter`
+
+### ACC-POL-028: Per-site rate limit holds
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** 20 fakes at one site and 20 at another; site rate limit 2 sessions per second
+- **When:** poll once
+- **Then:** no site ever sees more than its limit; the other site is not slowed by the first
+- **Features:** `poller.schedule.rate-limit`
+
+### ACC-POL-029: The worker pool caps concurrent sessions
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** 50 fakes that each take 1 s, workers 5
+- **When:** poll once
+- **Then:** never more than 5 open sessions; the poll takes about 10 s
+- **Features:** `poller.schedule.workers`
+
+### ACC-POL-030: On-demand capture runs now and does not reset the schedule wrongly
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a running poller
+- **When:** POST /v1/capture for one device mid-interval
+- **Then:** 202 with a job id; the capture runs within 1 s; that device next scheduled poll counts from this capture; unknown device gives 404
+- **Features:** `poller.schedule.on-demand`
+
+### ACC-POL-031: Never two captures of one device at once
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a slow fake mid-capture
+- **When:** the schedule fires again and an on-demand capture arrives
+- **Then:** one session at a time to that device; the extra requests join the running capture or wait
+- **Features:** `poller.schedule.no-overlap`
+
+### ACC-POL-032: The device list follows the published index and the seed inventory
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a region index with 3 devices, a seed inventory with 1 unmanaged device, and a device in another region
+- **When:** poller runs; then a publish adds a device and removes one; then POST /v1/devices adds one
+- **Then:** 4 devices polled at first; the list updates without restart; the other-region device is never contacted
+- **Features:** `poller.schedule.device-list`
+
+### ACC-POL-033: Failing devices back off and do not block others
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** one fake refusing connections, one with bad credentials, 8 healthy
+- **When:** run for several intervals
+- **Then:** failed devices retry with growing backoff up to the interval; each failure is reported with its cause; healthy devices are captured on time; latest.yaml of a failed device is never overwritten with nothing
+- **Features:** `poller.schedule.failure-backoff`
+
+### ACC-POL-034: A hung device times out
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that never answers after login
+- **When:** poll with capture_timeout 3s
+- **Then:** the capture fails at 3 s, the session closes, the worker is freed
+- **Features:** `poller.schedule.slow-device`
+
+### ACC-POL-035: A restart does not storm the devices
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a poller with recent captures for 100 devices
+- **When:** restart it
+- **Then:** devices captured within the interval are not captured again at once; the rest start spread by jitter
+- **Features:** `poller.schedule.restart`
+
+### ACC-POL-036: gleip poll --once captures every device then exits
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** 5 fakes, one failing
+- **When:** gleip poll --once --region r
+- **Then:** 4 captures written; exit 1 (partial); exit 0 when all succeed
+- **Features:** `poller.schedule.once`
+
+### ACC-POL-037: SIGTERM finishes or abandons captures cleanly
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** captures in progress, --shutdown-timeout 5s
+- **When:** send SIGTERM
+- **Then:** no new captures start; running ones finish or are cancelled within the timeout; no partial YAML is written; exit 0
+- **Features:** `poller.schedule.shutdown`
+
+### ACC-POL-038: Two pollers in one region share the work
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** two pollers for the same region and 20 fakes
+- **When:** run for 3 intervals
+- **Then:** each device captured once per interval in total, not twice
+- **Notes:** uses the same per-device lock as executors
+- **Features:** `poller.schedule.shared-region`
+
+### ACC-POL-039: Schedule health is visible
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a running poller with one failing device
+- **When:** GET /metrics and /readyz
+- **Then:** devices polled, failures, last success per device and capture duration are exported; readyz stays ready while some devices fail
+- **Features:** `poller.schedule.metrics`
 
 ## Transports and platforms
 
@@ -613,7 +1422,7 @@ Phase 10 · level `lab` · **planned**
 | `validator.rules` | ACC-VAL-006 |
 | `validator.server.http` | ACC-VAL-006 |
 | `validator.server.tls-required` | ACC-VAL-007 |
-| `validator.parity` | ACC-VAL-006 |
+| `validator.parity` | ACC-VAL-006, ACC-VAL-009 |
 | `validator.rejects-invalid` | ACC-VAL-002 |
 | `validator.controller-mode-rejected` | ACC-VAL-002 |
 | `validator.secret-literal-rejected` | ACC-VAL-002 |
@@ -621,41 +1430,128 @@ Phase 10 · level `lab` · **planned**
 | `validator.platform.frr` | ACC-VAL-016 |
 | `validator.config-accepted` | ACC-CFG-000 |
 | `validator.grpc` | ACC-VAL-009 |
+| `validator.grpc.rules` | ACC-VAL-010 |
+| `validator.grpc.invalid-not-error` | ACC-VAL-011 |
+| `validator.grpc.size-limit` | ACC-VAL-012 |
+| `validator.grpc.tls` | ACC-VAL-013 |
+| `validator.grpc.mtls` | ACC-VAL-014 |
+| `validator.grpc.shutdown` | ACC-VAL-015 |
 | `publisher.invalid-never-published` | ACC-PUB-001 |
 | `publisher.bundle` | ACC-PUB-002 |
 | `publisher.sink.local` | ACC-PUB-002 |
 | `publisher.sink.push` | ACC-PUB-002 |
 | `publisher.sink.gcs` | ACC-PUB-004 |
 | `publisher.previews-no-secrets` | ACC-PUB-003 |
+| `publisher.bundle.contents` | ACC-PUB-005 |
+| `publisher.bundle.resolved` | ACC-PUB-006 |
+| `publisher.bundle.deterministic` | ACC-PUB-007 |
+| `publisher.bundle.index` | ACC-PUB-008 |
+| `publisher.bundle.labels` | ACC-PUB-009 |
+| `publisher.bundle.previews` | ACC-PUB-010 |
+| `publisher.bundle.integrity` | ACC-PUB-011 |
+| `publisher.bundle.write-once` | ACC-PUB-012 |
+| `publisher.bundle.parity` | ACC-PUB-013 |
+| `publisher.bundle.sink-failure` | ACC-PUB-014 |
+| `publisher.bundle.scale` | ACC-PUB-015 |
 | `executor.region-filter` | ACC-EXE-001 |
-| `executor.apply-changed-only` | ACC-EXE-002 |
+| `executor.apply-changed-only` | ACC-PUB-008, ACC-EXE-002 |
 | `executor.idempotent` | ACC-EXE-002 |
-| `executor.drift.block` | ACC-EXE-003 |
-| `executor.drift.warn` | ACC-EXE-003 |
-| `executor.drift.overwrite` | ACC-EXE-003 |
-| `executor.expected-base` | ACC-EXE-003 |
-| `executor.baseline.missing` | ACC-EXE-003 |
-| `executor.baseline.accept` | ACC-EXE-004 |
-| `executor.rollback` | ACC-EXE-005 |
-| `executor.concurrent-change` | ACC-EXE-005 |
+| `executor.drift.block` | ACC-EXE-003, ACC-EXE-008 |
+| `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
+| `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
+| `executor.expected-base` | ACC-EXE-003, ACC-EXE-011 |
+| `executor.baseline.missing` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-012 |
+| `executor.baseline.accept` | ACC-EXE-004, ACC-POL-009 |
+| `executor.drift.defaults` | ACC-EXE-008 |
+| `executor.drift.fast-check` | ACC-EXE-009 |
+| `executor.drift.per-device-policy` | ACC-EXE-010 |
+| `executor.drift.report` | ACC-EXE-013 |
+| `executor.drift.partial` | ACC-EXE-014, ACC-EXE-031 |
+| `executor.drift.check-command` | ACC-EXE-015 |
+| `executor.drift.plan-read-only` | ACC-EXE-016 |
+| `executor.drift.lock-window` | ACC-EXE-017 |
+| `executor.baseline.stored-after-success` | ACC-EXE-018 |
+| `executor.baseline.protected` | ACC-EXE-019 |
+| `executor.rollback` | ACC-EXE-005, ACC-EXE-021, ACC-ORD-011 |
+| `executor.rollback.backup-first` | ACC-EXE-020 |
+| `executor.rollback.verified` | ACC-EXE-021 |
+| `executor.rollback.restconf` | ACC-EXE-022 |
+| `executor.rollback.confirm-timer` | ACC-EXE-023 |
+| `executor.rollback.nxos-checkpoint` | ACC-EXE-024 |
+| `executor.rollback.ios` | ACC-EXE-025 |
+| `executor.rollback.connection-lost` | ACC-EXE-026 |
+| `executor.rollback.crash-recovery` | ACC-EXE-027 |
+| `executor.rollback.shutdown` | ACC-EXE-028 |
+| `executor.rollback.failed` | ACC-EXE-029 |
+| `executor.rollback.report` | ACC-EXE-030 |
+| `executor.rollback.isolated` | ACC-EXE-031 |
+| `executor.rollback.firmware` | ACC-EXE-032 |
+| `executor.rollback.lab` | ACC-EXE-033 |
+| `executor.concurrent-change` | ACC-EXE-005, ACC-EXE-017 |
 | `executor.order.create` | ACC-ORD-001 |
-| `executor.order.remove` | ACC-ORD-002 |
-| `executor.order.management-last` | ACC-ORD-003 |
-| `executor.order.deterministic` | ACC-ORD-004 |
+| `executor.order.remove` | ACC-ORD-002, ACC-ORD-008 |
+| `executor.order.management-last` | ACC-ORD-003, ACC-ORD-015 |
+| `executor.order.deterministic` | ACC-ORD-004, ACC-ORD-010 |
+| `executor.order.replace` | ACC-ORD-006 |
+| `executor.order.vrf-move` | ACC-ORD-007 |
+| `executor.order.in-use-removal` | ACC-ORD-008 |
+| `executor.order.unresolvable` | ACC-ORD-009 |
+| `executor.order.per-device` | ACC-ORD-010 |
+| `executor.order.rollback-reverse` | ACC-ORD-011 |
+| `executor.order.plan-matches-apply` | ACC-ORD-012 |
+| `executor.order.transport` | ACC-ORD-013 |
+| `executor.order.native-last` | ACC-ORD-014 |
+| `executor.order.lockout-proof` | ACC-ORD-015 |
+| `executor.order.lab` | ACC-ORD-016 |
 | `executor.device-lock` | ACC-PUB-004 |
-| `executor.scope-full` | ACC-EXE-006 |
+| `executor.scope-full` | ACC-EXE-006, ACC-POL-022 |
 | `executor.transport.restconf` | ACC-EXE-007 |
 | `executor.transport.netconf` | ACC-TRN-001 |
 | `executor.transport.gnmi-read` | ACC-TRN-002 |
 | `executor.transport.nxapi` | ACC-TRN-003 |
 | `executor.transport.iosxr` | ACC-TRN-004 |
 | `executor.transport.ssh-cli` | ACC-TRN-005 |
-| `executor.firmware` | ACC-ORD-005 |
+| `executor.firmware` | ACC-EXE-032, ACC-ORD-005 |
 | `poller.read-only` | ACC-POL-001 |
-| `poller.round-trip` | ACC-POL-002 |
+| `poller.round-trip` | ACC-POL-002, ACC-POL-015 |
+| `poller.capture.every-field` | ACC-POL-014 |
+| `poller.capture.platforms` | ACC-POL-015 |
+| `poller.capture.facts` | ACC-POL-016 |
+| `poller.capture.valid-yaml` | ACC-POL-017 |
+| `poller.capture.stable` | ACC-POL-018 |
+| `poller.capture.native-option` | ACC-POL-019 |
+| `poller.capture.secret-placeholder` | ACC-POL-020 |
+| `poller.capture.brownfield` | ACC-POL-021 |
+| `poller.capture.scope-full` | ACC-POL-022 |
+| `poller.capture.parity` | ACC-POL-023 |
+| `poller.capture.estate` | ACC-POL-024 |
+| `poller.capture.lab` | ACC-POL-025 |
+| `poller.schedule.interval` | ACC-POL-026 |
+| `poller.schedule.jitter` | ACC-POL-027 |
+| `poller.schedule.rate-limit` | ACC-POL-028 |
+| `poller.schedule.workers` | ACC-POL-029 |
+| `poller.schedule.on-demand` | ACC-POL-030 |
+| `poller.schedule.no-overlap` | ACC-POL-031 |
+| `poller.schedule.device-list` | ACC-POL-032 |
+| `poller.schedule.failure-backoff` | ACC-POL-033 |
+| `poller.schedule.slow-device` | ACC-POL-034 |
+| `poller.schedule.restart` | ACC-POL-035 |
+| `poller.schedule.once` | ACC-POL-036 |
+| `poller.schedule.shutdown` | ACC-POL-037 |
+| `poller.schedule.shared-region` | ACC-POL-038 |
+| `poller.schedule.metrics` | ACC-POL-039 |
 | `poller.unmapped-reported` | ACC-POL-003 |
-| `poller.secrets-never-written` | ACC-POL-003 |
+| `poller.secrets-never-written` | ACC-POL-003, ACC-POL-020 |
 | `poller.drift-report` | ACC-POL-004 |
+| `poller.drift.kinds` | ACC-POL-005 |
+| `poller.drift.volatile-ignored` | ACC-POL-006 |
+| `poller.drift.scope` | ACC-POL-007 |
+| `poller.drift.redacted` | ACC-POL-008 |
+| `poller.drift.lifecycle` | ACC-POL-009 |
+| `poller.drift.outputs` | ACC-POL-010 |
+| `poller.drift.unknown` | ACC-POL-011 |
+| `poller.drift.native` | ACC-POL-012 |
+| `poller.drift.feeds-executor` | ACC-POL-013 |
 | `tester.plan` | ACC-TST-001 |
 | `tester.derive` | ACC-TST-001 |
 | `tester.checks-block` | ACC-TST-002 |
@@ -672,6 +1568,6 @@ Phase 10 · level `lab` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007 |
-| `security.tls-verify-default` | ACC-VAL-007 |
-| `security.tls-insecure-warns` | ACC-EXE-007 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-POL-008 |
+| `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013 |
+| `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007 |
