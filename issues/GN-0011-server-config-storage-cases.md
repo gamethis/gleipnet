@@ -2,7 +2,7 @@
 id: GN-11
 title: ADR-0054 acceptance cases ACC-SRV-001..056
 type: test
-status: open
+status: done
 phase: 1
 adrs:
   - ADR-0054

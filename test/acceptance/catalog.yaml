@@ -37,6 +37,62 @@ features:
   - publisher.sink.local
   - publisher.sink.push
   - publisher.sink.gcs
+  - servers.validator.settings-sources
+  - servers.validator.settings-precedence
+  - servers.validator.settings-env-file
+  - servers.validator.settings-required
+  - servers.validator.settings-runtime
+  - servers.validator.settings-view
+  - servers.validator.settings-tls
+  - servers.validator.settings-forms
+  - servers.validator.storage-schemes
+  - servers.validator.storage-conditional
+  - servers.validator.storage-credentials
+  - servers.validator.metrics-series
+  - servers.validator.metrics-file
+  - servers.validator.logging
+  - servers.publisher.settings-sources
+  - servers.publisher.settings-precedence
+  - servers.publisher.settings-env-file
+  - servers.publisher.settings-required
+  - servers.publisher.settings-runtime
+  - servers.publisher.settings-view
+  - servers.publisher.settings-tls
+  - servers.publisher.settings-forms
+  - servers.publisher.storage-schemes
+  - servers.publisher.storage-conditional
+  - servers.publisher.storage-credentials
+  - servers.publisher.metrics-series
+  - servers.publisher.metrics-file
+  - servers.publisher.logging
+  - servers.executor.settings-sources
+  - servers.executor.settings-precedence
+  - servers.executor.settings-env-file
+  - servers.executor.settings-required
+  - servers.executor.settings-runtime
+  - servers.executor.settings-view
+  - servers.executor.settings-tls
+  - servers.executor.settings-forms
+  - servers.executor.storage-schemes
+  - servers.executor.storage-conditional
+  - servers.executor.storage-credentials
+  - servers.executor.metrics-series
+  - servers.executor.metrics-file
+  - servers.executor.logging
+  - servers.poller.settings-sources
+  - servers.poller.settings-precedence
+  - servers.poller.settings-env-file
+  - servers.poller.settings-required
+  - servers.poller.settings-runtime
+  - servers.poller.settings-view
+  - servers.poller.settings-tls
+  - servers.poller.settings-forms
+  - servers.poller.storage-schemes
+  - servers.poller.storage-conditional
+  - servers.poller.storage-credentials
+  - servers.poller.metrics-series
+  - servers.poller.metrics-file
+  - servers.poller.logging
   - publisher.previews-no-secrets
   - publisher.bundle.contents
   - publisher.bundle.resolved
@@ -3009,3 +3065,579 @@ cases:
     status: planned
     features:
       - tester.run
+
+  # ---------------- servers: settings, storage, metrics, logging (ADR-0054) ----------------
+  - id: ACC-SRV-001
+    title: "Validator: every required key works from each settings source"
+    given: "Validator with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys"
+    when: start validator serve and read GET /v1/config
+    then: each value is in force and GET /v1/config names its source
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.settings-sources
+  - id: ACC-SRV-002
+    title: "Validator: settings precedence is API > flag > env > env file > config file > default"
+    given: the same key set to different values in all five forms and left unset
+    when: start validator serve, then PUT /v1/config
+    then: the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.settings-precedence
+  - id: ACC-SRV-003
+    title: "Validator: env file rejects foreign and unknown keys"
+    given: an --env-file with a non-GLEIP_ key, one with an unknown GLEIP_ key, and one valid file with comments
+    when: start validator serve
+    then: the first two exit 3 naming the file, line and key; the valid file loads
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.settings-env-file
+  - id: ACC-SRV-004
+    title: "Validator: a missing required key stops start-up and names every missing key"
+    given: two required keys unset in every form
+    when: start validator serve and run gleip validate
+    then: exit 3 before any storage or device contact; the message names both keys and the five ways to set them
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.settings-required
+  - id: ACC-SRV-005
+    title: "Validator: PUT /v1/config is atomic, logged, and refuses restart-only keys"
+    given: a running validator serve
+    when: PUT a valid reloadable change; PUT a document mixing a valid and an invalid value; PUT a restart-only key (listen, TLS files, storage root); PUT region
+    then: the valid change applies and logs request id, old and new value; the mixed one changes nothing (422); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.settings-runtime
+  - id: ACC-SRV-006
+    title: "Validator: GET /v1/config shows sources and never a resolved secret"
+    given: settings including secret refs with registered real values
+    when: GET /v1/config
+    then: each value shows its source; secrets show as their ref; no registered value appears
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.settings-view
+  - id: ACC-SRV-007
+    title: "Validator: runtime config changes need mTLS; otherwise 403"
+    given: validator serve with TLS, then with client_ca
+    when: call GET and PUT /v1/config over plain HTTP, with an untrusted cert, without and with a client cert
+    then: plain HTTP is refused; only verified TLS succeeds; PUT /v1/config works only with client_ca and a CA-signed client cert, and returns 403 and changes nothing without client_ca and always under insecure_http (both paths tested)
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.settings-tls
+  - id: ACC-SRV-008
+    title: "Validator: every key has all five forms and matches the settings reference"
+    given: the generated key list for Validator and docs/reference/settings.md
+    when: compare
+    then: every key has flag, variable, env file key, YAML path and API path (or is marked restart-only); default, required and reloadable match the table; the page is current
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.settings-forms
+  - id: ACC-SRV-009
+    title: "Validator: every storage scheme works as source and output"
+    given: fakes for file://, gs://, s3:// and azblob://
+    when: run validator serve and gleip validate reading and writing the model catalog and validate -f input on each backend
+    then: the same results on each backend; the layout (bundles/, devices/<region>/..., and the rest) is identical, so a copy moves between clouds
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.storage-schemes
+  - id: ACC-SRV-010
+    title: "Validator: conditional writes hold on every backend, and a backend without them is refused"
+    given: each backend fake; two writers racing on the same model catalog; then a backend fake that ignores preconditions
+    when: write concurrently; then start validator serve on the non-conditional backend
+    then: create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up, never last-writer-wins
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.storage-conditional
+  - id: ACC-SRV-011
+    title: "Validator: storage credentials come only from the default chain or env and file refs"
+    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value
+    when: start validator serve and scan logs at trace
+    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; storage clients verify TLS by default
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.storage-credentials
+  - id: ACC-SRV-012
+    title: "Validator: read, write, byte and duration series exist per kind, backend and result, with bounded labels"
+    given: "validator serve doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other"
+    when: GET /metrics
+    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason; each reason has a result=error series with that reason label; no label holds a device name, path or object key
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.metrics-series
+  - id: ACC-SRV-013
+    title: "Validator: a CLI run writes its metrics to --metrics-file"
+    given: gleip validate with --metrics-file to a local path, then to each storage URL
+    when: run it
+    then: the file holds the same series in node-exporter textfile format, on every backend
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.metrics-file
+  - id: ACC-SRV-014
+    title: "Validator: log levels by every settings form, per component, at runtime, redacted at trace"
+    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered
+    when: start validator serve, run gleip validate, PUT /v1/config to change levels
+    then: each level filters as documented; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level, and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
+    phase: 2
+    level: fake
+    status: planned
+    notes: validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+    features:
+      - servers.validator.logging
+  - id: ACC-SRV-015
+    title: "Publisher: every required key works from each settings source"
+    given: "Publisher with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys"
+    when: start publisher serve and read GET /v1/config
+    then: each value is in force and GET /v1/config names its source
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.settings-sources
+  - id: ACC-SRV-016
+    title: "Publisher: settings precedence is API > flag > env > env file > config file > default"
+    given: the same key set to different values in all five forms and left unset
+    when: start publisher serve, then PUT /v1/config
+    then: the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.settings-precedence
+  - id: ACC-SRV-017
+    title: "Publisher: env file rejects foreign and unknown keys"
+    given: an --env-file with a non-GLEIP_ key, one with an unknown GLEIP_ key, and one valid file with comments
+    when: start publisher serve
+    then: the first two exit 3 naming the file, line and key; the valid file loads
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.settings-env-file
+  - id: ACC-SRV-018
+    title: "Publisher: a missing required key stops start-up and names every missing key"
+    given: two required keys unset in every form
+    when: start publisher serve and run gleip publish
+    then: exit 3 before any storage or device contact; the message names both keys and the five ways to set them
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.settings-required
+  - id: ACC-SRV-019
+    title: "Publisher: PUT /v1/config is atomic, logged, and refuses restart-only keys"
+    given: a running publisher serve
+    when: PUT a valid reloadable change; PUT a document mixing a valid and an invalid value; PUT a restart-only key (listen, TLS files, storage root); PUT region
+    then: the valid change applies and logs request id, old and new value; the mixed one changes nothing (422); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.settings-runtime
+  - id: ACC-SRV-020
+    title: "Publisher: GET /v1/config shows sources and never a resolved secret"
+    given: settings including secret refs with registered real values
+    when: GET /v1/config
+    then: each value shows its source; secrets show as their ref; no registered value appears
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.settings-view
+  - id: ACC-SRV-021
+    title: "Publisher: runtime config changes need mTLS; otherwise 403"
+    given: publisher serve with TLS, then with client_ca
+    when: call GET and PUT /v1/config over plain HTTP, with an untrusted cert, without and with a client cert
+    then: plain HTTP is refused; only verified TLS succeeds; PUT /v1/config works only with client_ca and a CA-signed client cert, and returns 403 and changes nothing without client_ca and always under insecure_http (both paths tested)
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.settings-tls
+  - id: ACC-SRV-022
+    title: "Publisher: every key has all five forms and matches the settings reference"
+    given: the generated key list for Publisher and docs/reference/settings.md
+    when: compare
+    then: every key has flag, variable, env file key, YAML path and API path (or is marked restart-only); default, required and reloadable match the table; the page is current
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.settings-forms
+  - id: ACC-SRV-023
+    title: "Publisher: every storage scheme works as source and output"
+    given: fakes for file://, gs://, s3:// and azblob://
+    when: run publisher serve and gleip publish reading and writing bundles and indexes as sinks, and the input config on each backend
+    then: the same results on each backend; the layout (bundles/, devices/<region>/..., and the rest) is identical, so a copy moves between clouds
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.storage-schemes
+  - id: ACC-SRV-024
+    title: "Publisher: conditional writes hold on every backend, and a backend without them is refused"
+    given: each backend fake; two writers racing on the same bundle; then a backend fake that ignores preconditions
+    when: write concurrently; then start publisher serve on the non-conditional backend
+    then: create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up, never last-writer-wins
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.storage-conditional
+  - id: ACC-SRV-025
+    title: "Publisher: storage credentials come only from the default chain or env and file refs"
+    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value
+    when: start publisher serve and scan logs at trace
+    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; storage clients verify TLS by default
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.storage-credentials
+  - id: ACC-SRV-026
+    title: "Publisher: read, write, byte and duration series exist per kind, backend and result, with bounded labels"
+    given: "publisher serve doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other"
+    when: GET /metrics
+    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason; each reason has a result=error series with that reason label; no label holds a device name, path or object key
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.metrics-series
+  - id: ACC-SRV-027
+    title: "Publisher: a CLI run writes its metrics to --metrics-file"
+    given: gleip publish with --metrics-file to a local path, then to each storage URL
+    when: run it
+    then: the file holds the same series in node-exporter textfile format, on every backend
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.metrics-file
+  - id: ACC-SRV-028
+    title: "Publisher: log levels by every settings form, per component, at runtime, redacted at trace"
+    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered
+    when: start publisher serve, run gleip publish, PUT /v1/config to change levels
+    then: each level filters as documented; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level, and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - servers.publisher.logging
+  - id: ACC-SRV-029
+    title: "Executor: every required key works from each settings source"
+    given: "Executor with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys"
+    when: start executor serve --region r and read GET /v1/config
+    then: each value is in force and GET /v1/config names its source
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.settings-sources
+  - id: ACC-SRV-030
+    title: "Executor: settings precedence is API > flag > env > env file > config file > default"
+    given: the same key set to different values in all five forms and left unset
+    when: start executor serve --region r, then PUT /v1/config
+    then: the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.settings-precedence
+  - id: ACC-SRV-031
+    title: "Executor: env file rejects foreign and unknown keys"
+    given: an --env-file with a non-GLEIP_ key, one with an unknown GLEIP_ key, and one valid file with comments
+    when: start executor serve --region r
+    then: the first two exit 3 naming the file, line and key; the valid file loads
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.settings-env-file
+  - id: ACC-SRV-032
+    title: "Executor: a missing required key stops start-up and names every missing key"
+    given: two required keys unset in every form
+    when: start executor serve --region r and run gleip apply
+    then: exit 3 before any storage or device contact; the message names both keys and the five ways to set them
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.settings-required
+  - id: ACC-SRV-033
+    title: "Executor: PUT /v1/config is atomic, logged, and refuses restart-only keys"
+    given: a running executor serve --region r
+    when: PUT a valid reloadable change; PUT a document mixing a valid and an invalid value; PUT a restart-only key (listen, TLS files, storage root); PUT region
+    then: the valid change applies and logs request id, old and new value; the mixed one changes nothing (422); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.settings-runtime
+  - id: ACC-SRV-034
+    title: "Executor: GET /v1/config shows sources and never a resolved secret"
+    given: settings including secret refs with registered real values
+    when: GET /v1/config
+    then: each value shows its source; secrets show as their ref; no registered value appears
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.settings-view
+  - id: ACC-SRV-035
+    title: "Executor: runtime config changes need mTLS; otherwise 403"
+    given: executor serve --region r with TLS, then with client_ca
+    when: call GET and PUT /v1/config over plain HTTP, with an untrusted cert, without and with a client cert
+    then: plain HTTP is refused; only verified TLS succeeds; PUT /v1/config works only with client_ca and a CA-signed client cert, and returns 403 and changes nothing without client_ca and always under insecure_http (both paths tested)
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.settings-tls
+  - id: ACC-SRV-036
+    title: "Executor: every key has all five forms and matches the settings reference"
+    given: the generated key list for Executor and docs/reference/settings.md
+    when: compare
+    then: every key has flag, variable, env file key, YAML path and API path (or is marked restart-only); default, required and reloadable match the table; the page is current
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.settings-forms
+  - id: ACC-SRV-037
+    title: "Executor: every storage scheme works as source and output"
+    given: fakes for file://, gs://, s3:// and azblob://
+    when: run executor serve --region r and gleip apply reading and writing bundle sources, baselines, backups, results and locks on each backend
+    then: the same results on each backend; the layout (bundles/, devices/<region>/..., and the rest) is identical, so a copy moves between clouds
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.storage-schemes
+  - id: ACC-SRV-038
+    title: "Executor: conditional writes hold on every backend, and a backend without them is refused"
+    given: each backend fake; two writers racing on the same baseline; then a backend fake that ignores preconditions
+    when: write concurrently; then start executor serve --region r on the non-conditional backend
+    then: create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up, never last-writer-wins
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.storage-conditional
+  - id: ACC-SRV-039
+    title: "Executor: storage credentials come only from the default chain or env and file refs"
+    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value
+    when: start executor serve --region r and scan logs at trace
+    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; storage clients verify TLS by default
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.storage-credentials
+  - id: ACC-SRV-040
+    title: "Executor: read, write, byte and duration series exist per kind, backend and result, with bounded labels"
+    given: "executor serve --region r doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other"
+    when: GET /metrics
+    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason; each reason has a result=error series with that reason label; no label holds a device name, path or object key
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.metrics-series
+  - id: ACC-SRV-041
+    title: "Executor: a CLI run writes its metrics to --metrics-file"
+    given: gleip apply with --metrics-file to a local path, then to each storage URL
+    when: run it
+    then: the file holds the same series in node-exporter textfile format, on every backend
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.metrics-file
+  - id: ACC-SRV-042
+    title: "Executor: log levels by every settings form, per component, at runtime, redacted at trace"
+    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered
+    when: start executor serve --region r, run gleip apply, PUT /v1/config to change levels
+    then: each level filters as documented; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level, and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.executor.logging
+  - id: ACC-SRV-043
+    title: "Poller: every required key works from each settings source"
+    given: "Poller with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys"
+    when: start poller serve --region r and read GET /v1/config
+    then: each value is in force and GET /v1/config names its source
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.settings-sources
+  - id: ACC-SRV-044
+    title: "Poller: settings precedence is API > flag > env > env file > config file > default"
+    given: the same key set to different values in all five forms and left unset
+    when: start poller serve --region r, then PUT /v1/config
+    then: the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.settings-precedence
+  - id: ACC-SRV-045
+    title: "Poller: env file rejects foreign and unknown keys"
+    given: an --env-file with a non-GLEIP_ key, one with an unknown GLEIP_ key, and one valid file with comments
+    when: start poller serve --region r
+    then: the first two exit 3 naming the file, line and key; the valid file loads
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.settings-env-file
+  - id: ACC-SRV-046
+    title: "Poller: a missing required key stops start-up and names every missing key"
+    given: two required keys unset in every form
+    when: start poller serve --region r and run gleip capture
+    then: exit 3 before any storage or device contact; the message names both keys and the five ways to set them
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.settings-required
+  - id: ACC-SRV-047
+    title: "Poller: PUT /v1/config is atomic, logged, and refuses restart-only keys"
+    given: a running poller serve --region r
+    when: PUT a valid reloadable change; PUT a document mixing a valid and an invalid value; PUT a restart-only key (listen, TLS files, storage root); PUT region
+    then: the valid change applies and logs request id, old and new value; the mixed one changes nothing (422); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.settings-runtime
+  - id: ACC-SRV-048
+    title: "Poller: GET /v1/config shows sources and never a resolved secret"
+    given: settings including secret refs with registered real values
+    when: GET /v1/config
+    then: each value shows its source; secrets show as their ref; no registered value appears
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.settings-view
+  - id: ACC-SRV-049
+    title: "Poller: runtime config changes need mTLS; otherwise 403"
+    given: poller serve --region r with TLS, then with client_ca
+    when: call GET and PUT /v1/config over plain HTTP, with an untrusted cert, without and with a client cert
+    then: plain HTTP is refused; only verified TLS succeeds; PUT /v1/config works only with client_ca and a CA-signed client cert, and returns 403 and changes nothing without client_ca and always under insecure_http (both paths tested)
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.settings-tls
+  - id: ACC-SRV-050
+    title: "Poller: every key has all five forms and matches the settings reference"
+    given: the generated key list for Poller and docs/reference/settings.md
+    when: compare
+    then: every key has flag, variable, env file key, YAML path and API path (or is marked restart-only); default, required and reloadable match the table; the page is current
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.settings-forms
+  - id: ACC-SRV-051
+    title: "Poller: every storage scheme works as source and output"
+    given: fakes for file://, gs://, s3:// and azblob://
+    when: run poller serve --region r and gleip capture reading and writing captures, reports, the device index and locks on each backend
+    then: the same results on each backend; the layout (bundles/, devices/<region>/..., and the rest) is identical, so a copy moves between clouds
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.storage-schemes
+  - id: ACC-SRV-052
+    title: "Poller: conditional writes hold on every backend, and a backend without them is refused"
+    given: each backend fake; two writers racing on the same capture; then a backend fake that ignores preconditions
+    when: write concurrently; then start poller serve --region r on the non-conditional backend
+    then: create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up, never last-writer-wins
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.storage-conditional
+  - id: ACC-SRV-053
+    title: "Poller: storage credentials come only from the default chain or env and file refs"
+    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value
+    when: start poller serve --region r and scan logs at trace
+    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; storage clients verify TLS by default
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.storage-credentials
+  - id: ACC-SRV-054
+    title: "Poller: read, write, byte and duration series exist per kind, backend and result, with bounded labels"
+    given: "poller serve --region r doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other"
+    when: GET /metrics
+    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason; each reason has a result=error series with that reason label; no label holds a device name, path or object key
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.metrics-series
+  - id: ACC-SRV-055
+    title: "Poller: a CLI run writes its metrics to --metrics-file"
+    given: gleip capture with --metrics-file to a local path, then to each storage URL
+    when: run it
+    then: the file holds the same series in node-exporter textfile format, on every backend
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.metrics-file
+  - id: ACC-SRV-056
+    title: "Poller: log levels by every settings form, per component, at runtime, redacted at trace"
+    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered
+    when: start poller serve --region r, run gleip capture, PUT /v1/config to change levels
+    then: each level filters as documented; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level, and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - servers.poller.logging
