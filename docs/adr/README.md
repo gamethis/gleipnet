@@ -62,3 +62,8 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0044](./0044-aaa-radius-and-monitoring-depth.md) | RADIUS detail and monitoring sessions | Proposed |
 | [0045](./0045-platform-programmability-and-licensing.md) | Licensing, NX-OS features and programmability | Proposed |
 | [0046](./0046-frr-platform.md) | FRR is a supported platform, for its routing configuration only | Accepted |
+| [0047](./0047-arista-eos-platform.md) | Arista EOS is a supported platform | Proposed |
+| [0048](./0048-juniper-junos-platform.md) | Juniper Junos and Junos Evolved are a supported platform | Proposed |
+| [0049](./0049-sonic-platform.md) | SONiC is a supported platform, through CONFIG_DB and its FRR routing | Proposed |
+| [0050](./0050-nokia-srlinux-platform.md) | Nokia SR Linux is a supported platform, driven over gNMI | Proposed |
+| [0051](./0051-aruba-aoscx-platform.md) | HPE Aruba AOS-CX is a supported platform, for self-managed switches | Proposed |
