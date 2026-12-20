@@ -93,6 +93,8 @@ Green means that one command passed on the exact tree being merged.
 
 On GitHub, `.github/workflows/ci.yml` runs the same `task ci` on Linux
 (`ubuntu-latest`) for every pull request to `main` and every push to it.
+That job is the gate for a pull request: it must pass before the pull
+request merges. It pins the same Go release as WSL; upgrade both together.
 Nothing in the Taskfile may depend on WSL or Windows.
 
 ## The workflow
