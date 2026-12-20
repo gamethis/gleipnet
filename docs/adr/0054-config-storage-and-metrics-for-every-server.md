@@ -239,28 +239,34 @@ exits 4. A test checks every handler's errors against this table.
   `POST /v1/devices/{name}/baseline/accept` take `If-Match` (the ETag from
   their GET); a mismatch is 412, and a request without it is 428.
 - *Client certificates.* `tls.client_auth` is `none`, `optional` or
-  `require`. It defaults to `require` when `client_ca` is set, so today's
+  `require`. It defaults to `require` when `client_ca` is set and to `none`
+  when it is not; `optional` or `require` without `client_ca` stops start-up
+  with exit 3. So today's
   server-wide mTLS is unchanged. `mtls` in `config_api.auth` needs `client_ca`
   and `optional` or `require`. With `optional`, a client that presents a
   certificate the CA does not sign fails the TLS handshake; a client that
   presents none goes on to the other methods.
 - *List settings.* `config_api.auth` is a list: a YAML list, and a
   comma-separated value for the flag (`--config-api-auth mtls,oidc`), the
-  variable and the env file (`GLEIP_CONFIG_API_AUTH=mtls,oidc`).
+  variable and the env file (`GLEIP_CONFIG_API_AUTH=mtls,oidc`). An unknown
+  method, an empty item or a duplicate stops start-up with exit 3; in an
+  update it is a restart-only key, so 409.
 - *401 responses* say only that authentication failed, with one
   `WWW-Authenticate` challenge per enabled bearer method. With `mtls` the
   only method, a client without a certificate gets 403, not 401, as no
   HTTP challenge exists for a client certificate. The log records
-  each method tried and why it failed (missing, invalid, expired, wrong
-  audience), never the credential.
+  each method tried and a bounded reason: `missing`, `malformed`,
+  `bad_signature` (also an unknown `kid` or an algorithm off the allow-list),
+  `expired`, `wrong_issuer` or `wrong_audience`. Never the credential.
 - *Check order* for an update: transport, then the update call being
   disabled (403, before any credential is read), then authentication (401),
-  then parsing (400, 413, 415), then `If-Match` (428, 412), then
+  then size (413), content type (415) and parsing (400), then `If-Match` (428, 412), then
   restart-only keys (409), then values (422).
   So a literal for `config_api_token`, which is restart-only, gets 409, and
   is never echoed.
 - *OIDC keys* are cached for the response's `Cache-Control` max-age, held
-  between 5 minutes and 24 hours, default 1 hour. An unknown `kid` triggers
+  between 5 minutes and 24 hours, 1 hour when the header is missing.
+  `no-store`, `no-cache` and `max-age=0` count as 5 minutes. An unknown `kid` triggers
   at most one refresh a minute. Expired keys are never used: once they
   expire and a refresh fails, OIDC checks fail closed.
 - *Start-up checks, fail closed.* A server will not start (exit 3) when an
