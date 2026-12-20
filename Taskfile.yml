@@ -38,6 +38,7 @@ tasks:
     desc: go vet
     cmds:
       - "go vet ./..."
+      - "go vet -tags container ./test/container/..."
       - "cd test/importer && go vet ./..."
 
   lint:
@@ -101,6 +102,11 @@ tasks:
     desc: Regenerate docs/acceptance/catalog.md from test/acceptance/catalog.yaml
     cmds:
       - "go test -count=1 -run '^TestCatalogPage$' ./test/acceptance -update"
+
+  test:container:
+    desc: Container acceptance level (ADR-0055); needs a Docker engine, not part of ci
+    cmds:
+      - "go test -tags container -count=1 -timeout 20m ./test/container/..."
 
   issues:index:
     desc: Check issue files and regenerate issues/README.md (ADR-0052)

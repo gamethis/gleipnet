@@ -276,6 +276,12 @@ features:
   - security.secrets-never-logged
   - security.tls-verify-default
   - security.tls-insecure-warns
+  # container level (ADR-0055)
+  - container.validator.parity
+  - container.validator.rejects-invalid
+  - container.validator.tls-only
+  - container.logs.secret-scan
+  - chaos.server-killed
 
 cases:
   # ---------------- phase 1: validator ----------------
@@ -3197,3 +3203,58 @@ cases:
     status: planned
     features:
       - poller.capture.software-version
+
+  # ---------------- container level (ADR-0055) ----------------
+  # Go tests in test/container (//go:build container), run by
+  # task test:container and the CI container job, never by task ci.
+  - id: ACC-CTR-001
+    title: Validator in a container gives the in-process report for every valid config
+    given: a per-run management network and gleip validator serve in a container, TLS from a per-run CA
+    when: each config under testdata/configs, test/acceptance/testdata/all-fields and demo is POSTed to /v1/validate over verified TLS
+    then: status and body equal the in-process validator service on the same bytes
+    phase: 1
+    level: container
+    status: implemented
+    notes: demo holds two intentionally invalid files; they are compared the same way
+    features:
+      - container.validator.parity
+  - id: ACC-CTR-002
+    title: Validator in a container rejects every invalid fixture with its expected code
+    given: the validator container from ACC-CTR-001
+    when: each testdata/configs/invalid file is POSTed to /v1/validate
+    then: 422, valid false, and the issue named in the file's expect header
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.validator.rejects-invalid
+  - id: ACC-CTR-003
+    title: Validator container refuses plain HTTP
+    given: the validator container from ACC-CTR-001
+    when: a plain HTTP request is sent to its TLS port
+    then: no 200 response; the server answers only over TLS
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.validator.tls-only
+  - id: ACC-CTR-004
+    title: Container logs hold no run secret
+    given: the validator container after ACC-CTR-001 to 003
+    when: docker logs is scanned for the run's private keys
+    then: no key material appears; only then are the logs written to the evidence folder
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.logs.secret-scan
+  - id: ACC-CHAOS-001
+    title: Executor container killed mid-apply leaves no device half-applied
+    given: a config topology with executor and device containers
+    when: docker kill of the executor while it applies
+    then: no device left mid-apply; per-device lock released; restart resumes or reports failed
+    phase: 3
+    level: container
+    status: planned
+    features:
+      - chaos.server-killed
