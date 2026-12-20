@@ -35,6 +35,9 @@ A note at the start of a section names each ADR that changed it:
 >   ADRs 0047 to 0051: Arista EOS, Juniper Junos, SONiC, Nokia SR Linux and
 >   HPE Aruba AOS-CX, in that order.
 > - Proposed in [ADR-0015](adr/0015-tester-part.md): a tester as a fifth part.
+> - Proposed in [ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md):
+>   vendors are build-time plugins in their own Go modules, and each schema
+>   section is its own package.
 > - Changed by [ADR-0008](adr/0008-tests-run-in-wsl.md): Go runs in WSL
 >   Debian, not on Windows.
 
@@ -109,6 +112,10 @@ Environment facts when the plan was written:
 >   `POST /v1/validate` returns 200 with `valid: false` for an invalid config,
 >   and errors use `application/problem+json`. None of this is built yet. The
 >   server returns 422 for an invalid config today.
+> - Proposed in [ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md):
+>   the platform table, model profiles and the ADR-0036 per-platform options
+>   move into vendor plugins. `platform` and `spec/<section>` become public
+>   packages.
 
 Public packages. Everything else stays in `internal/`. The API as built:
 
@@ -517,6 +524,9 @@ Storage layout, the same on every backend:
 >   `test/acceptance/` and `test/container/` hold the acceptance levels.
 > - Proposed in [ADR-0015](adr/0015-tester-part.md): the Driver interface splits into `Reader` and
 >   `Driver`.
+> - Proposed in [ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md):
+>   `cmd/gleip` and each vendor under `plugins/` get their own `go.mod`, and
+>   each schema section gets its own package under `spec/`.
 
 The planned layout, with current names. Packages for later phases do not
 exist yet. The layout of what is built is in `CLAUDE.md` at the repo root.
@@ -833,6 +843,9 @@ was not created. Acceptance and container tests do that job.
 >   `go tool -modfile=tools/go.mod <tool>`.
 > - Changed by [ADR-0014](adr/0014-docs-site-on-github-pages.md): `docs/` is
 >   a GitHub Pages site.
+> - Proposed in [ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md):
+>   `task build VENDORS=<list>`, `task build:full` and `task vendors:main`
+>   select the vendors in a build.
 
 - The plan said: a local git repo with no remote, and conventional commits.
   The repo is now on GitHub at `gamethis/gleipnet`. GitHub Actions runs
