@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/logo-concept.svg" alt="Gleipnet logo: a ribbon through six network nodes binding a wolf paw" width="480">
+</p>
+
 # Gleipnet
 
 A configuration layer for network devices from many vendors. You describe what
