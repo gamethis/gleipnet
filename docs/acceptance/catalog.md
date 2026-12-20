@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 196 cases: 17 implemented, 179 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 209 cases: 17 implemented, 192 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -1050,6 +1050,124 @@ Phase 10 · level `lab` · **planned**
 - **Then:** the second apply writes nothing on each device
 - **Features:** `executor.idempotent.lab`
 
+### ACC-EXE-071: Post-check passes only when the plan is empty after apply
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that silently ignores one write (accepts it, changes nothing)
+- **When:** apply
+- **Then:** the post-check re-plan is not empty; the change is rolled back; status failed naming the ignored path
+- **Features:** `executor.postcheck.plan-empty`
+
+### ACC-EXE-072: Live config must equal baseline plus this change, nothing more
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that applies the change and also alters an unrelated line (or the device adds one on its own)
+- **When:** apply
+- **Then:** post-check fails with the unexpected diff by path; rolled back; volatile-only differences do not fail it
+- **Features:** `executor.postcheck.expected-config`
+
+### ACC-EXE-073: Device still reachable after the change
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a change that breaks the management path (fake refuses new sessions after commit); once with the apply session still open, once with that session also dropped; over RESTCONF, NX-API and SSH CLI, and over NETCONF confirmed-commit
+- **When:** apply
+- **Then:** without a confirm timer the apply session stays open until the post-check passes; a fresh session fails, so the change is rolled back over the open session and verified (status failed); if that session is gone or the rollback fails, status rollback_failed, exit 2, the device stays locked, and the report names the lost management path; with a confirm timer no confirm is sent and the device reverts on the timer; there is no out-of-band path
+- **Features:** `executor.postcheck.reachable`, `executor.rollback.failed`
+
+### ACC-EXE-074: Reachability is proven with a new session
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a change to SSH, AAA or the vty access-class that leaves the current session open but blocks new logins
+- **When:** apply
+- **Then:** post-check opens a fresh session with the executor credentials; the login fails; the change is rolled back over the still-open session
+- **Features:** `executor.postcheck.fresh-session`, `executor.order.lockout-proof`
+
+### ACC-EXE-075: A post-check that cannot read is a failure, not a pass
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that answers the post-check read with 500, an empty body or a truncated config
+- **When:** apply
+- **Then:** post-check fails (unknown is never success); rolled back; the cause is reported
+- **Features:** `executor.postcheck.read-failure`
+
+### ACC-EXE-076: Post-check has its own timeout
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that hangs on the post-check read; postcheck_timeout 5s
+- **When:** apply
+- **Then:** post-check fails at 5 s; the change is rolled back; the job does not hang
+- **Features:** `executor.postcheck.timeout`
+
+### ACC-EXE-077: Post-check waits for the device to settle
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that returns the old value for 2 s after commit, then the new one
+- **When:** apply with postcheck_settle 3s, then with 0s
+- **Then:** with settle it passes; without it fails; retries during the settle window are bounded and logged
+- **Features:** `executor.postcheck.settle`
+
+### ACC-EXE-078: Post-check after a reload waits for the device to return
+
+Phase 9 · level `fake` · **planned**
+
+- **Given:** a change that reloads the device (firmware, or a reload-required setting); the fake is down for 60 s
+- **When:** apply
+- **Then:** post-check waits up to reload_timeout, reconnects, then checks version and config; never returns success before the device is back
+- **Features:** `executor.postcheck.reload`, `executor.firmware`
+
+### ACC-EXE-079: Health checks catch a change that applied but broke the network
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a change after which a BGP neighbor that was up goes down, or an interface that was up goes down
+- **When:** apply
+- **Then:** the operational state captured before the change is compared after; a neighbor or interface that went down fails the post-check and the change is rolled back; ones already down do not
+- **Features:** `executor.postcheck.health`
+
+### ACC-EXE-080: Tester checks run as part of the post-check
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a bundle with tester checks (ADR-0015) that fail after the change
+- **When:** apply
+- **Then:** the failed checks fail the post-check with their CT codes; rolled back; checks that cannot run count as failure, not pass
+- **Notes:** depends on ADR-0015 being accepted
+- **Features:** `executor.postcheck.tester`, `tester.checks-block`
+
+### ACC-EXE-081: Confirmed commits are confirmed only after the post-check passes
+
+Phase 5 · level `fake` · **planned**
+
+- **Given:** NETCONF and IOS XR confirmed-commit fakes
+- **When:** apply that passes the post-check, then one that fails it
+- **Then:** confirm is sent only after a pass; on a fail no confirm is sent and the device reverts on its own timer as well as by explicit rollback
+- **Features:** `executor.postcheck.confirm-after`, `executor.rollback.confirm-timer`
+
+### ACC-EXE-082: Post-check results are reported
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** one passing and one failing apply
+- **When:** read results and GET /v1/jobs/{id}
+- **Then:** each check (plan, expected config, reachability, health, tester) is listed with pass or fail, duration and cause; no secret value appears
+- **Features:** `executor.postcheck.report`, `security.secrets-never-logged`
+
+### ACC-EXE-083: Real devices pass the post-check and catch a real break
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab Cat8000v, XRd and Nexus 9000v
+- **When:** apply a good change, then one that shuts the BGP uplink
+- **Then:** the good change passes; the bad one fails the health check and is rolled back
+- **Features:** `executor.postcheck.lab`
+
 ## Apply order
 
 ### ACC-ORD-001: Referenced objects are created before their users
@@ -1817,6 +1935,19 @@ Phase 10 · level `lab` · **planned**
 | `executor.idempotent.property` | ACC-EXE-068 |
 | `executor.idempotent.no-change-status` | ACC-EXE-069 |
 | `executor.idempotent.lab` | ACC-EXE-070 |
+| `executor.postcheck.plan-empty` | ACC-EXE-071 |
+| `executor.postcheck.expected-config` | ACC-EXE-072 |
+| `executor.postcheck.reachable` | ACC-EXE-073 |
+| `executor.postcheck.fresh-session` | ACC-EXE-074 |
+| `executor.postcheck.read-failure` | ACC-EXE-075 |
+| `executor.postcheck.timeout` | ACC-EXE-076 |
+| `executor.postcheck.settle` | ACC-EXE-077 |
+| `executor.postcheck.reload` | ACC-EXE-078 |
+| `executor.postcheck.health` | ACC-EXE-079 |
+| `executor.postcheck.tester` | ACC-EXE-080 |
+| `executor.postcheck.confirm-after` | ACC-EXE-081 |
+| `executor.postcheck.report` | ACC-EXE-082 |
+| `executor.postcheck.lab` | ACC-EXE-083 |
 | `executor.drift.block` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-061 |
 | `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
@@ -1837,13 +1968,13 @@ Phase 10 · level `lab` · **planned**
 | `executor.rollback.backup-first` | ACC-EXE-020 |
 | `executor.rollback.verified` | ACC-EXE-021 |
 | `executor.rollback.restconf` | ACC-EXE-022 |
-| `executor.rollback.confirm-timer` | ACC-EXE-023 |
+| `executor.rollback.confirm-timer` | ACC-EXE-023, ACC-EXE-081 |
 | `executor.rollback.nxos-checkpoint` | ACC-EXE-024 |
 | `executor.rollback.ios` | ACC-EXE-025 |
 | `executor.rollback.connection-lost` | ACC-EXE-026 |
 | `executor.rollback.crash-recovery` | ACC-EXE-027, ACC-EXE-052 |
 | `executor.rollback.shutdown` | ACC-EXE-028 |
-| `executor.rollback.failed` | ACC-EXE-029 |
+| `executor.rollback.failed` | ACC-EXE-029, ACC-EXE-073 |
 | `executor.rollback.report` | ACC-EXE-030 |
 | `executor.rollback.isolated` | ACC-EXE-031 |
 | `executor.rollback.firmware` | ACC-EXE-032 |
@@ -1862,7 +1993,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.order.plan-matches-apply` | ACC-ORD-012 |
 | `executor.order.transport` | ACC-ORD-013 |
 | `executor.order.native-last` | ACC-ORD-014 |
-| `executor.order.lockout-proof` | ACC-ORD-015 |
+| `executor.order.lockout-proof` | ACC-EXE-074, ACC-ORD-015 |
 | `executor.order.lab` | ACC-ORD-016 |
 | `executor.device-lock` | ACC-PUB-004, ACC-EXE-046, ACC-EXE-048 |
 | `executor.lock.local` | ACC-EXE-046 |
@@ -1884,7 +2015,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.transport.nxapi` | ACC-TRN-003 |
 | `executor.transport.iosxr` | ACC-TRN-004 |
 | `executor.transport.ssh-cli` | ACC-TRN-005 |
-| `executor.firmware` | ACC-EXE-032, ACC-ORD-005 |
+| `executor.firmware` | ACC-EXE-032, ACC-EXE-078, ACC-ORD-005 |
 | `poller.read-only` | ACC-POL-001 |
 | `poller.round-trip` | ACC-POL-002, ACC-POL-015 |
 | `poller.capture.every-field` | ACC-POL-014 |
@@ -1927,7 +2058,7 @@ Phase 10 · level `lab` · **planned**
 | `poller.drift.feeds-executor` | ACC-POL-013 |
 | `tester.plan` | ACC-TST-001 |
 | `tester.derive` | ACC-TST-001 |
-| `tester.checks-block` | ACC-TST-002 |
+| `tester.checks-block` | ACC-EXE-080, ACC-TST-002 |
 | `tester.checks-validated` | ACC-TST-003 |
 | `tester.checks-not-hashed` | ACC-TST-004 |
 | `tester.run` | ACC-TST-005, ACC-TST-009, ACC-TST-016 |
@@ -1941,6 +2072,6 @@ Phase 10 · level `lab` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-POL-008 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-POL-008 |
 | `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013 |
 | `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007 |

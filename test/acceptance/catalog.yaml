@@ -77,6 +77,19 @@ features:
   - executor.idempotent.property
   - executor.idempotent.no-change-status
   - executor.idempotent.lab
+  - executor.postcheck.plan-empty
+  - executor.postcheck.expected-config
+  - executor.postcheck.reachable
+  - executor.postcheck.fresh-session
+  - executor.postcheck.read-failure
+  - executor.postcheck.timeout
+  - executor.postcheck.settle
+  - executor.postcheck.reload
+  - executor.postcheck.health
+  - executor.postcheck.tester
+  - executor.postcheck.confirm-after
+  - executor.postcheck.report
+  - executor.postcheck.lab
   - executor.drift.block
   - executor.drift.warn
   - executor.drift.overwrite
@@ -1146,6 +1159,125 @@ cases:
     level: lab
     status: planned
     features: [executor.idempotent.lab]
+
+  - id: ACC-EXE-071
+    title: Post-check passes only when the plan is empty after apply
+    given: a fake that silently ignores one write (accepts it, changes nothing)
+    when: apply
+    then: the post-check re-plan is not empty; the change is rolled back; status failed naming the ignored path
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.plan-empty]
+  - id: ACC-EXE-072
+    title: Live config must equal baseline plus this change, nothing more
+    given: a fake that applies the change and also alters an unrelated line (or the device adds one on its own)
+    when: apply
+    then: post-check fails with the unexpected diff by path; rolled back; volatile-only differences do not fail it
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.expected-config]
+  - id: ACC-EXE-073
+    title: Device still reachable after the change
+    given: a change that breaks the management path (fake refuses new sessions after commit); once with the apply session still open, once with that session also dropped; over RESTCONF, NX-API and SSH CLI, and over NETCONF confirmed-commit
+    when: apply
+    then: without a confirm timer the apply session stays open until the post-check passes; a fresh session fails, so the change is rolled back over the open session and verified (status failed); if that session is gone or the rollback fails, status rollback_failed, exit 2, the device stays locked, and the report names the lost management path; with a confirm timer no confirm is sent and the device reverts on the timer; there is no out-of-band path
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.reachable, executor.rollback.failed]
+  - id: ACC-EXE-074
+    title: Reachability is proven with a new session
+    given: a change to SSH, AAA or the vty access-class that leaves the current session open but blocks new logins
+    when: apply
+    then: post-check opens a fresh session with the executor credentials; the login fails; the change is rolled back over the still-open session
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.fresh-session, executor.order.lockout-proof]
+  - id: ACC-EXE-075
+    title: A post-check that cannot read is a failure, not a pass
+    given: a fake that answers the post-check read with 500, an empty body or a truncated config
+    when: apply
+    then: post-check fails (unknown is never success); rolled back; the cause is reported
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.read-failure]
+  - id: ACC-EXE-076
+    title: Post-check has its own timeout
+    given: a fake that hangs on the post-check read; postcheck_timeout 5s
+    when: apply
+    then: post-check fails at 5 s; the change is rolled back; the job does not hang
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.timeout]
+  - id: ACC-EXE-077
+    title: Post-check waits for the device to settle
+    given: a fake that returns the old value for 2 s after commit, then the new one
+    when: apply with postcheck_settle 3s, then with 0s
+    then: with settle it passes; without it fails; retries during the settle window are bounded and logged
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.settle]
+  - id: ACC-EXE-078
+    title: Post-check after a reload waits for the device to return
+    given: a change that reloads the device (firmware, or a reload-required setting); the fake is down for 60 s
+    when: apply
+    then: post-check waits up to reload_timeout, reconnects, then checks version and config; never returns success before the device is back
+    phase: 9
+    level: fake
+    status: planned
+    features: [executor.postcheck.reload, executor.firmware]
+  - id: ACC-EXE-079
+    title: Health checks catch a change that applied but broke the network
+    given: a change after which a BGP neighbor that was up goes down, or an interface that was up goes down
+    when: apply
+    then: the operational state captured before the change is compared after; a neighbor or interface that went down fails the post-check and the change is rolled back; ones already down do not
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.health]
+  - id: ACC-EXE-080
+    title: Tester checks run as part of the post-check
+    given: a bundle with tester checks (ADR-0015) that fail after the change
+    when: apply
+    then: the failed checks fail the post-check with their CT codes; rolled back; checks that cannot run count as failure, not pass
+    phase: 3
+    level: fake
+    status: planned
+    notes: depends on ADR-0015 being accepted
+    features: [executor.postcheck.tester, tester.checks-block]
+  - id: ACC-EXE-081
+    title: Confirmed commits are confirmed only after the post-check passes
+    given: NETCONF and IOS XR confirmed-commit fakes
+    when: apply that passes the post-check, then one that fails it
+    then: confirm is sent only after a pass; on a fail no confirm is sent and the device reverts on its own timer as well as by explicit rollback
+    phase: 5
+    level: fake
+    status: planned
+    features: [executor.postcheck.confirm-after, executor.rollback.confirm-timer]
+  - id: ACC-EXE-082
+    title: Post-check results are reported
+    given: one passing and one failing apply
+    when: read results and GET /v1/jobs/{id}
+    then: each check (plan, expected config, reachability, health, tester) is listed with pass or fail, duration and cause; no secret value appears
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.postcheck.report, security.secrets-never-logged]
+  - id: ACC-EXE-083
+    title: Real devices pass the post-check and catch a real break
+    given: containerlab Cat8000v, XRd and Nexus 9000v
+    when: apply a good change, then one that shuts the BGP uplink
+    then: the good change passes; the bad one fails the health check and is rolled back
+    phase: 10
+    level: lab
+    status: planned
+    features: [executor.postcheck.lab]
 
   # ---------------- apply order (phase 3) ----------------
   - id: ACC-ORD-001
