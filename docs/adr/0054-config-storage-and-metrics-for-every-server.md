@@ -296,44 +296,78 @@ Amendment 1's `oidc` checks only the issuer, audience, signature and expiry.
 With a public issuer such as `https://accounts.google.com`, any identity can
 mint a token for any audience, so any account would pass. This amendment
 makes `oidc` safe for workload identity federation (WIF), and replaces
-`oidc_issuer` and `oidc_audience`.
+Amendment 1's single `oidc_issuer` and `oidc_audience` settings.
 
 **Issuers.** `config_api.oidc.issuers` is a list. Each entry has:
 
-- `url`: the issuer, an `https` URL; its keys come from OIDC discovery;
+- `url`: the issuer, an `https` URL with no query, fragment or user info;
 - `audience`: the `aud` the token must carry;
 - `subjects`: exact `sub` values allowed; and/or
-- `claims`: claim names, each with a list of allowed exact values (for
-  example `email`, `repository`, `kubernetes.io/namespace`).
+- `claims`: top-level claim names, each with a list of allowed exact values
+  (for example GitHub's `repository_id` or Entra's `oid`). A name is never
+  read as a path into a nested claim.
 
-A token passes when its `iss` equals one entry's `url` (exact match, no
-trailing-slash folding), it meets every Amendment 1 JWT rule, its `aud` holds
-that entry's `audience`, and its `sub` is in `subjects` or every listed
-claim holds one of its allowed values. Only the entry for the token's issuer
-is checked. Values match exactly: no wildcards, prefixes or patterns.
+Allow-list identifiers that the caller cannot choose or reuse: `sub` or an
+immutable ID. Not a display name, a repository name or an `email`.
 
-**Fail closed at start-up (exit 3):** an entry with neither `subjects` nor
-`claims`, an empty list, a non-`https` URL, two entries with the same `url`,
-or a missing `audience`.
+**Discovery.** An entry's keys come from OIDC discovery: the document at
+`url`, with one trailing `/` removed, plus `/.well-known/openid-configuration`.
+Its `issuer` must equal `url` exactly, and its `jwks_uri` must be an `https`
+URL. The `jwks_uri` may be on another host, as Google's and Entra's are. Both fetches use verified TLS and follow no
+redirect. Nothing is fetched for an unlisted issuer. The token's `jku`,
+`jwk` and `x5u` headers are ignored. Amendment 1's key cache, refresh limit
+and fail-closed rule apply per issuer: a failed discovery fails closed for
+that issuer only.
 
-**Settings forms.** The list is structured, so it is written in the
-`--config` YAML. The flag, the variable and the env file name a YAML file
-that holds only the list: `--config-api-oidc-file`,
-`GLEIP_CONFIG_API_OIDC_FILE`. It is restart-only. `GET /v1/config` shows it,
-as it holds no secret.
+**Checks, in order.** A token passes only when each step passes:
 
-**Log reasons.** A token from an unlisted issuer is `wrong_issuer`. One whose
-subject or claims are not allowed adds the bounded reason `not_allowed`.
+1. Its `iss` is a string equal to one entry's `url` (exact match, no
+   trailing-slash folding), else `wrong_issuer`. Only that entry is used
+   from here on.
+2. It meets every Amendment 1 JWT rule, checked with that entry's keys.
+3. Its `aud` is a string equal to the entry's `audience`, or an array of
+   strings with one element equal to it, else `wrong_audience`.
+4. Its `sub` is present and a string, else `not_allowed`.
+5. The entry has `subjects` and the token's `sub` is in it, or the entry has
+   `claims` and every listed claim equals one of its allowed values, else
+   `not_allowed`. When an entry has both, either one passing is enough.
+
+A listed claim that is missing, or is an array, number, boolean, object or
+null, never matches. Values compare byte for byte: no case folding,
+wildcards, prefixes or patterns. `not_allowed` is a failed authentication,
+so it is a 401 like any other; it is not authorization, which stays
+upstream (ADR-0001).
+
+**Fail closed at start-up (exit 3):** `oidc` enabled with no issuers; an
+entry with neither `subjects` nor `claims`; an empty `subjects` list, an
+empty `claims` map, or a claim with no values; an empty allowed value; a
+missing or empty `url` or `audience`; a `url` that breaks the rule above;
+two entries with the same `url`; or an unknown key in an entry.
+
+**Settings forms.** `config_api.oidc.issuers` is one key (section 1). The
+`--config` YAML holds the list inline. Its flag, variable and env-file forms
+take the path of a YAML file that holds only the list:
+`--config-api-oidc-file` and `GLEIP_CONFIG_API_OIDC_FILE`.
+The form with the highest precedence replaces the whole list; lists from two
+forms are never merged. A file that cannot be read or parsed stops start-up
+with exit 3. The key is restart-only, so an update that names it gets 409.
+`GET /v1/config` shows the list and where it came from, as it holds no
+secret.
+
+**Log reasons.** Amendment 1's bounded list gains `not_allowed`.
 
 **What this covers.** Callers federated from GCP (service-account ID
-tokens), Azure (managed identity), Kubernetes (projected service-account
-tokens), GitHub Actions and any other OIDC issuer. AWS IAM credentials are
-SigV4-signed, not JWTs: an AWS caller uses an OIDC identity (for example
-through Cognito or an OIDC-issuing IdP). No separate `wif` method is added.
+tokens, whose `sub` is the account's unique ID), Azure (managed identity),
+Kubernetes (projected service-account tokens, whose `sub` is
+`system:serviceaccount:<namespace>:<name>`), GitHub Actions, AWS and any
+other OIDC issuer. An AWS caller gets a JWT from STS `GetWebIdentityToken`
+(IAM outbound identity federation), with the principal's ARN as `sub`. It
+must request `RS256`, as `ES384` is not on Amendment 1's allow-list. No
+separate `wif` method is added.
 
-Outbound storage access already supports WIF through each cloud's default
+Outbound storage access is to support WIF through each cloud's default
 credential chain (section 2): GCP `external_account` credential files, AWS
-web identity, and Azure workload identity.
+web identity, and Azure workload identity. None of it is built yet.
 
 ## Consequences
 
@@ -368,8 +402,10 @@ web identity, and Azure workload identity.
     check, and no token or JWT in any response or log;
   - the optional `region` on the validator and publisher;
   - each OIDC issuer passing and failing, a public issuer with an unlisted
-    subject, the claim allow-list, two issuers at once, and each start-up
-    exit 3 in Amendment 2;
+    subject, the claim allow-list, two issuers at once, an `aud` array, a
+    listed claim that is not a string, a discovery `issuer` that differs
+    from `url`, the file form and its precedence, and each start-up exit 3
+    in Amendment 2;
   - each storage scheme as source and sink;
   - a refused non-conditional backend;
   - the metric series for a read, a write and each failure reason;
