@@ -179,8 +179,10 @@ phase report names the host each lab case ran on.
 - How to skew the clock of the static `gleip` binary for the clock-skew chaos
   case: a clock setting for tests only, or a different fault. Decided with the
   executor phase.
-- Whether `tc netem` works under Docker Desktop's WSL2 kernel, and whether
-  the clab container runs on Docker Desktop. Checked on the first run.
+- Whether the clab container runs on Docker Desktop. Checked on the first
+  lab run. (`tc netem` works under Docker Desktop's WSL2 kernel: checked
+  2026-12-20 with `iproute2` and `NET_ADMIN` in a container; the module loads
+  on demand. Images that use it must install `iproute2`.)
 
 ## Rejected
 
@@ -192,3 +194,50 @@ phase report names the host each lab case ran on.
   generated topology cannot.
 - **Running container tests in `task ci`.** It would make the gate depend on
   Docker and on downloads, and slow every commit.
+
+## Amendment 1 (owner, 2026-12-20): container tests in GitHub Actions and locally
+
+The owner decided that container tests run in GitHub Actions and also run
+locally on any machine that is set up for them.
+
+- **GitHub Actions.** A `container` job in `.github/workflows/ci.yml` runs
+  `task test:container` on `ubuntu-latest`, which has Docker. It runs for
+  every pull request to `main` and every push to it, as a separate job from
+  the `task ci` job, and it is a required check before a pull request merges.
+  Section 1's "before each phase gate and each release" is replaced by this.
+- **Locally, when set up.** `task test:container` runs the same tests on any
+  host where `docker info` reports a running engine: Linux, WSL Debian with
+  Docker Desktop's WSL integration or its own engine, or a lab host from
+  section 9. With no engine it exits non-zero and prints what to set up; it
+  never passes without running. The tests are not run by `task ci` or the
+  pre-commit hook, so a machine without Docker can still commit.
+- **One definition.** The job runs the tests only through
+  `task test:container`, so the job and a local run use the same code,
+  images and digests. Nothing in that task may depend on GitHub, WSL or
+  Windows; the Taskfile rule in CONTRIBUTING holds.
+- **Images.** CI pulls only the digest-pinned public base images this level
+  uses: the FRR image, the base image for the fake device and sshd layers,
+  and a bucket emulator once one is approved. It builds the fake device and
+  FRR images from the repo in the job. The clab image is never pulled in CI;
+  it runs only on lab hosts (section 9). Licensed Cisco images never run in
+  CI; Cat8000v, Nexus 9000v, XRd and IOL stay at the `lab` level on the
+  owner's hosts. The first pull on the owner's own machine still needs
+  approval, as the Consequences say.
+- **Evidence.** The job uploads each run's results, chaos seeds and container
+  logs as workflow artifacts, after the registered-secret scan has passed on
+  them. A failed scan fails the job and uploads nothing.
+- **Isolation.** Runners are fresh per job, but section 7 still applies:
+  unique names, labels, a per-run CA and cleanup, so a local run never
+  touches containers it did not create.
+- **Time.** The job has a timeout. Chaos cases may run in a separate job, so
+  one slow fault does not hide a config failure.
+
+The rejected option "Running container tests in `task ci`" stands: the
+container job sits beside `task ci`, not inside it, so a commit never needs
+Docker. A pull request now does. The Consequences bullet that makes unit, Go
+and fake-level acceptance tests the gate still holds for `task ci` and every
+commit. On a pull request the container job is required beside it. Container
+runs still never replace a fake-level case.
+
+The open question about clab on Docker Desktop is about local runs only. Whether the GitHub runner's kernel has `netem` is a new open
+question, checked on the first CI chaos run.
