@@ -50,6 +50,18 @@ features:
   - publisher.bundle.scale
   # executor (phase 3+)
   - executor.region-filter
+  - executor.region.required
+  - executor.region.counts
+  - executor.region.reported
+  - executor.region.exact-match
+  - executor.region.no-devices
+  - executor.region.mismatch-guard
+  - executor.region.endpoints
+  - executor.region.parity
+  - executor.region.config-source
+  - executor.region.storage
+  - executor.region.publisher-routing
+  - executor.region.move
   - executor.apply-changed-only
   - executor.idempotent
   - executor.drift.block
@@ -770,6 +782,115 @@ cases:
     level: lab
     status: planned
     features: [executor.rollback.lab]
+
+  - id: ACC-EXE-034
+    title: The executor will not start without a region
+    given: no --region flag, no GLEIP_EXECUTOR_REGION, no region in the config file; then an empty string
+    when: gleip executor serve, and gleip apply
+    then: both exit 3 with a message naming the three ways to set it; no source is read and no device contacted
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.required]
+  - id: ACC-EXE-035
+    title: Each region acts on exactly its devices in the mock estate
+    given: the mock estate bundle and fakes for every device
+    when: run executors for us-central1, us-east4 and us-west1
+    then: they act on 3, 1 and 1 devices; each device is contacted by exactly one executor
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.counts, executor.region-filter]
+  - id: ACC-EXE-036
+    title: Out-of-region devices are reported, never contacted
+    given: a bundle with devices in three regions
+    when: executor --region us-central1 applies
+    then: results and the job list the other devices with status out_of_region and no diff; no connection, DNS lookup or credential read happens for them
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.reported]
+  - id: ACC-EXE-037
+    title: Region match is exact
+    given: devices with region US-Central1, us-central1 (with a trailing space), us-central and us-central1-a
+    when: executor --region us-central1 runs
+    then: none of them is acted on; the executor never matches by prefix, case or trimmed whitespace
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.exact-match]
+  - id: ACC-EXE-038
+    title: A bundle with no devices for this region is a no-op
+    given: a bundle whose devices are all in other regions
+    when: apply
+    then: exit 0, status no_change; every device listed out_of_region; nothing written to the device index for this region
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.no-devices]
+  - id: ACC-EXE-039
+    title: A device whose live identity says another region is refused
+    given: a device listed in us-central1 whose management address answers as a device the inventory places in us-east4
+    when: apply
+    then: precheck fails on hostname or serial mismatch; zero writes; status failed with both identities
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.mismatch-guard]
+  - id: ACC-EXE-040
+    title: Device endpoints refuse other-region devices
+    given: executor --region us-central1
+    when: POST /v1/plan, GET /v1/devices/{name}, drift-check and baseline accept for a us-east4 device
+    then: each answers 404 or 409 naming the device region; nothing is contacted or changed
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.endpoints]
+  - id: ACC-EXE-041
+    title: CLI and server filter the same way
+    given: the mock estate bundle
+    when: gleip apply --region us-central1, and executor serve --region us-central1 with POST /v1/bundles
+    then: identical per-device results, including the out_of_region entries
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.parity]
+  - id: ACC-EXE-042
+    title: Region setting precedence
+    given: region set by flag, GLEIP_EXECUTOR_REGION and the config file, in every combination
+    when: start the executor
+    then: flag wins, then environment, then file; the region in force is logged at startup and shown by /version or /readyz
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region.config-source]
+  - id: ACC-EXE-043
+    title: The executor reads and writes only its region paths
+    given: a shared local or GCS store holding indexes, results and baselines for three regions
+    when: executor --region us-central1 applies
+    then: it reads only devices/us-central1/ and writes only results/us-central1/, baselines/us-central1/ and backups/us-central1/
+    phase: 4
+    level: fake
+    status: planned
+    features: [executor.region.storage]
+  - id: ACC-EXE-044
+    title: The publisher pushes each region only to its executor
+    given: publisher with a region to executor URL map for three regions; a bundle touching two of them
+    when: publish
+    then: only the two matching executors receive a push; an unmapped region is reported and publishes nowhere
+    phase: 2
+    level: fake
+    status: planned
+    features: [executor.region.publisher-routing, publisher.sink.push]
+  - id: ACC-EXE-045
+    title: Moving a device to another region hands it over
+    given: a device managed in us-central1 with a baseline; a new bundle lists it in us-east4
+    when: both executors process the new bundle
+    then: us-central1 reports it out_of_region and no longer touches it; us-east4 treats it as missing baseline (block or adopt per policy); never both executors at once
+    phase: 4
+    level: fake
+    status: planned
+    features: [executor.region.move, executor.baseline.missing]
 
   # ---------------- apply order (phase 3) ----------------
   - id: ACC-ORD-001

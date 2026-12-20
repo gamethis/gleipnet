@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 159 cases: 17 implemented, 142 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 171 cases: 17 implemented, 154 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -713,6 +713,114 @@ Phase 10 · level `lab` · **planned**
 - **When:** apply a change that fails a forced post-check, on each transport each platform supports
 - **Then:** each device ends equal to its backup by hash
 - **Features:** `executor.rollback.lab`
+
+### ACC-EXE-034: The executor will not start without a region
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** no --region flag, no GLEIP_EXECUTOR_REGION, no region in the config file; then an empty string
+- **When:** gleip executor serve, and gleip apply
+- **Then:** both exit 3 with a message naming the three ways to set it; no source is read and no device contacted
+- **Features:** `executor.region.required`
+
+### ACC-EXE-035: Each region acts on exactly its devices in the mock estate
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the mock estate bundle and fakes for every device
+- **When:** run executors for us-central1, us-east4 and us-west1
+- **Then:** they act on 3, 1 and 1 devices; each device is contacted by exactly one executor
+- **Features:** `executor.region.counts`, `executor.region-filter`
+
+### ACC-EXE-036: Out-of-region devices are reported, never contacted
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a bundle with devices in three regions
+- **When:** executor --region us-central1 applies
+- **Then:** results and the job list the other devices with status out_of_region and no diff; no connection, DNS lookup or credential read happens for them
+- **Features:** `executor.region.reported`
+
+### ACC-EXE-037: Region match is exact
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** devices with region US-Central1, us-central1 (with a trailing space), us-central and us-central1-a
+- **When:** executor --region us-central1 runs
+- **Then:** none of them is acted on; the executor never matches by prefix, case or trimmed whitespace
+- **Features:** `executor.region.exact-match`
+
+### ACC-EXE-038: A bundle with no devices for this region is a no-op
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a bundle whose devices are all in other regions
+- **When:** apply
+- **Then:** exit 0, status no_change; every device listed out_of_region; nothing written to the device index for this region
+- **Features:** `executor.region.no-devices`
+
+### ACC-EXE-039: A device whose live identity says another region is refused
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a device listed in us-central1 whose management address answers as a device the inventory places in us-east4
+- **When:** apply
+- **Then:** precheck fails on hostname or serial mismatch; zero writes; status failed with both identities
+- **Features:** `executor.region.mismatch-guard`
+
+### ACC-EXE-040: Device endpoints refuse other-region devices
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor --region us-central1
+- **When:** POST /v1/plan, GET /v1/devices/{name}, drift-check and baseline accept for a us-east4 device
+- **Then:** each answers 404 or 409 naming the device region; nothing is contacted or changed
+- **Features:** `executor.region.endpoints`
+
+### ACC-EXE-041: CLI and server filter the same way
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the mock estate bundle
+- **When:** gleip apply --region us-central1, and executor serve --region us-central1 with POST /v1/bundles
+- **Then:** identical per-device results, including the out_of_region entries
+- **Features:** `executor.region.parity`
+
+### ACC-EXE-042: Region setting precedence
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** region set by flag, GLEIP_EXECUTOR_REGION and the config file, in every combination
+- **When:** start the executor
+- **Then:** flag wins, then environment, then file; the region in force is logged at startup and shown by /version or /readyz
+- **Features:** `executor.region.config-source`
+
+### ACC-EXE-043: The executor reads and writes only its region paths
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a shared local or GCS store holding indexes, results and baselines for three regions
+- **When:** executor --region us-central1 applies
+- **Then:** it reads only devices/us-central1/ and writes only results/us-central1/, baselines/us-central1/ and backups/us-central1/
+- **Features:** `executor.region.storage`
+
+### ACC-EXE-044: The publisher pushes each region only to its executor
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher with a region to executor URL map for three regions; a bundle touching two of them
+- **When:** publish
+- **Then:** only the two matching executors receive a push; an unmapped region is reported and publishes nowhere
+- **Features:** `executor.region.publisher-routing`, `publisher.sink.push`
+
+### ACC-EXE-045: Moving a device to another region hands it over
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a device managed in us-central1 with a baseline; a new bundle lists it in us-east4
+- **When:** both executors process the new bundle
+- **Then:** us-central1 reports it out_of_region and no longer touches it; us-east4 treats it as missing baseline (block or adopt per policy); never both executors at once
+- **Features:** `executor.region.move`, `executor.baseline.missing`
 
 ## Apply order
 
@@ -1439,7 +1547,7 @@ Phase 10 · level `lab` · **planned**
 | `publisher.invalid-never-published` | ACC-PUB-001 |
 | `publisher.bundle` | ACC-PUB-002 |
 | `publisher.sink.local` | ACC-PUB-002 |
-| `publisher.sink.push` | ACC-PUB-002 |
+| `publisher.sink.push` | ACC-PUB-002, ACC-EXE-044 |
 | `publisher.sink.gcs` | ACC-PUB-004 |
 | `publisher.previews-no-secrets` | ACC-PUB-003 |
 | `publisher.bundle.contents` | ACC-PUB-005 |
@@ -1453,14 +1561,26 @@ Phase 10 · level `lab` · **planned**
 | `publisher.bundle.parity` | ACC-PUB-013 |
 | `publisher.bundle.sink-failure` | ACC-PUB-014 |
 | `publisher.bundle.scale` | ACC-PUB-015 |
-| `executor.region-filter` | ACC-EXE-001 |
+| `executor.region-filter` | ACC-EXE-001, ACC-EXE-035 |
+| `executor.region.required` | ACC-EXE-034 |
+| `executor.region.counts` | ACC-EXE-035 |
+| `executor.region.reported` | ACC-EXE-036 |
+| `executor.region.exact-match` | ACC-EXE-037 |
+| `executor.region.no-devices` | ACC-EXE-038 |
+| `executor.region.mismatch-guard` | ACC-EXE-039 |
+| `executor.region.endpoints` | ACC-EXE-040 |
+| `executor.region.parity` | ACC-EXE-041 |
+| `executor.region.config-source` | ACC-EXE-042 |
+| `executor.region.storage` | ACC-EXE-043 |
+| `executor.region.publisher-routing` | ACC-EXE-044 |
+| `executor.region.move` | ACC-EXE-045 |
 | `executor.apply-changed-only` | ACC-PUB-008, ACC-EXE-002 |
 | `executor.idempotent` | ACC-EXE-002 |
 | `executor.drift.block` | ACC-EXE-003, ACC-EXE-008 |
 | `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.expected-base` | ACC-EXE-003, ACC-EXE-011 |
-| `executor.baseline.missing` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-012 |
+| `executor.baseline.missing` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-012, ACC-EXE-045 |
 | `executor.baseline.accept` | ACC-EXE-004, ACC-POL-009 |
 | `executor.drift.defaults` | ACC-EXE-008 |
 | `executor.drift.fast-check` | ACC-EXE-009 |
