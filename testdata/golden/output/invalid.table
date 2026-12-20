@@ -1,0 +1,7 @@
+DEVICE  REGION       PLATFORM  MODEL      PROFILE                         ERRORS  WARNINGS
+r1      us-central1  iosxe     C9300-48P  catalyst-9300-48p (unverified)  1       0
+
+SEVERITY  CODE    DEVICE  PATH                            MESSAGE
+error     CV3002  r1      devices[0].intent.native.nxapi  native.nxapi is not available on iosxe (available on: nxos)
+
+INVALID: 1 device(s), 1 error(s), 0 warning(s)

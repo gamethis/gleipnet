@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "devices[0].intent.native.nxapi",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "message": {
+            "text": "native.nxapi is not available on iosxe (available on: nxos)"
+          },
+          "ruleId": "CV3002",
+          "ruleIndex": 24
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "ciscoctl-validate",
+          "rules": [
+            {
+              "id": "CV1001",
+              "shortDescription": {
+                "text": "YAML or JSON syntax error"
+              }
+            },
+            {
+              "id": "CV1002",
+              "shortDescription": {
+                "text": "unknown field"
+              }
+            },
+            {
+              "id": "CV1003",
+              "shortDescription": {
+                "text": "wrong value type"
+              }
+            },
+            {
+              "id": "CV1004",
+              "shortDescription": {
+                "text": "value not in allowed set"
+              }
+            },
+            {
+              "id": "CV1005",
+              "shortDescription": {
+                "text": "required field missing"
+              }
+            },
+            {
+              "id": "CV1006",
+              "shortDescription": {
+                "text": "unsupported apiVersion or kind"
+              }
+            },
+            {
+              "id": "CV1007",
+              "shortDescription": {
+                "text": "duplicate key in mapping"
+              }
+            },
+            {
+              "id": "CV2001",
+              "shortDescription": {
+                "text": "invalid IP address, CIDR or prefix"
+              }
+            },
+            {
+              "id": "CV2002",
+              "shortDescription": {
+                "text": "VLAN out of range 1-4094 or reserved"
+              }
+            },
+            {
+              "id": "CV2003",
+              "shortDescription": {
+                "text": "duplicate entry in a list"
+              }
+            },
+            {
+              "id": "CV2004",
+              "shortDescription": {
+                "text": "secret must be a reference (env://, file://, vault://, gsm://)"
+              }
+            },
+            {
+              "id": "CV2005",
+              "shortDescription": {
+                "text": "captured secret placeholder not replaced by a reference"
+              }
+            },
+            {
+              "id": "CV2006",
+              "shortDescription": {
+                "text": "device uses an undefined group"
+              }
+            },
+            {
+              "id": "CV2007",
+              "shortDescription": {
+                "text": "switchport and routed settings on one interface"
+              }
+            },
+            {
+              "id": "CV2008",
+              "shortDescription": {
+                "text": "reference to an undefined object"
+              }
+            },
+            {
+              "id": "CV2009",
+              "shortDescription": {
+                "text": "invalid BGP setting"
+              }
+            },
+            {
+              "id": "CV2010",
+              "shortDescription": {
+                "text": "scope full without management access config"
+              }
+            },
+            {
+              "id": "CV2011",
+              "shortDescription": {
+                "text": "raw CLI has best-effort idempotency"
+              }
+            },
+            {
+              "id": "CV2012",
+              "shortDescription": {
+                "text": "invalid hostname, MAC, VLAN list or version"
+              }
+            },
+            {
+              "id": "CV2013",
+              "shortDescription": {
+                "text": "HSRP/VRRP virtual IP outside interface subnet"
+              }
+            },
+            {
+              "id": "CV2014",
+              "shortDescription": {
+                "text": "tunnel settings incomplete"
+              }
+            },
+            {
+              "id": "CV2015",
+              "shortDescription": {
+                "text": "firmware target same as or older than running version"
+              }
+            },
+            {
+              "id": "CV2016",
+              "shortDescription": {
+                "text": "two interfaces in the same subnet and VRF"
+              }
+            },
+            {
+              "id": "CV3001",
+              "shortDescription": {
+                "text": "controller-mode device; configure it through SD-WAN Manager"
+              }
+            },
+            {
+              "id": "CV3002",
+              "shortDescription": {
+                "text": "feature not available on this platform"
+              }
+            },
+            {
+              "id": "CV3003",
+              "shortDescription": {
+                "text": "interface name invalid for this platform"
+              }
+            },
+            {
+              "id": "CV3005",
+              "shortDescription": {
+                "text": "transport not available on this platform"
+              }
+            },
+            {
+              "id": "CV4001",
+              "shortDescription": {
+                "text": "device name used more than once"
+              }
+            },
+            {
+              "id": "CV4002",
+              "shortDescription": {
+                "text": "management address used more than once"
+              }
+            },
+            {
+              "id": "CV4003",
+              "shortDescription": {
+                "text": "hostname used more than once"
+              }
+            },
+            {
+              "id": "CV4004",
+              "shortDescription": {
+                "text": "router ID used more than once"
+              }
+            },
+            {
+              "id": "CV4005",
+              "shortDescription": {
+                "text": "interface address used on more than one device"
+              }
+            },
+            {
+              "id": "CV4006",
+              "shortDescription": {
+                "text": "link ends disagree on prefix length"
+              }
+            },
+            {
+              "id": "CV4007",
+              "shortDescription": {
+                "text": "iBGP peer has no session back"
+              }
+            },
+            {
+              "id": "CV4008",
+              "shortDescription": {
+                "text": "eBGP remote-as differs from the peer's ASN"
+              }
+            },
+            {
+              "id": "CV4009",
+              "shortDescription": {
+                "text": "tunnel destination device has no tunnel back"
+              }
+            },
+            {
+              "id": "CV5101",
+              "shortDescription": {
+                "text": "model cannot run this feature (warning if profile unverified)"
+              }
+            },
+            {
+              "id": "CV5102",
+              "shortDescription": {
+                "text": "firmware not supported or below a feature's minimum (warning if profile unverified)"
+              }
+            },
+            {
+              "id": "CV5103",
+              "shortDescription": {
+                "text": "port does not exist on this model (warning if profile unverified)"
+              }
+            },
+            {
+              "id": "CV5104",
+              "shortDescription": {
+                "text": "scale limit exceeded; warning at 80% or if profile unverified"
+              }
+            },
+            {
+              "id": "CV5105",
+              "shortDescription": {
+                "text": "license tier disallows feature (warning if profile unverified)"
+              }
+            },
+            {
+              "id": "CV5106",
+              "shortDescription": {
+                "text": "PoE budget exceeded (warning if profile unverified)"
+              }
+            },
+            {
+              "id": "CV5107",
+              "shortDescription": {
+                "text": "no model profile; only platform checks applied"
+              }
+            },
+            {
+              "id": "CV5108",
+              "shortDescription": {
+                "text": "model catalog file invalid"
+              }
+            }
+          ],
+          "version": "v0.1.0-dev"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

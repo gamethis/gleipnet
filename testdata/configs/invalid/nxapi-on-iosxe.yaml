@@ -1,0 +1,8 @@
+# expect: CV3002 @ devices[0].intent.native.nxapi
+apiVersion: ciscoctl/v1
+kind: ConfigSet
+devices:
+  - target: {device: r1, region: us-central1, platform: iosxe, model: C9300-48P, software_version: "17.12.4", mgmt_address: 10.0.0.1}
+    intent:
+      native:
+        nxapi: [{dn: sys/fm/lldp, body: {}}]

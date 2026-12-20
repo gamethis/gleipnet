@@ -1,0 +1,24 @@
+devices:
+    - device: r1
+      errors: 1
+      in_scope: true
+      model: C9300-48P
+      model_profile: catalyst-9300-48p
+      platform: iosxe
+      profile_verified: false
+      region: us-central1
+      resolved_sha256: 15205cfa404963a4d71f22853e27167b8d158329c4d43e0caf0fb0effe0ce3b3
+      software_version: 17.12.4
+      warnings: 0
+errors: 1
+issues:
+    - code: CV3002
+      device: r1
+      message: 'native.nxapi is not available on iosxe (available on: nxos)'
+      path: devices[0].intent.native.nxapi
+      severity: error
+schema_version: v1
+strict: false
+valid: false
+validator_version: v0.1.0-dev
+warnings: 0

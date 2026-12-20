@@ -1,0 +1,6 @@
+DEVICE  REGION  PLATFORM  MODEL  PROFILE  ERRORS  WARNINGS
+
+SEVERITY  CODE    DEVICE  PATH        MESSAGE
+error     CV1001  -       $ (line 2)  did not find expected node content
+
+INVALID: 0 device(s), 1 error(s), 0 warning(s)

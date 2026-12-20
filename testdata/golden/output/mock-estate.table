@@ -1,0 +1,11 @@
+DEVICE                               REGION       PLATFORM  MODEL             PROFILE                             ERRORS  WARNINGS
+c9300-dc1-acc01 (other region)       us-central1  iosxe     C9300-48P         catalyst-9300-48p (unverified)      0       0
+c8300-dc1-wan01 (other region)       us-central1  iosxe     C8300-1N1S-6T     catalyst-8300-1n1s-6t (unverified)  0       0
+n9k-eqx-ch2-leaf01 (other region)    us-central1  nxos      N9K-C93180YC-FX3  nexus-93180yc-fx3 (unverified)      0       0
+asr9k-eqx-dc2-core01 (other region)  us-east4     iosxr     ASR-9901          asr-9901 (unverified)               0       0
+c2960x-st0417-01                     us-west1     ios       WS-C2960X-24PS-L  catalyst-2960x-24ps-l (unverified)  0       1
+
+SEVERITY  CODE    DEVICE            PATH                          MESSAGE
+warning   CV2011  c2960x-st0417-01  devices[4].intent.native.cli  raw CLI lines are compared against running-config text; idempotency is best-effort
+
+VALID: 5 device(s), 0 error(s), 1 warning(s)

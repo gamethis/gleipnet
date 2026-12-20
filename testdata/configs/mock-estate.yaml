@@ -1,0 +1,258 @@
+# Mock estate: five devices, four platforms, three regions.
+# Addresses use RFC 1918 / RFC 5737 ranges and private ASNs.
+apiVersion: ciscoctl/v1
+kind: ConfigSet
+metadata:
+  labels:                       # pass-through only, never validated
+    change_ref: "upstream-1234"
+    requested_by: "netops-portal"
+
+groups:
+  global-baseline:              # every device
+    services:
+      ntp:
+        source_interface: Loopback0
+        servers:
+          managed: full
+          items:
+            - {address: 10.255.0.10, prefer: true}
+            - {address: 10.255.0.11}
+      syslog:
+        source_interface: Loopback0
+        severity: informational
+        hosts:
+          managed: full
+          items:
+            - {address: 10.255.1.20, transport: udp, port: 514}
+      snmp:
+        contact: "netops@example.com"
+        v3_groups:
+          - {name: NMS-RO, security: priv}
+        v3_users:
+          managed: full
+          items:
+            - name: nms
+              group: NMS-RO
+              auth: {protocol: sha, key: "vault://kv/network/snmp#auth"}
+              priv: {protocol: aes128, key: "vault://kv/network/snmp#priv"}
+    aaa:
+      users:
+        managed: merge          # never delete local accounts we don't list
+        items:
+          - name: netadmin
+            privilege: 15
+            secret: "gsm://projects/net-prod/secrets/netadmin-hash"
+
+  site-dc1:
+    services:
+      snmp: {location: "DC1, Row 4"}
+  site-eqx-ch2:
+    services:
+      snmp: {location: "Equinix CH2 Cage 210"}
+  site-store-0417:
+    services:
+      snmp: {location: "Store 0417, MDF"}
+
+devices:
+  # ---------- IOS XE access switch (Catalyst 9300) ----------
+  - target:
+      device: c9300-dc1-acc01
+      region: us-central1
+      site: dc1
+      role: access
+      platform: iosxe
+      model: C9300-48P
+      license: network-advantage
+      software_version: "17.12.4"
+      mgmt_address: 10.10.0.21
+    use: [global-baseline, site-dc1]
+    intent:
+      system:
+        hostname: c9300-dc1-acc01
+      layer2:
+        vlans:
+          managed: full
+          items:
+            - {id: 10, name: USERS}
+            - {id: 20, name: VOICE}
+            - {id: 99, name: MGMT}
+      interfaces:
+        managed: merge          # only touch the ports listed
+        items:
+          - name: GigabitEthernet1/0/1
+            description: "Desk 4-101"
+            enabled: true
+            mode: access
+            access_vlan: 10
+            voice_vlan: 20
+          - name: GigabitEthernet1/0/48
+            description: "Unused - shutdown"
+            enabled: false
+          - name: TenGigabitEthernet1/1/1
+            description: "Uplink to c9500-dc1-dist01 Te1/0/5"
+            enabled: true
+            mode: trunk
+            trunk_vlans: [10, 20, 99]
+            native_vlan: 99
+          - name: Vlan99
+            description: "Mgmt SVI"
+            enabled: true
+            ipv4: {address: 10.10.0.21/24}
+          - name: Loopback0
+            ipv4: {address: 10.254.0.21/32}
+      routing:
+        static_routes:
+          managed: full
+          items:
+            - {prefix: 0.0.0.0/0, next_hop: 10.10.0.1, name: DEFAULT}
+      native:
+        yang:
+          - path: /Cisco-IOS-XE-native:native/ip/domain/name
+            op: merge
+            value: corp.example.com
+
+  # ---------- IOS XE WAN router (Catalyst 8300) ----------
+  - target:
+      device: c8300-dc1-wan01
+      region: us-central1
+      site: dc1
+      role: wan-edge
+      platform: iosxe
+      model: C8300-1N1S-6T
+      license: network-advantage
+      software_version: "17.12.4"
+      mgmt_address: 10.10.0.5
+    use: [global-baseline, site-dc1]
+    intent:
+      system:
+        hostname: c8300-dc1-wan01
+      interfaces:
+        managed: merge
+        items:
+          - {name: Loopback0, description: "Router-ID", enabled: true, ipv4: {address: 10.254.0.5/32}}
+          - {name: GigabitEthernet0/0/0, description: "ISP-A circuit 7781", enabled: true, ipv4: {address: 198.51.100.2/30}}
+          - {name: GigabitEthernet0/0/1, description: "To c9500-dc1-dist01", enabled: true, ipv4: {address: 10.10.1.1/30}}
+      routing:
+        bgp:
+          asn: 65010
+          router_id: 10.254.0.5
+          neighbors:
+            managed: full
+            items:
+              - {address: 198.51.100.1, remote_as: 64500, description: "ISP-A",
+                 password: "vault://kv/network/bgp/isp-a#md5"}
+              - {address: 10.254.0.6, remote_as: 65010, description: "iBGP c8300-dc1-wan02",
+                 update_source: Loopback0}
+        static_routes:
+          managed: full
+          items:
+            - {prefix: 10.0.0.0/8, next_hop: Null0, name: SUMMARY-DISCARD}
+
+  # ---------- NX-OS leaf (Nexus 9300, standalone) ----------
+  - target:
+      device: n9k-eqx-ch2-leaf01
+      region: us-central1
+      site: eqx-ch2
+      role: dc-leaf
+      platform: nxos
+      model: N9K-C93180YC-FX3
+      software_version: "10.4.3"
+      mgmt_address: 10.20.0.11
+    use: [global-baseline, site-eqx-ch2]
+    intent:
+      system:
+        hostname: n9k-eqx-ch2-leaf01
+      layer2:
+        vlans:
+          managed: full
+          items:
+            - {id: 100, name: APP-WEB}
+            - {id: 200, name: APP-DB}
+      interfaces:
+        managed: merge
+        items:
+          - {name: Ethernet1/1, description: "web01 eth0", enabled: true, mode: access, access_vlan: 100}
+          - {name: Ethernet1/49, description: "Spine01 E1/1", enabled: true, mode: trunk, trunk_vlans: [100, 200]}
+          - {name: mgmt0, description: "OOB", enabled: true, ipv4: {address: 10.20.0.11/24}, vrf: management}
+          - {name: loopback0, ipv4: {address: 10.254.2.11/32}}
+      routing:
+        static_routes:
+          managed: full
+          items:
+            - {prefix: 0.0.0.0/0, next_hop: 10.20.0.1, vrf: management}
+      services:
+        ntp:
+          source_interface: loopback0
+        syslog:
+          source_interface: loopback0
+      native:
+        nxapi:
+          - dn: sys/fm/lldp
+            body: {fmLldp: {attributes: {adminSt: enabled}}}
+
+  # ---------- IOS XR core router (ASR 9901), other region ----------
+  - target:
+      device: asr9k-eqx-dc2-core01
+      region: us-east4
+      site: eqx-dc2
+      role: core
+      platform: iosxr
+      model: ASR-9901
+      software_version: "7.11.2"
+      mgmt_address: 10.30.0.1
+    use: [global-baseline]
+    intent:
+      system:
+        hostname: asr9k-eqx-dc2-core01
+      services:
+        snmp: {location: "Equinix DC2 Cage 118"}   # device overrides group
+      interfaces:
+        managed: merge
+        items:
+          - {name: Loopback0, enabled: true, ipv4: {address: 10.254.1.1/32}}
+          - {name: TenGigE0/0/0/0, description: "To asr9k-eqx-dc2-core02", enabled: true, ipv4: {address: 10.30.1.1/31}}
+      routing:
+        bgp:
+          asn: 65020
+          router_id: 10.254.1.1
+          neighbors:
+            managed: full
+            items:
+              - {address: 10.254.1.2, remote_as: 65020, description: "iBGP core02", update_source: Loopback0}
+      native:
+        yang:
+          - path: /Cisco-IOS-XR-um-lldp-cfg:lldp
+            op: merge
+            value: {}
+
+  # ---------- Classic IOS store switch (no API, SSH CLI) ----------
+  - target:
+      device: c2960x-st0417-01
+      region: us-west1
+      site: store-0417
+      role: store-access
+      platform: ios
+      model: WS-C2960X-24PS-L
+      license: lanbase
+      software_version: "15.2(7)E9"
+      mgmt_address: 10.40.17.2
+    use: [global-baseline, site-store-0417]
+    intent:
+      system:
+        hostname: c2960x-st0417-01
+      layer2:
+        vlans:
+          managed: full
+          items:
+            - {id: 10, name: POS}
+            - {id: 30, name: CAMERAS}
+      interfaces:
+        managed: merge
+        items:
+          - {name: GigabitEthernet1/0/1, description: "POS lane 1", enabled: true, mode: access, access_vlan: 10}
+          - {name: GigabitEthernet1/0/24, description: "Uplink to store router", enabled: true, mode: trunk, trunk_vlans: [10, 30]}
+          - {name: Loopback0, ipv4: {address: 10.254.17.2/32}}
+      native:
+        cli:                    # validator warns: best-effort idempotency
+          - "ip dhcp snooping vlan 10,30"
+          - "ip dhcp snooping"

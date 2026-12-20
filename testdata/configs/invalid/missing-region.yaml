@@ -1,0 +1,5 @@
+# expect: CV1005 @ devices[0].target.region
+apiVersion: ciscoctl/v1
+kind: ConfigSet
+devices:
+  - target: {device: r1, platform: iosxe, model: C9300-48P, software_version: "17.12.4", mgmt_address: 10.0.0.1}

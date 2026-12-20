@@ -1,0 +1,423 @@
+# One device showing every option the schema allows. No real model supports
+# all of it: with the C9300-48P profile the validator reports the router-only
+# parts (IPsec/IKEv2 VPN, DMVPN/VTI tunnels, zone-based firewall) as model
+# findings. Secrets appear only as references.
+apiVersion: ciscoctl/v1
+kind: ConfigSet
+metadata:
+  labels: {change_ref: "upstream-5678"}
+groups:
+  global-baseline:
+    services:
+      snmp: {contact: "netops@example.com"}
+devices:
+  - target:
+      device: c9300-dc1-core01
+      region: us-central1
+      site: dc1
+      role: distribution            # free-form, used by upstream filters
+      platform: iosxe               # iosxe | nxos | iosxr | ios
+      mode: autonomous              # autonomous | controller (controller is rejected: SD-WAN Manager owns it)
+      model: C9300-48P              # selects the model profile
+      license: network-advantage
+      software_version: "17.12.4"   # firmware the caller says is running; executor verifies before any change
+      serial: FOC1234X0AB
+      mgmt_address: 10.10.0.2
+      mgmt_vrf: Mgmt-vrf
+      transport_preference: [restconf, netconf, sshcli]
+      tls_insecure: false           # lab only; logs a warning on every connection
+    use: [global-baseline]
+
+    facts:                          # filled by the poller; read-only, compared not pushed
+      captured_at: "2026-12-19T15:04:05Z"
+      serial: FOC1234X0AB
+      software_version: "17.12.4"
+      license: network-advantage
+      uptime_s: 8123456
+      inventory:
+        - {slot: "1", pid: C9300-48P, serial: FOC1234X0AB}
+        - {slot: "1/1", pid: C9300-NM-8X}
+
+    firmware:                       # optional upgrade request
+      target_version: "17.12.5"
+      image: "gs://net-images/cat9k_iosxe.17.12.05.SPA.bin"
+      sha512: "0000"
+      install_mode: install
+      reload: scheduled
+      reload_window: "2027-01-10T02:00:00-06:00"
+      keep_previous: true
+
+    intent:
+      scope: merge                  # merge (default) | full (device must equal this file exactly)
+      system:
+        hostname: c9300-dc1-core01
+        domain_name: corp.example.com
+        domain_lookup: true
+        name_servers: [10.255.0.53, 10.255.1.53]
+        timezone: {name: CST, offset_hours: -6, summer_time: {name: CDT, recurring: true}}
+        banners:
+          login: "Authorized access only."
+          motd: "Managed by ciscoctl - changes are overwritten."
+        services: {password_encryption: true, timestamps_log: datetime-msec, timestamps_debug: datetime-msec}
+        archive: {path: "flash:archive", maximum: 10, write_memory: true}
+
+      management:
+        ssh: {version: 2, timeout_s: 60, retries: 3, source_interface: Vlan99}
+        http: {server: false, secure_server: true, authentication: local}
+        restconf: true
+        netconf: true
+        gnmi: {enabled: true, port: 9339, secure: true, trustpoint: GNMI-TP}
+        lines:
+          console: {exec_timeout_min: 10, login: local}
+          vty:
+            - {range: "0 15", transport_input: [ssh], access_class_in: MGMT-ACCESS, exec_timeout_min: 15}
+
+      aaa:
+        new_model: true
+        enable_secret: "vault://kv/network/enable#hash"
+        users:
+          managed: merge
+          items:
+            - {name: netadmin, privilege: 15, secret: "gsm://projects/net-prod/secrets/netadmin-hash"}
+        tacacs:
+          servers:
+            managed: full
+            items:
+              - {name: ISE-1, address: 10.255.2.10, key: "vault://kv/network/tacacs#key"}
+              - {name: ISE-2, address: 10.255.2.11, key: "vault://kv/network/tacacs#key"}
+          groups: [{name: ISE, servers: [ISE-1, ISE-2], source_interface: Vlan99}]
+        radius:
+          servers:
+            managed: full
+            items:
+              - {name: ISE-R1, address: 10.255.2.10, auth_port: 1812, acct_port: 1813, key: "vault://kv/network/radius#key"}
+          groups: [{name: ISE-RAD, servers: [ISE-R1]}]
+        authentication:
+          login: [{list: default, methods: [group ISE, local]}]
+          dot1x: [{list: default, methods: [group ISE-RAD]}]
+        authorization:
+          exec: [{list: default, methods: [group ISE, local, if-authenticated]}]
+          commands: [{level: 15, list: default, methods: [group ISE, local]}]
+        accounting:
+          exec: [{list: default, record: start-stop, methods: [group ISE]}]
+          commands: [{level: 15, list: default, record: start-stop, methods: [group ISE]}]
+
+      layer2:
+        vtp_mode: transparent
+        vlans:
+          managed: full
+          items:
+            - {id: 10, name: USERS}
+            - {id: 20, name: VOICE}
+            - {id: 99, name: MGMT}
+            - {id: 300, name: PVT-PRIMARY, private_vlan: {type: primary, associations: [301]}}
+            - {id: 301, name: PVT-ISOLATED, private_vlan: {type: isolated}}
+        spanning_tree:
+          mode: rapid-pvst
+          priorities: [{vlans: "10,20,99", priority: 4096}]
+          portfast_default: true
+          bpduguard_default: true
+          loopguard_default: false
+        lacp: {system_priority: 32768}
+        lldp: {enabled: true}
+        cdp: {enabled: false}
+        mac_address_table:
+          aging_time_s: 300
+          static: [{mac: "0011.2233.4455", vlan: 99, interface: GigabitEthernet1/0/10}]
+        dhcp_snooping: {enabled: true, vlans: "10,20", trusted_interfaces: [Port-channel1]}
+        arp_inspection: {vlans: "10,20", trusted_interfaces: [Port-channel1]}
+        ip_source_guard: {interfaces: [GigabitEthernet1/0/1]}
+
+      stacking:
+        members:
+          - {number: 1, priority: 15}
+          - {number: 2, priority: 14}
+
+      interfaces:
+        managed: merge
+        items:
+          - name: GigabitEthernet1/0/1
+            description: "Desk 4-101"
+            enabled: true
+            mode: access
+            access_vlan: 10
+            voice_vlan: 20
+            speed: auto
+            duplex: auto
+            mtu: 1500
+            poe: {enabled: true, max_watts: 30}
+            port_security: {enabled: true, max_mac: 2, violation: restrict, sticky: true}
+            storm_control: {broadcast_pct: 5.0, multicast_pct: 10.0, action: trap}
+            spanning_tree: {portfast: true, bpduguard: true}
+            dot1x: {enabled: true, mab: true, host_mode: multi-auth, port_control: auto}
+            udld: aggressive
+            qos: {trust: dscp, service_policy_in: ACCESS-IN}
+          - name: GigabitEthernet1/0/47
+            mode: trunk
+            trunk_vlans: [10, 20, 99]
+            native_vlan: 99
+            channel_group: {id: 1, mode: active}
+          - name: Port-channel1
+            description: "To c9500-dc1-agg01"
+            enabled: true
+            mode: trunk
+            trunk_vlans: [10, 20, 99]
+            native_vlan: 99
+          - name: GigabitEthernet1/0/48
+            description: "Routed uplink to WAN"
+            mode: routed
+            ipv4: {address: 10.10.1.2/30}
+            ipv6: {addresses: ["2001:db8:10:1::2/64"], link_local: auto}
+            ospf: {process: 1, area: 0, network_type: point-to-point, cost: 10, bfd: true}
+            bfd: {interval_ms: 300, min_rx_ms: 300, multiplier: 3}
+            acl_in: WAN-IN
+            nat: outside
+          - name: Vlan10
+            description: "Users SVI"
+            ipv4: {address: 10.10.10.2/24, secondary: [10.10.11.2/24]}
+            helper_addresses: [10.255.3.10]
+            vrf: USERS
+            hsrp:
+              - {group: 10, version: 2, vip: 10.10.10.1, priority: 110, preempt: true,
+                 track: [{object: 1, decrement: 20}], auth: "vault://kv/network/hsrp#key"}
+            nat: inside
+          - name: Vlan99
+            ipv4: {address: 10.10.0.2/24}
+            vrf: Mgmt-vrf
+          - name: Loopback0
+            ipv4: {address: 10.254.0.2/32}
+          - name: GigabitEthernet1/0/46.100
+            encapsulation_dot1q: 100
+            ipv4: {address: 10.10.100.1/24}
+          - name: Tunnel10
+            description: "GRE to dc2"
+            tunnel: {type: gre, source: Loopback0, destination: 10.254.1.1, keepalive: {period_s: 10, retries: 3}}
+            ipv4: {address: 172.16.10.1/30}
+            mtu: 1476
+          - name: Tunnel20
+            description: "IPsec VTI to partner"
+            tunnel: {type: ipsec-vti, source: GigabitEthernet1/0/48, destination: 203.0.113.9, ipsec_profile: PARTNER-IPSEC}
+            ipv4: {address: 172.16.20.1/30}
+          - name: Tunnel30
+            description: "DMVPN spoke"
+            tunnel:
+              type: dmvpn
+              source: GigabitEthernet1/0/48
+              ipsec_profile: DMVPN-IPSEC
+              nhrp:
+                network_id: 100
+                auth: "vault://kv/network/nhrp#key"
+                role: spoke
+                nhs: [{nhs: 172.16.30.1, nbma: 198.51.100.10, multicast: true}]
+                shortcut: true
+            ipv4: {address: 172.16.30.5/24}
+
+      routing:
+        ip_routing: true
+        ipv6_routing: true
+        vrfs:
+          managed: full
+          items:
+            - {name: USERS, rd: "65010:10", route_targets: {import: ["65010:10"], export: ["65010:10"]},
+               address_families: [ipv4, ipv6]}
+        static_routes:
+          managed: full
+          items:
+            - {prefix: 0.0.0.0/0, next_hop: 10.10.1.1, name: DEFAULT, distance: 1, track: 1}
+            - {prefix: 0.0.0.0/0, next_hop: 172.16.10.2, name: DEFAULT-BACKUP, distance: 250}
+            - {prefix: 10.99.0.0/16, next_hop: Null0, vrf: USERS}
+            - {prefix: "::/0", next_hop: "2001:db8:10:1::1"}
+        ospf:
+          - process: 1
+            router_id: 10.254.0.2
+            passive_default: true
+            no_passive: [GigabitEthernet1/0/48]
+            areas: [{id: 0}, {id: 10, type: stub}]
+            redistribute: [{protocol: static, route_map: STATIC-TO-OSPF}]
+            default_originate: false
+        ospfv3: []
+        eigrp: []
+        isis: []
+        bgp:
+          asn: 65010
+          router_id: 10.254.0.2
+          log_neighbor_changes: true
+          timers: {keepalive_s: 10, hold_s: 30}
+          peer_groups: [{name: IBGP, remote_as: 65010, update_source: Loopback0, send_community: both}]
+          neighbors:
+            managed: full
+            items:
+              - {address: 10.254.0.1, peer_group: IBGP, description: "core02"}
+              - {address: 198.51.100.1, remote_as: 64500, description: "ISP-A", ebgp_multihop: 2,
+                 password: "vault://kv/network/bgp/isp-a#md5", bfd: true, shutdown: false}
+          address_families:
+            - afi: ipv4-unicast
+              networks: [10.10.0.0/16]
+              aggregates: [{prefix: 10.10.0.0/16, summary_only: true}]
+              redistribute: [{protocol: connected, route_map: CONNECTED-TO-BGP}]
+              neighbors:
+                - {address: 198.51.100.1, activate: true, route_map_in: ISP-IN, route_map_out: ISP-OUT,
+                   prefix_list_out: OUR-PREFIXES, maximum_prefix: 1000}
+            - afi: ipv4-unicast
+              vrf: USERS
+              redistribute: [{protocol: connected}]
+            - afi: ipv6-unicast
+              neighbors: [{address: 198.51.100.1, activate: false}]
+        policy:
+          prefix_lists:
+            - {name: OUR-PREFIXES, entries: [{seq: 10, action: permit, prefix: 10.10.0.0/16}]}
+          community_lists:
+            - {name: BLACKHOLE, type: standard, entries: [{action: permit, community: "65535:666"}]}
+          as_path_lists:
+            - {name: ISP-A-ONLY, entries: [{action: permit, regex: "^64500$"}]}
+          route_maps:
+            - name: ISP-OUT
+              entries: [{seq: 10, action: permit, match: {prefix_list: OUR-PREFIXES}, set: {as_path_prepend: [65010]}}]
+            - name: ISP-IN
+              entries: [{seq: 10, action: permit, match: {as_path_list: ISP-A-ONLY}, set: {local_preference: 200}}]
+            - name: STATIC-TO-OSPF
+              entries: [{seq: 10, action: permit, set: {tag: 100}}]
+            - name: CONNECTED-TO-BGP
+              entries: [{seq: 10, action: permit, match: {prefix_list: OUR-PREFIXES}}]
+          pbr:
+            - name: GUEST-TO-ISP
+              entries: [{seq: 10, action: permit, match: {acl: GUEST}, set: {next_hop: 10.10.1.1}}]
+              interfaces: [Vlan10]
+        fhrp_tracking:
+          ip_sla:
+            - {id: 1, type: icmp-echo, destination: 198.51.100.1, source_interface: GigabitEthernet1/0/48,
+               frequency_s: 10, schedule: {life: forever, start: now}}
+          track:
+            - {id: 1, type: ip-sla, sla: 1, state: reachability, delay_down_s: 10, delay_up_s: 30}
+        mpls: {ldp: {router_id: Loopback0}, interfaces: [GigabitEthernet1/0/48]}
+        multicast:
+          routing: true
+          pim: {rp_address: 10.254.0.100, interfaces: [Vlan10]}
+          igmp_snooping: {enabled: true, querier_vlans: [10]}
+
+      security:
+        acls:
+          - name: MGMT-ACCESS
+            type: ipv4-standard
+            entries:
+              - {seq: 10, action: permit, source: 10.255.0.0/16}
+              - {seq: 99, action: deny, source: any, log: true}
+          - name: SNMP-ACCESS
+            type: ipv4-standard
+            entries: [{seq: 10, action: permit, source: 10.255.4.0/24}]
+          - name: GUEST
+            type: ipv4-extended
+            entries: [{seq: 10, action: permit, protocol: ip, source: 10.10.10.0/24, destination: any}]
+          - name: NAT-USERS
+            type: ipv4-standard
+            entries: [{seq: 10, action: permit, source: 10.10.10.0/24}]
+          - name: WAN-IN
+            type: ipv4-extended
+            entries:
+              - {seq: 10, action: permit, protocol: tcp, source: any, destination: host 10.10.1.2, dst_port: {eq: 179}}
+              - {seq: 20, action: permit, protocol: icmp, source: any, destination: any}
+              - {seq: 99, action: deny, protocol: ip, source: any, destination: any, log: true}
+        object_groups:
+          - {name: DNS-SERVERS, type: network, members: [10.255.0.53, 10.255.1.53]}
+        zone_firewall:
+          zones: [INSIDE, OUTSIDE]
+          zone_members:
+            - {interface: Vlan10, zone: INSIDE}
+            - {interface: GigabitEthernet1/0/48, zone: OUTSIDE}
+          zone_pairs: [{source: INSIDE, destination: OUTSIDE, policy: IN-OUT}]
+          policies:
+            - {name: IN-OUT, classes: [{class: ALL-TRAFFIC, match: any, action: inspect}]}
+        copp: {policy: system-cpp-policy}
+        urpf: [{interface: GigabitEthernet1/0/48, mode: loose}]
+        pki_trustpoints:
+          - {name: GNMI-TP, enrollment: terminal, certificate: "vault://kv/network/pki/c9300-dc1-core01#cert"}
+
+      vpn:
+        ikev2:
+          proposals: [{name: P1, encryption: [aes-gcm-256], prf: [sha384], group: [19, 20]}]
+          policies: [{name: POL1, proposals: [P1]}]
+          keyrings:
+            - name: KR-PARTNER
+              peers: [{name: partner, address: 203.0.113.9, pre_shared_key: "vault://kv/network/vpn/partner#psk"}]
+          profiles:
+            - {name: PROF-PARTNER, match_identity_remote: 203.0.113.9,
+               authentication: {local: pre-share, remote: pre-share},
+               keyring: KR-PARTNER, dpd: {interval_s: 10, retry_s: 3}}
+        ipsec:
+          transform_sets: [{name: TS-GCM, esp: [esp-gcm 256], mode: tunnel}]
+          profiles:
+            - {name: PARTNER-IPSEC, transform_sets: [TS-GCM], ikev2_profile: PROF-PARTNER, pfs: group19, lifetime_s: 3600}
+            - {name: DMVPN-IPSEC, transform_sets: [TS-GCM], ikev2_profile: PROF-PARTNER}
+
+      nat:
+        pools: [{name: PUB, start: 198.51.100.20, end: 198.51.100.29, prefix_length: 28}]
+        dynamic: [{acl: NAT-USERS, pool: PUB, overload: true, vrf: USERS}]
+        static:
+          - {inside_local: 10.10.10.50, inside_global: 198.51.100.30, protocol: tcp, local_port: 443, global_port: 443}
+
+      services:
+        ntp:
+          source_interface: Loopback0
+          vrf: Mgmt-vrf
+          authenticate: true
+          keys: [{id: 1, algorithm: hmac-sha256, key: "vault://kv/network/ntp#key", trusted: true}]
+          servers:
+            managed: full
+            items:
+              - {address: 10.255.0.10, prefer: true, key: 1}
+              - {address: 10.255.0.11, key: 1}
+        syslog:
+          source_interface: Loopback0
+          buffered: {size: 64000, severity: informational}
+          console: critical
+          hosts:
+            managed: full
+            items:
+              - {address: 10.255.1.20, transport: udp, port: 514, vrf: Mgmt-vrf, severity: informational}
+        snmp:
+          location: "DC1, Row 4"
+          communities: [{name: "vault://kv/network/snmp#ro-community", access: ro, acl: SNMP-ACCESS}]
+          views: [{name: ALL, oid: iso, included: true}]
+          v3_groups: [{name: NMS-RO, security: priv, read_view: ALL}]
+          v3_users:
+            managed: full
+            items:
+              - name: nms
+                group: NMS-RO
+                auth: {protocol: sha, key: "vault://kv/network/snmp#auth"}
+                priv: {protocol: aes128, key: "vault://kv/network/snmp#priv"}
+          trap_hosts: [{address: 10.255.1.30, version: "3", user: nms, security: priv}]
+          traps: [bgp, ospf, config, entity, linkup, linkdown]
+        dhcp_server:
+          excluded: [{start: 10.10.10.1, end: 10.10.10.20}]
+          pools:
+            - {name: USERS, network: 10.10.10.0/24, default_router: [10.10.10.1], dns: [10.255.0.53],
+               domain: corp.example.com, lease_days: 1}
+        dhcp_relay: {information_option: true}
+
+      qos:
+        class_maps: [{name: VOICE, match_any: [{dscp: [ef]}]}]
+        policy_maps:
+          - {name: ACCESS-IN, classes: [{class: VOICE, set: {dscp: ef}, police: {cir_bps: 1000000}}]}
+
+      visibility:
+        netflow:
+          records:
+            - {name: R1, match: [ipv4 source address, ipv4 destination address, transport source-port], collect: [counter bytes]}
+          exporters: [{name: E1, destination: 10.255.4.10, transport_udp: 2055, source: Loopback0}]
+          monitors:
+            - {name: M1, record: R1, exporters: [E1], interfaces: [{name: GigabitEthernet1/0/48, direction: input}]}
+        span:
+          - {session: 1, type: local, source: [{interface: GigabitEthernet1/0/1, direction: both}], destination: GigabitEthernet1/0/45}
+        telemetry:
+          subscriptions:
+            - {id: 101, xpath: "/process-cpu-ios-xe-oper:cpu-usage/cpu-utilization", period_cs: 3000,
+               receiver: {address: 10.255.4.20, port: 57500, protocol: grpc-tcp}}
+
+      nxos: {features: []}          # NX-OS only; anything set here is rejected on iosxe
+
+      native:
+        yang:
+          - {path: /Cisco-IOS-XE-native:native/ip/domain/lookup, op: merge, value: {}}
+        nxapi: []
+        cli: []

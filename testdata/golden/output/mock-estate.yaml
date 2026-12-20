@@ -1,0 +1,69 @@
+devices:
+    - device: c9300-dc1-acc01
+      errors: 0
+      in_scope: false
+      model: C9300-48P
+      model_profile: catalyst-9300-48p
+      platform: iosxe
+      profile_verified: false
+      region: us-central1
+      resolved_sha256: c4bcb06302a11eb1ca7adb9ea2e926fc7b4068aa00044da2f98f7b1a75c30cb3
+      software_version: 17.12.4
+      warnings: 0
+    - device: c8300-dc1-wan01
+      errors: 0
+      in_scope: false
+      model: C8300-1N1S-6T
+      model_profile: catalyst-8300-1n1s-6t
+      platform: iosxe
+      profile_verified: false
+      region: us-central1
+      resolved_sha256: 21063d14f6d21e117929fe36e49ddf97f9f2fcef87eba9bc08875ecbd7520bf3
+      software_version: 17.12.4
+      warnings: 0
+    - device: n9k-eqx-ch2-leaf01
+      errors: 0
+      in_scope: false
+      model: N9K-C93180YC-FX3
+      model_profile: nexus-93180yc-fx3
+      platform: nxos
+      profile_verified: false
+      region: us-central1
+      resolved_sha256: de2101e1ddc704f2061a12c4cd1cac1162df574385a74a1d1968134e60e5f276
+      software_version: 10.4.3
+      warnings: 0
+    - device: asr9k-eqx-dc2-core01
+      errors: 0
+      in_scope: false
+      model: ASR-9901
+      model_profile: asr-9901
+      platform: iosxr
+      profile_verified: false
+      region: us-east4
+      resolved_sha256: d36f38e5f3eb0e228c2aa90258f765ce0282807b97764602216ce7635cff5ab9
+      software_version: 7.11.2
+      warnings: 0
+    - device: c2960x-st0417-01
+      errors: 0
+      in_scope: true
+      model: WS-C2960X-24PS-L
+      model_profile: catalyst-2960x-24ps-l
+      platform: ios
+      profile_verified: false
+      region: us-west1
+      resolved_sha256: 88280998cba5cf3d455b4519bfa488798bd2d00bae449ae9a393cf61ede16e28
+      software_version: 15.2(7)E9
+      warnings: 1
+errors: 0
+issues:
+    - code: CV2011
+      device: c2960x-st0417-01
+      message: raw CLI lines are compared against running-config text; idempotency is best-effort
+      path: devices[4].intent.native.cli
+      severity: warning
+region: us-west1
+schema_version: v1
+strict: false
+valid: true
+validator_version: v0.1.0-dev
+warnings: 1

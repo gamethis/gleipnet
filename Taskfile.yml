@@ -1,0 +1,162 @@
+# ciscoctl tasks. Run with:  go tool -modfile=tools/go.mod task <name>
+# (or alias task='go tool -modfile=tools/go.mod task').
+# `task ci` is the gate every phase must pass.
+version: "3"
+
+vars:
+  TOOL: go tool -modfile=tools/go.mod
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo v0.0.0-dev
+  LDFLAGS: -s -w
+  FUZZTIME: '{{.FUZZTIME | default "30s"}}'
+  COVER_MIN: '{{.COVER_MIN | default "95"}}'
+  PLATFORMS: linux/amd64 linux/arm64 windows/amd64
+
+tasks:
+  default:
+    cmds: ["{{.TOOL}} task --list"]
+
+  setup:
+    desc: Download modules and install the git hooks
+    cmds:
+      - go mod download
+      - go -C tools mod download
+      - git config core.hooksPath .githooks
+
+  fmt:
+    desc: Format all Go files
+    cmds: ["gofmt -w ."]
+
+  fmt:check:
+    desc: Fail if any Go file is not gofmt-clean
+    cmds:
+      - test -z "$(gofmt -l .)" || (gofmt -l . && echo "run task fmt" && exit 1)
+
+  vet:
+    desc: go vet
+    cmds: ["go vet ./...", "cd test/importer && go vet ./..."]
+
+  lint:
+    desc: golangci-lint (config in .golangci.yml)
+    cmds: ["{{.TOOL}} golangci-lint run ./..."]
+
+  vuln:
+    desc: Known-vulnerability scan of the module and its dependencies
+    cmds: ["{{.TOOL}} govulncheck ./..."]
+
+  apidiff:
+    desc: Flag breaking changes to the public library since the last tag
+    cmds:
+      - |
+        last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+        if [ -z "$last" ]; then echo "apidiff: no release tag yet, nothing to compare"; exit 0; fi
+        for p in spec validate; do
+          {{.TOOL}} apidiff -incompatible "ciscoctl.local/ciscoctl/$p@$last" "./$p" | tee /dev/stderr | (! grep -q .)
+        done
+
+  test:
+    desc: Unit, golden, example and parity tests
+    cmds: ["go test -count=1 ./..."]
+
+  test:race:
+    desc: Tests under the race detector (needs a C compiler for cgo)
+    cmds:
+      - |
+        if ! command -v gcc >/dev/null 2>&1; then
+          echo "test:race: NOT RUN - no C compiler (gcc) on this host"; exit 1
+        fi
+        CGO_ENABLED=1 go test -race -count=1 ./...
+
+  test:fuzz:
+    desc: Run each fuzz target for FUZZTIME (default 30s)
+    cmds:
+      - go test -run='^$' -fuzz='^FuzzValidateBytes$' -fuzztime={{.FUZZTIME}} ./validate
+      - go test -run='^$' -fuzz='^FuzzParseResolve$' -fuzztime={{.FUZZTIME}} ./validate
+
+  test:importer:
+    desc: Build and run the external-importer module against the library
+    dir: test/importer
+    cmds:
+      - go build ./...
+      - go run . < ../../testdata/configs/mock-estate.yaml
+
+  test:mutation:
+    desc: Mutation testing (advisory, not part of ci)
+    cmds: ["{{.TOOL}} gremlins unleash ./validate ./spec"]
+
+  test:all:
+    desc: Every test type that runs without lab devices
+    cmds:
+      - task: test
+      - task: test:importer
+      - task: test:fuzz
+
+  cover:
+    desc: Merged coverage profile across all packages
+    cmds:
+      - mkdir -p coverage
+      - go test -count=1 -covermode=atomic -coverpkg=./... -coverprofile=coverage/cover.out ./...
+
+  cover:check:
+    desc: Fail if total coverage is below COVER_MIN (default 95)
+    deps: [cover]
+    cmds: ["go -C tools run ./covercheck -profile ../coverage/cover.out -ignore ../.coverignore -min {{.COVER_MIN}}"]
+
+  cover:html:
+    desc: HTML coverage report
+    deps: [cover]
+    cmds: ["go tool cover -html=coverage/cover.out -o coverage/cover.html"]
+
+  bench:
+    desc: Benchmarks
+    cmds: ["go test -run='^$' -bench=. -benchmem ./..."]
+
+  build:
+    desc: Static binaries for every platform into dist/
+    cmds:
+      - for: { var: PLATFORMS }
+        cmd: |
+          os=$(echo {{.ITEM}} | cut -d/ -f1); arch=$(echo {{.ITEM}} | cut -d/ -f2); ext=""
+          [ "$os" = windows ] && ext=.exe
+          CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "{{.LDFLAGS}}" -o dist/ciscoctl-$os-$arch$ext ./cmd/ciscoctl
+
+  build:check-static:
+    desc: Confirm the linux binaries are statically linked
+    deps: [build]
+    cmds:
+      # CGO_ENABLED=0 in the embedded build info means no libc link: the
+      # binary is fully static. Then smoke-run the host binary.
+      - for f in dist/ciscoctl-*; do go version -m "$f" | grep -q "CGO_ENABLED=0" || { echo "$f is not static"; exit 1; }; done
+      - echo "all binaries built with CGO_ENABLED=0 (static)"
+      - ./dist/ciscoctl-linux-amd64 version
+      - ./dist/ciscoctl-linux-amd64 validate -f testdata/configs/mock-estate.yaml --output json > /dev/null
+
+  validate:
+    desc: Validate a config file (FILE=path)
+    cmds: ["go run ./cmd/ciscoctl validate -f {{.FILE}}"]
+    requires: { vars: [FILE] }
+
+  run:validator:
+    desc: Run the validator server on :8443 over plain HTTP (local development only)
+    cmds: ["go run ./cmd/ciscoctl validator serve --insecure-http --listen 127.0.0.1:8443"]
+
+  fixtures:update:
+    desc: Regenerate golden files after an intended change
+    cmds: ["go test -count=1 ./internal/output -update"]
+
+  ci:
+    desc: The gate for every phase
+    cmds:
+      - task: fmt:check
+      - task: vet
+      - task: lint
+      - task: vuln
+      - task: apidiff
+      - task: test:all
+      - task: test:race
+      - task: cover:check
+      - task: build:check-static
+
+  clean:
+    desc: Remove build and coverage output
+    cmds: ["rm -rf dist coverage"]

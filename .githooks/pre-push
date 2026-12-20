@@ -1,0 +1,4 @@
+#!/bin/sh
+# The full phase gate.
+set -e
+go tool -modfile=tools/go.mod task ci

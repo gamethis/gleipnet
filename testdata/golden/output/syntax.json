@@ -1,0 +1,19 @@
+{
+  "valid": false,
+  "strict": false,
+  "schema_version": "v1",
+  "validator_version": "v0.1.0-dev",
+  "errors": 1,
+  "warnings": 0,
+  "devices": [],
+  "issues": [
+    {
+      "code": "CV1001",
+      "severity": "error",
+      "path": "$",
+      "line": 2,
+      "column": 1,
+      "message": "did not find expected node content"
+    }
+  ]
+}

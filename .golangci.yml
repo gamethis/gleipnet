@@ -1,0 +1,48 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard        # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - depguard
+    - errorlint
+    - bodyclose
+    - misspell
+    - unconvert
+    - gosec
+  settings:
+    depguard:
+      rules:
+        public-library:
+          # spec and validate are imported by other applications: keep them
+          # to the standard library and yaml.v3 (see validate/deps_test.go).
+          list-mode: strict
+          files:
+            - "**/spec/*.go"
+            - "**/validate/*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - gopkg.in/yaml.v3
+            - ciscoctl.local/ciscoctl/spec
+            - ciscoctl.local/ciscoctl/validate
+    errcheck:
+      exclude-functions:
+        # writes to buffers and tabwriters; the final Flush/Write error is checked
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - fmt.Fprint
+    gosec:
+      excludes:
+        - G304   # file paths come from the operator's own flags and config
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec, errcheck, bodyclose, misspell]
+      - path: internal/testutil/
+        linters: [gosec]
+
+formatters:
+  enable: [gofmt]
