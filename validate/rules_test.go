@@ -198,7 +198,7 @@ routing:
   policy: {pbr: [{name: P, entries: [{seq: 1, action: permit}]}]}
   fhrp_tracking: {ip_sla: [{id: 1, type: icmp-echo, destination: 10.0.0.9}]}
   mpls: {}
-  segment_routing: {}
+  segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: ua, interface: eth0, next_hop: "fe80::1"}]}}
   multicast: {routing: true}
 security: {acls: [{name: A, type: ipv4-standard, entries: [{seq: 10, action: permit, source: any}]}], object_groups: [{name: O, type: network, members: [10.0.0.1]}], copp: {}, pki_trustpoints: [{name: T}], zone_firewall: {}, urpf: [{interface: Vlan1, mode: loose}]}
 vpn: {ikev2: {}, ipsec: {}, flexvpn: {role: client, ikev2_profile: X}}

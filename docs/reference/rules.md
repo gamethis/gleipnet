@@ -41,6 +41,7 @@ reused or renumbered. See [rules and layers](../concepts/rules-and-layers.md).
 | `CV2014` | error | tunnel settings incomplete |
 | `CV2015` | warning | firmware target same as or older than running version |
 | `CV2016` | error | two interfaces in the same subnet and VRF |
+| `CV2017` | error | SRv6 locator or static SID invalid |
 
 ## Layer 3: platform
 

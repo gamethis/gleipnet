@@ -25,6 +25,7 @@ const (
 	CodeTunnel           = "CV2014" // tunnel settings incomplete
 	CodeFirmware         = "CV2015" // firmware request same as or older than running
 	CodeOverlap          = "CV2016" // two interfaces in the same subnet and VRF
+	CodeSRv6             = "CV2017" // SRv6 locator or SID invalid
 
 	CodeControllerMode  = "CV3001" // controller-mode device (SD-WAN Manager owns it)
 	CodePlatformFeature = "CV3002" // feature not available on platform
@@ -86,6 +87,7 @@ func Rules() []RuleInfo {
 		{CodeTunnel, 2, e, "tunnel settings incomplete"},
 		{CodeFirmware, 2, w, "firmware target same as or older than running version"},
 		{CodeOverlap, 2, e, "two interfaces in the same subnet and VRF"},
+		{CodeSRv6, 2, e, "SRv6 locator or static SID invalid"},
 		{CodeControllerMode, 3, e, "controller-mode device; configure it through SD-WAN Manager"},
 		{CodePlatformFeature, 3, e, "feature not available on this platform"},
 		{CodeInterfaceName, 3, e, "interface name invalid for this platform"},

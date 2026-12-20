@@ -3491,6 +3491,95 @@
       },
       "type": "object"
     },
+    "SRv6": {
+      "additionalProperties": false,
+      "properties": {
+        "encapsulation_source": {
+          "type": "string",
+          "x-gleipnet-format": "ip"
+        },
+        "locators": {
+          "items": {
+            "$ref": "#/$defs/SRv6Locator"
+          },
+          "type": "array"
+        },
+        "static_sids": {
+          "items": {
+            "$ref": "#/$defs/SRv6StaticSID"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "SRv6Locator": {
+      "additionalProperties": false,
+      "properties": {
+        "block_len": {
+          "type": "integer"
+        },
+        "func_bits": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "node_len": {
+          "type": "integer"
+        },
+        "prefix": {
+          "type": "string",
+          "x-gleipnet-format": "prefix"
+        },
+        "usid": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "prefix"
+      ],
+      "type": "object"
+    },
+    "SRv6StaticSID": {
+      "additionalProperties": false,
+      "properties": {
+        "behavior": {
+          "enum": [
+            "un",
+            "ua",
+            "udt4",
+            "udt6",
+            "udt46"
+          ],
+          "type": "string"
+        },
+        "interface": {
+          "type": "string"
+        },
+        "locator": {
+          "type": "string"
+        },
+        "next_hop": {
+          "type": "string",
+          "x-gleipnet-format": "ip"
+        },
+        "sid": {
+          "type": "string",
+          "x-gleipnet-format": "prefix"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sid",
+        "locator",
+        "behavior"
+      ],
+      "type": "object"
+    },
     "SSH": {
       "additionalProperties": false,
       "properties": {
@@ -3575,6 +3664,9 @@
             "$ref": "#/$defs/PrefixSID"
           },
           "type": "array"
+        },
+        "srv6": {
+          "$ref": "#/$defs/SRv6"
         }
       },
       "type": "object"

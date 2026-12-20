@@ -113,6 +113,10 @@ func checkSemantic(c *Context, i int, emit emitter) {
 		}
 	}
 
+	if r := in.Routing; r != nil && r.SegmentRouting != nil && r.SegmentRouting.SRv6 != nil {
+		checkSRv6(r.SegmentRouting.SRv6, "intent.routing.segment_routing.srv6", emit)
+	}
+
 	if in.Native != nil && len(in.Native.CLI) > 0 {
 		emit(CodeNativeCLI, SeverityWarning, "intent.native.cli",
 			"raw CLI lines are compared against running-config text; idempotency is best-effort")
@@ -151,6 +155,55 @@ func hasAddress(in spec.Intent, mgmt string) bool {
 		}
 	}
 	return false
+}
+
+// checkSRv6 checks that locators are IPv6 and long enough for their block and
+// node bits, and that each static SID sits in its locator and has what its
+// behavior needs. Unknown locator names are CV2008 (refs.go).
+func checkSRv6(s *spec.SRv6, path string, emit emitter) {
+	if a, err := netip.ParseAddr(s.EncapsulationSource); err == nil && !a.Is6() {
+		emit(CodeSRv6, SeverityError, path+".encapsulation_source",
+			"encapsulation source %s must be an IPv6 address", s.EncapsulationSource)
+	}
+	locs := map[string]netip.Prefix{}
+	for j, l := range s.Locators {
+		lp := fmt.Sprintf("%s.locators[%d]", path, j)
+		p, err := netip.ParsePrefix(l.Prefix)
+		if err != nil {
+			continue // CV2001 reports the format
+		}
+		if !p.Addr().Is6() {
+			emit(CodeSRv6, SeverityError, lp+".prefix", "locator %s prefix %s must be IPv6", l.Name, l.Prefix)
+			continue
+		}
+		if n := l.BlockLen + l.NodeLen; n > p.Bits() {
+			emit(CodeSRv6, SeverityError, lp+".prefix",
+				"locator %s: block_len + node_len is %d bits, longer than the /%d prefix", l.Name, n, p.Bits())
+		}
+		if n := p.Bits() + l.FuncBits; n > 128 {
+			emit(CodeSRv6, SeverityError, lp+".func_bits",
+				"locator %s: prefix /%d plus %d function bits is more than 128 bits", l.Name, p.Bits(), l.FuncBits)
+		}
+		locs[l.Name] = p
+	}
+	for j, x := range s.StaticSIDs {
+		sp := fmt.Sprintf("%s.static_sids[%d]", path, j)
+		if sid, err := netip.ParsePrefix(x.SID); err == nil {
+			if lp, ok := locs[x.Locator]; ok && (!lp.Contains(sid.Addr()) || sid.Bits() < lp.Bits()) {
+				emit(CodeSRv6, SeverityError, sp+".sid", "SID %s is not inside locator %s (%s)", x.SID, x.Locator, lp)
+			}
+		}
+		switch x.Behavior {
+		case "udt4", "udt6", "udt46":
+			if x.VRF == "" {
+				emit(CodeSRv6, SeverityError, sp+".vrf", "behavior %s needs a vrf", x.Behavior)
+			}
+		case "ua":
+			if x.Interface == "" || x.NextHop == "" {
+				emit(CodeSRv6, SeverityError, sp, "behavior ua needs an interface and a next_hop")
+			}
+		}
+	}
 }
 
 func checkTunnel(t *spec.Tunnel, path, name string, emit emitter) {

@@ -19,7 +19,7 @@
             "text": "native.nxapi is not available on iosxe (available on: nxos)"
           },
           "ruleId": "CV3002",
-          "ruleIndex": 24
+          "ruleIndex": 25
         }
       ],
       "tool": {
@@ -162,6 +162,12 @@
               "id": "CV2016",
               "shortDescription": {
                 "text": "two interfaces in the same subnet and VRF"
+              }
+            },
+            {
+              "id": "CV2017",
+              "shortDescription": {
+                "text": "SRv6 locator or static SID invalid"
               }
             },
             {

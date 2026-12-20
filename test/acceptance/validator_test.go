@@ -321,3 +321,33 @@ func TestACCVAL016(t *testing.T) {
 		}
 	}
 }
+
+// TestACCVAL017: SRv6 checks and FRR minimum versions (ADR-0027, ADR-0046).
+func TestACCVAL017(t *testing.T) {
+	src := filepath.Join(repoRoot(), "test", "acceptance", "testdata", "all-fields", "frr-srv6.yaml")
+	rep, _ := validateJSON(t, src)
+	if !rep.Valid || len(rep.Issues) != 0 {
+		t.Fatalf("frr-srv6.yaml on 10.7.1: %+v", rep.Issues)
+	}
+	b, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string]struct{ from, to, code string }{
+		"old":   {`software_version: "10.7.1"`, `software_version: "10.2.1"`, "CV5102"},
+		"stray": {`sid: "2001:db8:1:1:1::/80"`, `sid: "2001:db8:9:9:1::/80"`, "CV2017"},
+	} {
+		doc := strings.Replace(string(b), c.from, c.to, 1)
+		if doc == string(b) {
+			t.Fatalf("%s: fixture no longer contains %s", name, c.from)
+		}
+		dst := filepath.Join(t.TempDir(), name+".yaml")
+		if err := os.WriteFile(dst, []byte(doc), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		rep, _ = validateJSON(t, dst)
+		if !hasIssue(rep, c.code, "") {
+			t.Errorf("%s: no %s in %+v", name, c.code, rep.Issues)
+		}
+	}
+}

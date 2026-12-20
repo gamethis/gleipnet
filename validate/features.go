@@ -194,6 +194,17 @@ func Features(d spec.ResolvedDevice) []FeatureUse {
 		}
 		if r.SegmentRouting != nil {
 			use("routing.segment_routing", "intent.routing.segment_routing")
+			if v6 := r.SegmentRouting.SRv6; v6 != nil {
+				use("routing.segment_routing.srv6", "intent.routing.segment_routing.srv6")
+				if len(v6.StaticSIDs) > 0 {
+					use("routing.segment_routing.srv6.static_sids", "intent.routing.segment_routing.srv6.static_sids")
+				}
+				for j, x := range v6.StaticSIDs {
+					if x.Behavior == "ua" {
+						use("routing.segment_routing.srv6.ua", fmt.Sprintf("intent.routing.segment_routing.srv6.static_sids[%d].behavior", j))
+					}
+				}
+			}
 		}
 		if r.Multicast != nil && (r.Multicast.Routing || r.Multicast.PIM != nil) {
 			use("routing.multicast", "intent.routing.multicast")

@@ -554,6 +554,60 @@ type SegmentRouting struct {
 	GlobalBlock string `json:"global_block,omitempty"`
 	// Prefix SIDs bound to interfaces, normally loopbacks.
 	PrefixSIDs []PrefixSID `json:"prefix_sids,omitempty"`
+	// SRv6: segment routing over IPv6, where each SID is an IPv6 address carved from a
+	// locator. Available on FRR and IOS XR.
+	SRv6 *SRv6 `json:"srv6,omitempty"`
+}
+
+// SRv6 settings: the locators SIDs are taken from, the encapsulation source and static SIDs.
+type SRv6 struct {
+	// IPv6 source address put on SRv6-encapsulated packets, normally a loopback address.
+	// FRR: segment-routing / srv6 / encapsulation / source-address <ipv6>
+	// Cisco IOS XR: segment-routing srv6 encapsulation source-address <ipv6>
+	EncapsulationSource string `json:"encapsulation_source,omitempty" fmt:"ip"`
+	// Locators: IPv6 prefixes this node allocates its SIDs from.
+	Locators []SRv6Locator `json:"locators,omitempty"`
+	// SIDs bound by hand to a behavior instead of allocated by a protocol. FRR 10.3 or later;
+	// FRR only.
+	StaticSIDs []SRv6StaticSID `json:"static_sids,omitempty"`
+}
+
+// One SRv6 locator: a named IPv6 prefix split into block, node and function bits.
+type SRv6Locator struct {
+	// Locator name, unique on the device. Static SIDs and protocols refer to it.
+	// FRR: locators / locator <name>
+	Name string `json:"name" req:"true" key:"true"`
+	// IPv6 prefix of the locator, for example 2001:db8:1:1::/64. Its length must be at least
+	// block_len + node_len.
+	// FRR: prefix <prefix> [block-len <n>] [node-len <n>] [func-bits <n>]
+	Prefix string `json:"prefix" req:"true" fmt:"prefix"`
+	// Bits of the prefix shared by every node in the SRv6 domain. Unset uses the platform default.
+	BlockLen int `json:"block_len,omitempty"`
+	// Bits that identify this node inside the block. Unset uses the platform default.
+	NodeLen int `json:"node_len,omitempty"`
+	// Bits after the locator used for SID functions. Unset uses the platform default.
+	FuncBits int `json:"func_bits,omitempty"`
+	// When true, SIDs use the compressed micro-SID (uSID) format.
+	// FRR: behavior usid. Cisco IOS XR: micro-segment behavior unode psp-usd
+	Usid bool `json:"usid,omitempty"`
+}
+
+// One static SRv6 SID.
+type SRv6StaticSID struct {
+	// The SID as an IPv6 prefix, for example 2001:db8:1:1:1::/80. It must sit inside its
+	// locator's prefix. FRR: static-sids / sid <prefix>
+	SID string `json:"sid" req:"true" fmt:"prefix" key:"true"`
+	// Name of the locator the SID belongs to. It must be one of the locators above.
+	// FRR: sid <prefix> locator <name>
+	Locator string `json:"locator" req:"true"`
+	// What the node does with packets sent to this SID.
+	Behavior string `json:"behavior" req:"true" enum:"un|ua|udt4|udt6|udt46"`
+	// VRF used by the uDT4, uDT6 and uDT46 behaviors. FRR: behavior uDT4 vrf <name>
+	VRF string `json:"vrf,omitempty"`
+	// Outgoing interface of the uA behavior. FRR: behavior uA interface <name>
+	Interface string `json:"interface,omitempty"`
+	// Next-hop address of the uA behavior. FRR: behavior uA interface <name> nexthop <ip>
+	NextHop string `json:"next_hop,omitempty" fmt:"ip"`
 }
 
 // PrefixSID binds a prefix SID to an interface.

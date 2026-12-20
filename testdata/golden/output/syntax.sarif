@@ -171,6 +171,12 @@
               }
             },
             {
+              "id": "CV2017",
+              "shortDescription": {
+                "text": "SRv6 locator or static SID invalid"
+              }
+            },
+            {
               "id": "CV3001",
               "shortDescription": {
                 "text": "controller-mode device; configure it through SD-WAN Manager"

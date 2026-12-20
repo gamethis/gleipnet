@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 234 cases: 17 implemented, 217 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 235 cases: 18 implemented, 217 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -91,6 +91,16 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL016`
 - **When:** gleip validate -f &lt;file&gt; --output json
 - **Then:** the router is valid with no findings; NTP and VLANs each fail with CV3002 (ADR-0046)
 - **Features:** `validator.platform.frr`
+
+### ACC-VAL-017: SRv6 locators and static SIDs are checked, with FRR minimum versions
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL017`
+
+- **Given:** test/acceptance/testdata/all-fields/frr-srv6.yaml on FRR 10.7.1, then on 10.2.1, then with a SID outside its locator
+- **When:** gleip validate -f &lt;file&gt; --output json
+- **Then:** 10.7.1 is valid with no findings; 10.2.1 gives CV5102 for static SIDs; the stray SID gives CV2017
+- **Features:** `validator.srv6`
+- **Config objects:** SRv6, SRv6Locator, SRv6StaticSID
 
 ### ACC-VAL-009: Validator gRPC service gives the same report as the CLI
 
@@ -2110,6 +2120,7 @@ Phase 10 · level `lab` · **planned**
 | `validator.secret-literal-rejected` | ACC-VAL-002 |
 | `validator.model-limits` | ACC-VAL-008 |
 | `validator.platform.frr` | ACC-VAL-016 |
+| `validator.srv6` | ACC-VAL-017 |
 | `validator.config-accepted` | ACC-CFG-000 |
 | `validator.grpc` | ACC-VAL-009 |
 | `validator.grpc.rules` | ACC-VAL-010 |

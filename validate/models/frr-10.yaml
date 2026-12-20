@@ -18,3 +18,6 @@ notes: >-
 software:
   supported: ["10.0.x", "10.1.x", "10.2.x", "10.3.x", "10.4.x", "10.5.x", "10.6.x", "10.7.x"]
   recommended: "10.7.x"
+  feature_min_version:
+    routing.segment_routing.srv6.static_sids: "10.3"   # staticd static-sids, FRR 10.3 notes
+    routing.segment_routing.srv6.ua: "10.4"            # staticd SRv6 uA behavior, FRR 10.4.0 notes

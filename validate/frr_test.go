@@ -95,3 +95,70 @@ func TestFRRPlatform(t *testing.T) {
 		t.Error("vtysh must be rejected on iosxe")
 	}
 }
+
+// TestFRRSRv6 covers SRv6 locators and static SIDs (CV2017, CV2008, minimum versions).
+func TestFRRSRv6(t *testing.T) {
+	ctx := context.Background()
+	good := `routing:
+  vrfs: [{name: BLUE}]
+  segment_routing:
+    srv6:
+      encapsulation_source: "2001:db8:ff::1"
+      locators:
+        - {name: MAIN, prefix: "2001:db8:1:1::/64", block_len: 32, node_len: 16, func_bits: 16, usid: true}
+      static_sids:
+        - {sid: "2001:db8:1:1:1::/80", locator: MAIN, behavior: un}
+        - {sid: "2001:db8:1:1:2::/80", locator: MAIN, behavior: udt4, vrf: BLUE}
+        - {sid: "2001:db8:1:1:3::/80", locator: MAIN, behavior: ua, interface: eth1, next_hop: "fe80::2"}`
+
+	cases := []struct{ name, intent, code string }{
+		{"ipv4 locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: 10.0.0.0/24}]}}}`, CodeSRv6},
+		{"ipv4 encap source", `routing: {segment_routing: {srv6: {encapsulation_source: 10.0.0.1}}}`, CodeSRv6},
+		{"block+node too long", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8::/48", block_len: 40, node_len: 16}]}}}`, CodeSRv6},
+		{"func bits too long", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8::/120", func_bits: 16}]}}}`, CodeSRv6},
+		{"sid outside locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:2::/64", locator: L, behavior: un}]}}}`, CodeSRv6},
+		{"sid shorter than locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8::/32", locator: L, behavior: un}]}}}`, CodeSRv6},
+		{"udt4 without vrf", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: udt4}]}}}`, CodeSRv6},
+		{"ua without next hop", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: ua, interface: eth1}]}}}`, CodeSRv6},
+		{"unknown locator", `routing: {segment_routing: {srv6: {static_sids: [{sid: "2001:db8:1:0:1::/80", locator: NOPE, behavior: un}]}}}`, CodeUndefinedRef},
+		{"unknown vrf", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: udt6, vrf: NOPE}]}}}`, CodeUndefinedRef},
+	}
+	for _, c := range cases {
+		if r := ValidateBytes(ctx, []byte(frrDoc(c.intent))); !r.HasCode(c.code) {
+			t.Errorf("%s: want %s, got %v", c.name, c.code, summary(r))
+		}
+	}
+
+	// Static SIDs need FRR 10.3, uA needs 10.4 (frr-10 profile).
+	sid := func(b string) string {
+		return `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: ` + b + `, interface: eth1, next_hop: "fe80::2"}]}}}`
+	}
+	old := func(intent, ver string) *Report {
+		return ValidateBytes(ctx, []byte(strings.Replace(frrDoc(intent), `software_version: "10.2.1"`, `software_version: "`+ver+`"`, 1)))
+	}
+	if r := old(good, "10.7.1"); r.Errors+r.Warnings != 0 {
+		t.Fatalf("valid SRv6 on frr 10.7.1: %v", summary(r))
+	}
+
+	if r := old(sid("un"), "10.2.1"); !r.HasCode(CodeModelFirmware) {
+		t.Errorf("static SIDs on 10.2.1 must be flagged: %v", summary(r))
+	}
+	if r := old(sid("ua"), "10.3.4"); !r.HasCode(CodeModelFirmware) {
+		t.Errorf("uA on 10.3.4 must be flagged: %v", summary(r))
+	}
+	if r := old(sid("ua"), "10.4.5"); r.HasCode(CodeModelFirmware) {
+		t.Errorf("uA on 10.4.5 must pass: %v", summary(r))
+	}
+
+	// Locators are fine on IOS XR, static SIDs are not; IOS XE has no SRv6.
+	xr := dev("iosxr", "ASR-9901", "7.11.2", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}]}}}`)
+	if r := ValidateBytes(ctx, []byte(xr)); r.HasCode(CodePlatformFeature) {
+		t.Errorf("SRv6 locators must be accepted on iosxr: %v", summary(r))
+	}
+	if r := ValidateBytes(ctx, []byte(dev("iosxr", "ASR-9901", "7.11.2", sid("un")))); !r.HasCode(CodePlatformFeature) {
+		t.Error("static SIDs must be rejected on iosxr")
+	}
+	if r := ValidateBytes(ctx, []byte(onXE(`routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}]}}}`))); !r.HasCode(CodePlatformFeature) {
+		t.Error("SRv6 must be rejected on iosxe")
+	}
+}

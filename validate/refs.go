@@ -160,7 +160,24 @@ func checkReferences(c *Context, i int, emit emitter) {
 		}
 	}
 
+	var srv6 *spec.SRv6
+	if r := in.Routing; r != nil && r.SegmentRouting != nil {
+		srv6 = r.SegmentRouting.SRv6
+	}
+	if srv6 != nil {
+		for _, l := range srv6.Locators {
+			get("SRv6 locator").add(l.Name)
+		}
+	}
+
 	// ---- uses ----
+	if srv6 != nil {
+		for j, x := range srv6.StaticSIDs {
+			p := fmt.Sprintf("intent.routing.segment_routing.srv6.static_sids[%d]", j)
+			ref("SRv6 locator", x.Locator, p+".locator")
+			ref("vrf", x.VRF, p+".vrf")
+		}
+	}
 	for j, ifc := range in.Interfaces.Items {
 		p := fmt.Sprintf("intent.interfaces[%d]", j)
 		ref("vrf", ifc.VRF, p+".vrf")

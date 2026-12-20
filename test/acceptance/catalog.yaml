@@ -22,6 +22,7 @@ features:
   - validator.secret-literal-rejected
   - validator.model-limits
   - validator.platform.frr
+  - validator.srv6
   - validator.config-accepted
   - validator.grpc
   - validator.grpc.rules
@@ -330,6 +331,16 @@ cases:
     level: fake
     status: implemented
     features: [validator.platform.frr]
+  - id: ACC-VAL-017
+    title: SRv6 locators and static SIDs are checked, with FRR minimum versions
+    given: test/acceptance/testdata/all-fields/frr-srv6.yaml on FRR 10.7.1, then on 10.2.1, then with a SID outside its locator
+    when: gleip validate -f <file> --output json
+    then: 10.7.1 is valid with no findings; 10.2.1 gives CV5102 for static SIDs; the stray SID gives CV2017
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.srv6]
+    types: [SRv6, SRv6Locator, SRv6StaticSID]
   - id: ACC-CFG-000
     title: Every config field in the schema is accepted by the validator
     given: testdata/configs/device-all-options.yaml

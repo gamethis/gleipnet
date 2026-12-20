@@ -139,6 +139,9 @@ Objects are listed alphabetically; field names are the keys you write in YAML.
 - [SNMPView](#snmpview)
 - [SPAN](#span)
 - [SPANSource](#spansource)
+- [SRv6](#srv6)
+- [SRv6Locator](#srv6locator)
+- [SRv6StaticSID](#srv6staticsid)
 - [SSH](#ssh)
 - [STPPriority](#stppriority)
 - [Security](#security)
@@ -1933,6 +1936,50 @@ Values of `direction`:
 - `tx` — Mirror traffic transmitted by the source.
 - `both` — Mirror traffic in both directions.
 
+## SRv6
+
+SRv6 settings: the locators SIDs are taken from, the encapsulation source and static SIDs.
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `encapsulation_source` | string (ip) |  | IPv6 source address put on SRv6-encapsulated packets, normally a loopback address.  FRR: segment-routing / srv6 / encapsulation / source-address <ipv6>  Cisco IOS XR: segment-routing srv6 encapsulation source-address <ipv6> |
+| `locators` | list of [SRv6Locator](#srv6locator) |  | Locators: IPv6 prefixes this node allocates its SIDs from. |
+| `static_sids` | list of [SRv6StaticSID](#srv6staticsid) |  | SIDs bound by hand to a behavior instead of allocated by a protocol. FRR 10.3 or later;  FRR only. |
+
+## SRv6Locator
+
+One SRv6 locator: a named IPv6 prefix split into block, node and function bits.
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `name` | string | yes | Locator name, unique on the device. Static SIDs and protocols refer to it.  FRR: locators / locator <name> |
+| `prefix` | string (prefix) | yes | IPv6 prefix of the locator, for example 2001:db8:1:1::/64. Its length must be at least  block_len + node_len.  FRR: prefix <prefix> [block-len <n>] [node-len <n>] [func-bits <n>] |
+| `block_len` | int |  | Bits of the prefix shared by every node in the SRv6 domain. Unset uses the platform default. |
+| `node_len` | int |  | Bits that identify this node inside the block. Unset uses the platform default. |
+| `func_bits` | int |  | Bits after the locator used for SID functions. Unset uses the platform default. |
+| `usid` | bool |  | When true, SIDs use the compressed micro-SID (uSID) format.  FRR: behavior usid. Cisco IOS XR: micro-segment behavior unode psp-usd |
+
+## SRv6StaticSID
+
+One static SRv6 SID.
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `sid` | string (prefix) | yes | The SID as an IPv6 prefix, for example 2001:db8:1:1:1::/80. It must sit inside its  locator's prefix. FRR: static-sids / sid <prefix> |
+| `locator` | string | yes | Name of the locator the SID belongs to. It must be one of the locators above.  FRR: sid <prefix> locator <name> |
+| `behavior` | one of `un`, `ua`, `udt4`, `udt6`, `udt46` | yes | What the node does with packets sent to this SID. |
+| `vrf` | string |  | VRF used by the uDT4, uDT6 and uDT46 behaviors. FRR: behavior uDT4 vrf <name> |
+| `interface` | string |  | Outgoing interface of the uA behavior. FRR: behavior uA interface <name> |
+| `next_hop` | string (ip) |  | Next-hop address of the uA behavior. FRR: behavior uA interface <name> nexthop <ip> |
+
+Values of `behavior`:
+
+- `un` — uN: endpoint. The packet moves to the next SID. FRR: behavior uN
+- `ua` — uA: endpoint with adjacency. The packet leaves on one interface to one next hop.  Needs interface and next_hop. FRR 10.4 or later. FRR: behavior uA
+- `udt4` — uDT4: decapsulate and look up the inner IPv4 packet in a VRF. Needs vrf.  FRR: behavior uDT4
+- `udt6` — uDT6: decapsulate and look up the inner IPv6 packet in a VRF. Needs vrf.  FRR: behavior uDT6
+- `udt46` — uDT46: decapsulate and look up the inner IPv4 or IPv6 packet in a VRF. Needs vrf.  FRR: behavior uDT46
+
 ## SSH
 
 SSH server settings.
@@ -1974,6 +2021,7 @@ SegmentRouting (SR-MPLS) settings.
 | --- | --- | --- | --- |
 | `global_block` | string |  | Range of labels reserved for segment routing (SRGB). Free text; the validator does  not check its form. Cisco: segment-routing mpls / global-block |
 | `prefix_sids` | list of [PrefixSID](#prefixsid) |  | Prefix SIDs bound to interfaces, normally loopbacks. |
+| `srv6` | [SRv6](#srv6) |  | SRv6: segment routing over IPv6, where each SID is an IPv6 address carved from a  locator. Available on FRR and IOS XR. |
 
 ## ServerSet
 
