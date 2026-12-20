@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode"
@@ -79,6 +80,9 @@ func checkLink(page, target string, anchorsOf func(string) map[string]bool) stri
 		if _, err := os.Stat(dest); err != nil {
 			return "no such file or folder"
 		}
+		if inDir(page, siteRoot()) && !inDir(dest, siteRoot()) {
+			return "page is on the docs site (source docs/), target is outside docs/ and is not published"
+		}
 	}
 	if u.Fragment == "" {
 		return ""
@@ -118,32 +122,85 @@ func markdownFiles(dir string) ([]string, error) {
 type link struct {
 	line   int
 	target string
+	err    string // set when the link is broken without needing a file check
 }
 
 var (
-	// inlineLinkRe matches [text](target) and ![alt](target), with an
-	// optional "title" after the target.
-	inlineLinkRe = regexp.MustCompile(`!?\[[^\]]*\]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)`)
+	// inlineLinkRe matches the "](target)" part of [text](target) and
+	// ![alt](target), so nested brackets in the text, such as a badge image
+	// inside a link, cannot hide the outer target. The target is <angle
+	// bracketed> (spaces allowed, group 1) or bare with balanced parentheses
+	// (group 2); an optional "title" may follow.
+	inlineLinkRe = regexp.MustCompile(`\]\(\s*(?:<([^>]*)>|((?:[^()\s]|\([^()\s]*\))*))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)`)
+	// refUseRe matches [text][label] and the collapsed form [label][].
+	refUseRe = regexp.MustCompile(`\[([^\]]+)\]\[([^\]]*)\]`)
 	// refDefRe matches a reference definition: [label]: target
-	refDefRe = regexp.MustCompile(`^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?`)
-	codeSpan = regexp.MustCompile("`+[^`]*`+")
-	fenceRe  = regexp.MustCompile("^\\s{0,3}(```+|~~~+)")
+	refDefRe = regexp.MustCompile(`^\s{0,3}\[([^\]]+)\]:\s*(?:<([^>]*)>|(\S+))`)
+	// htmlAttrRe finds the first href or src attribute of an inline HTML tag,
+	// such as the logo and badges in README.md. Tags that span lines are not
+	// seen.
+	htmlAttrRe = regexp.MustCompile(`(?i)<[a-z][^>]*?\s(?:href|src)=(?:"([^"]*)"|'([^']*)')[^>]*>`)
+	codeSpan   = regexp.MustCompile("`+[^`]*`+")
+	fenceRe    = regexp.MustCompile("^\\s{0,3}(```+|~~~+)")
 )
 
+// refKey normalises a reference label the CommonMark way: case-folded, runs
+// of white space collapsed.
+func refKey(label string) string {
+	return strings.ToLower(strings.Join(strings.Fields(label), " "))
+}
+
 // pageLinks returns the link targets of a Markdown page, outside fenced code
-// blocks and code spans.
+// blocks and code spans: inline links and images, reference definitions, and
+// href and src attributes of inline HTML. A [text][label] with no definition
+// is returned as a broken link.
 func pageLinks(p string) ([]link, error) {
 	var out []link
+	defs := map[string]bool{}
+	type use struct {
+		line  int
+		label string
+		text  string
+	}
+	var uses []use
 	err := scanProse(p, func(n int, line string) {
 		if m := refDefRe.FindStringSubmatch(line); m != nil {
-			out = append(out, link{n, m[1]})
+			defs[refKey(m[1])] = true
+			t := m[2]
+			if t == "" {
+				t = m[3]
+			}
+			out = append(out, link{line: n, target: t})
 			return
 		}
 		line = codeSpan.ReplaceAllString(line, "")
 		for _, m := range inlineLinkRe.FindAllStringSubmatch(line, -1) {
-			out = append(out, link{n, m[1]})
+			t := m[1]
+			if t == "" {
+				t = m[2]
+			}
+			out = append(out, link{line: n, target: t})
+		}
+		for _, m := range refUseRe.FindAllStringSubmatch(line, -1) {
+			label := m[2]
+			if label == "" {
+				label = m[1]
+			}
+			uses = append(uses, use{n, label, m[0]})
+		}
+		for _, m := range htmlAttrRe.FindAllStringSubmatch(line, -1) {
+			t := m[1]
+			if t == "" {
+				t = m[2]
+			}
+			out = append(out, link{line: n, target: t})
 		}
 	})
+	for _, u := range uses {
+		if !defs[refKey(u.label)] {
+			out = append(out, link{line: u.line, target: u.text, err: "reference label " + strconv.Quote(u.label) + " is not defined"})
+		}
+	}
 	return out, err
 }
 
@@ -243,11 +300,21 @@ func slugify(heading string) string {
 		switch {
 		case r == ' ':
 			b.WriteRune('-')
-		case r == '-' || r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r):
+		case r == '-' || r == '_' || unicode.IsLetter(r) || unicode.IsMark(r) || unicode.IsDigit(r):
 			b.WriteRune(r)
 		}
 	}
 	return b.String()
+}
+
+// siteRoot is the Jekyll source folder (.github/workflows/pages.yml): only
+// files under it are published.
+func siteRoot() string { return filepath.Join(root(), "docs") }
+
+// inDir reports whether path p is dir or lies under it.
+func inDir(p, dir string) bool {
+	r, err := filepath.Rel(dir, p)
+	return err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator))
 }
 
 func rel(p string) string {

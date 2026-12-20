@@ -3,6 +3,7 @@ package docs
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -65,6 +66,66 @@ func TestLinkChecker(t *testing.T) {
 	}
 }
 
+// TestLinkCheckerForms covers link syntax a naive scanner skips silently:
+// nested brackets, angle-bracket and parenthesised targets, percent-encoding,
+// reference links and inline HTML. A skipped link is a false pass.
+func TestLinkCheckerForms(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	write("other.md", "# Other page\n")
+	write("with space.md", "# Spaced\n")
+	write("paren_(x).md", "# Paren\n")
+	page := write("page.md", ""+
+		"[![badge](other.md)](other.md#other-page)\n"+
+		"[ok](<other.md>) [ok](<with space.md>) [ok](with%20space.md) [ok](paren_(x).md)\n"+
+		"[ok](other.md 'single quoted title') [ok][Lbl] [Coll][] <a href=\"other.md\"><img src='other.md'></a>\n"+
+		"[lbl]: other.md\n"+
+		"[coll]: <with space.md>\n"+
+		"<!-- shields -->\n"+
+		"[![badge](other.md)](missing-outer.md)\n"+
+		"[bad](<no such.md>) [bad](with%20nope.md) [bad](paren_(y).md)\n"+
+		"[bad](other.md#Other-Page) [bad][undef] [Undef2][]\n"+
+		"<img src=\"missing-img.png\" alt=\"x\"> <a href='missing-a.md'>x</a>\n")
+	links, err := pageLinks(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	anchorsOf := func(p string) map[string]bool {
+		a, err := headingAnchors(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	var bad []string
+	for _, l := range links {
+		msg := l.err
+		if msg == "" {
+			msg = checkLink(page, l.target, anchorsOf)
+		}
+		if msg != "" {
+			bad = append(bad, l.target)
+		}
+	}
+	want := []string{"missing-outer.md", "no such.md", "with%20nope.md", "paren_(y).md",
+		"other.md#Other-Page", "[bad][undef]", "[Undef2][]", "missing-img.png", "missing-a.md"}
+	slices.Sort(bad)
+	slices.Sort(want)
+	if !slices.Equal(bad, want) {
+		t.Errorf("broken links = %q, want %q", bad, want)
+	}
+	// Every link above is seen: a skipped one is a false pass.
+	if n := len(links); n != 21 {
+		t.Errorf("found %d links, want 21", n)
+	}
+}
+
 func TestSlugify(t *testing.T) {
 	for in, want := range map[string]string{
 		"Hello World":                       "hello-world",
@@ -72,6 +133,9 @@ func TestSlugify(t *testing.T) {
 		"[ADR-0014](adr/0014.md) docs site": "adr-0014-docs-site",
 		"<code>gleip</code> validate":       "gleip-validate",
 		"snake_case and kebab-case":         "snake_case-and-kebab-case",
+		"Café déjà vu":                      "café-déjà-vu",
+		"Cafe\u0301 decomposed":             "cafe\u0301-decomposed",
+		"\U0001F680 Launch":                 "-launch",
 	} {
 		if got := slugify(in); got != want {
 			t.Errorf("slugify(%q) = %q, want %q", in, got, want)
