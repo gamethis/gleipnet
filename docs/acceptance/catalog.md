@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 171 cases: 17 implemented, 154 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 183 cases: 17 implemented, 166 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -822,6 +822,114 @@ Phase 4 · level `fake` · **planned**
 - **Then:** us-central1 reports it out_of_region and no longer touches it; us-east4 treats it as missing baseline (block or adopt per policy); never both executors at once
 - **Features:** `executor.region.move`, `executor.baseline.missing`
 
+### ACC-EXE-046: One job per device inside one executor
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** one executor; two bundles for the same device pushed 10 ms apart
+- **When:** both are processed
+- **Then:** the second waits until the first finishes, then runs against the new baseline; the fake never sees two sessions at once
+- **Features:** `executor.lock.local`, `executor.device-lock`
+
+### ACC-EXE-047: The lock covers the whole workflow
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake recording session times and the lock store recording holds
+- **When:** apply that ends with post-check and baseline store, and one that ends with rollback
+- **Then:** the lock is taken before precheck and released only after the new baseline is stored or the rollback is verified
+- **Features:** `executor.lock.held-through`
+
+### ACC-EXE-048: Two executors in one region apply each device once
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** two executors for us-central1 sharing a GCS lock store; 20 fakes; both receive the same bundle
+- **When:** both process it at the same time
+- **Then:** each device applied exactly once; the other executor reports it locked_by with the holder id and skips it, or applies nothing because the plan is empty
+- **Features:** `executor.lock.contention`, `executor.device-lock`
+
+### ACC-EXE-049: The GCS lock is a lease with generation match
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a fake GCS honouring ifGenerationMatch
+- **When:** two executors race to create the same lock object
+- **Then:** exactly one create succeeds (the other gets 412); the object holds holder id, job id, bundle id and expiry
+- **Features:** `executor.lock.lease`
+
+### ACC-EXE-050: Long jobs renew the lease
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** lease 10 s; an apply that takes 35 s (a slow fake, or a firmware reload)
+- **When:** apply while a second executor keeps trying
+- **Then:** the holder renews before expiry; the second executor never gets the lock during the job
+- **Features:** `executor.lock.renew`
+
+### ACC-EXE-051: An executor that loses its lease stops writing
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** lease renewals fail (lock store unreachable, or the object was taken over)
+- **When:** the lease expires mid-apply
+- **Then:** the executor makes no further write, rolls back what it applied if it can still reach the device, and reports lock_lost
+- **Features:** `executor.lock.lost`
+
+### ACC-EXE-052: A crashed holder does not block the device forever
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** an executor killed (SIGKILL) while holding a lock
+- **When:** a second executor tries after the lease expires; the first restarts
+- **Then:** the second takes the lock only after expiry and first finishes the crashed job recovery (ACC-EXE-027); the restarted first finds its lease gone and does not write
+- **Features:** `executor.lock.crash`, `executor.rollback.crash-recovery`
+
+### ACC-EXE-053: Locks are released on every path
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** jobs ending in success, no_change, blocked_drift, precheck failure, rollback and a panic in a driver
+- **When:** each finishes
+- **Then:** the lock is released every time; a holder deletes only its own lock (generation match), never another executor lock
+- **Features:** `executor.lock.release`
+
+### ACC-EXE-054: No lock store, no apply
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a lock store that returns errors or times out
+- **When:** apply
+- **Then:** zero writes to any device; status blocked_lock_unavailable; exit 4; never treated as "no lock held"
+- **Features:** `executor.lock.store-down`
+
+### ACC-EXE-055: Read-only work does not take the write lock
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a device locked by a running apply
+- **When:** POST /v1/plan, drift-check, and a poller capture run
+- **Then:** plan and drift-check answer 409 naming the lock holder and job id, never a result read mid-apply; a poller capture is not blocked by an apply lock, only by another capture
+- **Features:** `executor.lock.read-only`
+
+### ACC-EXE-056: Lock state is visible
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** a device locked by a running job
+- **When:** GET /v1/devices/{name} and /metrics
+- **Then:** the device shows holder, job id, bundle id and expiry; metrics show held locks, waits and contention count
+- **Features:** `executor.lock.visible`
+
+### ACC-EXE-057: Locks are per device, not per bundle or site
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a 10-device bundle where one device is locked by another job
+- **When:** apply
+- **Then:** the 9 free devices proceed in parallel up to the worker limit; only the locked device waits or is skipped
+- **Features:** `executor.lock.per-device`
+
 ## Apply order
 
 ### ACC-ORD-001: Referenced objects are created before their users
@@ -1600,7 +1708,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.rollback.nxos-checkpoint` | ACC-EXE-024 |
 | `executor.rollback.ios` | ACC-EXE-025 |
 | `executor.rollback.connection-lost` | ACC-EXE-026 |
-| `executor.rollback.crash-recovery` | ACC-EXE-027 |
+| `executor.rollback.crash-recovery` | ACC-EXE-027, ACC-EXE-052 |
 | `executor.rollback.shutdown` | ACC-EXE-028 |
 | `executor.rollback.failed` | ACC-EXE-029 |
 | `executor.rollback.report` | ACC-EXE-030 |
@@ -1623,7 +1731,19 @@ Phase 10 · level `lab` · **planned**
 | `executor.order.native-last` | ACC-ORD-014 |
 | `executor.order.lockout-proof` | ACC-ORD-015 |
 | `executor.order.lab` | ACC-ORD-016 |
-| `executor.device-lock` | ACC-PUB-004 |
+| `executor.device-lock` | ACC-PUB-004, ACC-EXE-046, ACC-EXE-048 |
+| `executor.lock.local` | ACC-EXE-046 |
+| `executor.lock.held-through` | ACC-EXE-047 |
+| `executor.lock.contention` | ACC-EXE-048 |
+| `executor.lock.lease` | ACC-EXE-049 |
+| `executor.lock.renew` | ACC-EXE-050 |
+| `executor.lock.lost` | ACC-EXE-051 |
+| `executor.lock.crash` | ACC-EXE-052 |
+| `executor.lock.release` | ACC-EXE-053 |
+| `executor.lock.store-down` | ACC-EXE-054 |
+| `executor.lock.read-only` | ACC-EXE-055 |
+| `executor.lock.visible` | ACC-EXE-056 |
+| `executor.lock.per-device` | ACC-EXE-057 |
 | `executor.scope-full` | ACC-EXE-006, ACC-POL-022 |
 | `executor.transport.restconf` | ACC-EXE-007 |
 | `executor.transport.netconf` | ACC-TRN-001 |
