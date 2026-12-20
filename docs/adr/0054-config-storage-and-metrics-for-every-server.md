@@ -166,7 +166,7 @@ the four start-up forms, never `PUT /v1/config`.
 | Method | Setting | The caller proves |
 | --- | --- | --- |
 | `mtls` | `client_ca` | a client certificate signed by that CA |
-| `oidc` | `oidc_issuer`, `oidc_audience` | a bearer JWT signed by a key from the issuer's JWKS, with matching `iss` and `aud`, not expired |
+| `oidc` | `config_api.oidc.issuers` (Amendment 2) | a bearer JWT from a listed issuer, signed by a key from its JWKS, with its audience, not expired, and a subject or claims that issuer allows |
 | `token` | `config_api_token` (secret reference only) | a bearer token equal to the referenced secret, compared in constant time |
 
 - Several methods may be enabled at once; a request passing any one of them
@@ -272,7 +272,7 @@ exits 4. A test checks every handler's errors against this table.
   expire and a refresh fails, OIDC checks fail closed.
 - *Start-up checks, fail closed.* A server will not start (exit 3) when an
   enabled method lacks its settings, when `config_api_token` resolves to an
-  empty value or one shorter than 32 bytes, or when `oidc_issuer` is not an
+  empty value or one shorter than 32 bytes, or when an issuer URL is not an
   `https` URL. An empty bearer value never matches.
 - *JWT rules.* `exp` is required and checked with at most 60 seconds of
   clock skew; `nbf` is checked when present. Only asymmetric algorithms from
@@ -289,6 +289,51 @@ exits 4. A test checks every handler's errors against this table.
   `Bearer <token>`.
 - *Metrics* carry `region` (section 3). It has one value per process, so it
   adds no cardinality.
+
+## Amendment 2 (owner, 2026-12-20): OIDC for workload identity federation
+
+Amendment 1's `oidc` checks only the issuer, audience, signature and expiry.
+With a public issuer such as `https://accounts.google.com`, any identity can
+mint a token for any audience, so any account would pass. This amendment
+makes `oidc` safe for workload identity federation (WIF), and replaces
+`oidc_issuer` and `oidc_audience`.
+
+**Issuers.** `config_api.oidc.issuers` is a list. Each entry has:
+
+- `url`: the issuer, an `https` URL; its keys come from OIDC discovery;
+- `audience`: the `aud` the token must carry;
+- `subjects`: exact `sub` values allowed; and/or
+- `claims`: claim names, each with a list of allowed exact values (for
+  example `email`, `repository`, `kubernetes.io/namespace`).
+
+A token passes when its `iss` equals one entry's `url` (exact match, no
+trailing-slash folding), it meets every Amendment 1 JWT rule, its `aud` holds
+that entry's `audience`, and its `sub` is in `subjects` or every listed
+claim holds one of its allowed values. Only the entry for the token's issuer
+is checked. Values match exactly: no wildcards, prefixes or patterns.
+
+**Fail closed at start-up (exit 3):** an entry with neither `subjects` nor
+`claims`, an empty list, a non-`https` URL, two entries with the same `url`,
+or a missing `audience`.
+
+**Settings forms.** The list is structured, so it is written in the
+`--config` YAML. The flag, the variable and the env file name a YAML file
+that holds only the list: `--config-api-oidc-file`,
+`GLEIP_CONFIG_API_OIDC_FILE`. It is restart-only. `GET /v1/config` shows it,
+as it holds no secret.
+
+**Log reasons.** A token from an unlisted issuer is `wrong_issuer`. One whose
+subject or claims are not allowed adds the bounded reason `not_allowed`.
+
+**What this covers.** Callers federated from GCP (service-account ID
+tokens), Azure (managed identity), Kubernetes (projected service-account
+tokens), GitHub Actions and any other OIDC issuer. AWS IAM credentials are
+SigV4-signed, not JWTs: an AWS caller uses an OIDC identity (for example
+through Cognito or an OIDC-issuing IdP). No separate `wif` method is added.
+
+Outbound storage access already supports WIF through each cloud's default
+credential chain (section 2): GCP `external_account` credential files, AWS
+web identity, and Azure workload identity.
 
 ## Consequences
 
@@ -322,6 +367,9 @@ exits 4. A test checks every handler's errors against this table.
     403 with none enabled and always under `insecure_http`, 401 on a failed
     check, and no token or JWT in any response or log;
   - the optional `region` on the validator and publisher;
+  - each OIDC issuer passing and failing, a public issuer with an unlisted
+    subject, the claim allow-list, two issuers at once, and each start-up
+    exit 3 in Amendment 2;
   - each storage scheme as source and sink;
   - a refused non-conditional backend;
   - the metric series for a read, a write and each failure reason;
