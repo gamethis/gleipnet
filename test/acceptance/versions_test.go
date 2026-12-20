@@ -1,0 +1,366 @@
+package acceptance
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+
+	"gopkg.in/yaml.v3"
+
+	"gleipnet.local/gleipnet/validate"
+)
+
+// Vendor version matrix (ADR-0016). One case per platform; each release
+// train a model profile lists in software.supported is a subtest, read at run
+// time from GET /v1/models, so a new train or a new model gets coverage
+// without editing this file.
+
+// versionCases maps each platform to its validator-matrix case. A platform
+// the validator knows that is missing here fails TestVersionMatrixCoverage.
+var versionCases = map[string]string{
+	"iosxe": "ACC-VER-001",
+	"nxos":  "ACC-VER-002",
+	"iosxr": "ACC-VER-003",
+	"ios":   "ACC-VER-004",
+	"frr":   "ACC-VER-005",
+}
+
+type profile struct {
+	Name     string   `json:"name"`
+	Models   []string `json:"models"`
+	Platform string   `json:"platform"`
+	Verified bool     `json:"verified"`
+	Software struct {
+		Supported   []string `json:"supported"`
+		Recommended string   `json:"recommended"`
+	} `json:"software"`
+}
+
+func modelProfiles(t *testing.T) []profile {
+	t.Helper()
+	base := serve(t, "--insecure-http")
+	resp, err := http.Get(base + "/v1/models")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var out []profile
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("GET /v1/models: %v", err)
+	}
+	if len(out) == 0 {
+		t.Fatal("GET /v1/models returned no profiles")
+	}
+	return out
+}
+
+// sampleVersion turns a train pattern into a version inside it:
+// "10.7.x" -> "10.7.1"; an exact version is returned unchanged.
+func sampleVersion(train string) string {
+	if p, ok := strings.CutSuffix(train, ".x"); ok {
+		return p + ".1"
+	}
+	return train
+}
+
+// fixtureDoc is a parsed ConfigSet with the index of each device by model.
+type fixtureDoc struct {
+	path string
+	root *yaml.Node
+}
+
+func (f fixtureDoc) clone() *yaml.Node {
+	var n yaml.Node
+	b, _ := yaml.Marshal(f.root)
+	_ = yaml.Unmarshal(b, &n)
+	return &n
+}
+
+func mapGet(m *yaml.Node, key string) *yaml.Node {
+	if m == nil || m.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return m.Content[i+1]
+		}
+	}
+	return nil
+}
+
+func mapSet(m *yaml.Node, key string, v *yaml.Node) {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			m.Content[i+1] = v
+			return
+		}
+	}
+	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, v)
+}
+
+func mapEnsure(m *yaml.Node, key string) *yaml.Node {
+	if v := mapGet(m, key); v != nil && v.Kind == yaml.MappingNode {
+		return v
+	}
+	v := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	mapSet(m, key, v)
+	return v
+}
+
+func devicesOf(doc *yaml.Node) []*yaml.Node {
+	root := doc
+	if root.Kind == yaml.DocumentNode && len(root.Content) > 0 {
+		root = root.Content[0]
+	}
+	if d := mapGet(root, "devices"); d != nil && d.Kind == yaml.SequenceNode {
+		return d.Content
+	}
+	return nil
+}
+
+func modelIn(p profile, model string) bool {
+	for _, m := range p.Models {
+		if strings.EqualFold(m, model) {
+			return true
+		}
+	}
+	return false
+}
+
+// matching returns the names of devices in doc whose target matches p.
+func matching(doc *yaml.Node, p profile) []*yaml.Node {
+	var out []*yaml.Node
+	for _, d := range devicesOf(doc) {
+		tg := mapGet(d, "target")
+		if pl, m := mapGet(tg, "platform"), mapGet(tg, "model"); pl != nil && m != nil && pl.Value == p.Platform && modelIn(p, m.Value) {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// fixtureFor finds a valid fixture holding a device of profile p. Invalid
+// fixtures and demos that are meant to fail are skipped.
+func fixtureFor(t *testing.T, p profile) (fixtureDoc, bool) {
+	t.Helper()
+	var files []string
+	for _, dir := range []string{
+		filepath.Join(repoRoot(), "test", "acceptance", "testdata", "all-fields"),
+		filepath.Join(repoRoot(), "testdata", "configs"),
+		filepath.Join(repoRoot(), "demo"),
+	} {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if !e.IsDir() && strings.HasSuffix(e.Name(), ".yaml") {
+				files = append(files, filepath.Join(dir, e.Name()))
+			}
+		}
+	}
+	sort.Strings(files)
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		var n yaml.Node
+		if yaml.Unmarshal(b, &n) != nil || len(matching(&n, p)) == 0 {
+			continue
+		}
+		if rep, _ := validateJSON(t, f); rep.Errors == 0 {
+			return fixtureDoc{path: f, root: &n}, true
+		}
+	}
+	return fixtureDoc{}, false
+}
+
+func validateDoc(t *testing.T, doc *yaml.Node) report {
+	t.Helper()
+	b, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := run(t, strings.NewReader(string(b)), "validate", "-f", "-", "--output", "json")
+	var rep report
+	if err := json.Unmarshal([]byte(r.stdout), &rep); err != nil {
+		t.Fatalf("report is not JSON (exit %d): %v\n%s%s", r.code, err, r.stdout, r.stderr)
+	}
+	return rep
+}
+
+func setVersion(devs []*yaml.Node, v string) {
+	for _, d := range devs {
+		mapSet(mapGet(d, "target"), "software_version", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v, Style: yaml.DoubleQuotedStyle})
+	}
+}
+
+func deviceName(d *yaml.Node) string { return mapGet(mapGet(d, "target"), "device").Value }
+
+// versionIssue reports whether rep has CV5102 on target.software_version of dev.
+func versionIssue(rep report, dev string) bool {
+	for _, i := range rep.Issues {
+		if i.Code == "CV5102" && i.Device == dev && strings.HasSuffix(i.Path, "target.software_version") {
+			return true
+		}
+	}
+	return false
+}
+
+// issueSet is every issue except CV5102 on target.software_version, so runs
+// at different trains can be compared.
+func issueSet(rep report) map[string]bool {
+	s := map[string]bool{}
+	for _, i := range rep.Issues {
+		if i.Code == "CV5102" && strings.HasSuffix(i.Path, "target.software_version") {
+			continue
+		}
+		s[i.Code+" "+i.Severity+" "+i.Device+" "+i.Path] = true
+	}
+	return s
+}
+
+type keySet map[string]bool
+
+func (s keySet) containsKey(k string) bool { return s[k] }
+
+var needsRE = regexp.MustCompile(`needs software (\S+) or later; device runs (\S+)`)
+
+// minVersionIssues returns the CV5102 feature-minimum issues in rep. Each must
+// name a minimum above the version the device runs (at, when not empty); an
+// issue claiming a minimum at or below it fails the test.
+func minVersionIssues(t *testing.T, rep report, at string) keySet {
+	t.Helper()
+	s := keySet{}
+	for _, i := range rep.Issues {
+		m := needsRE.FindStringSubmatch(i.Message)
+		if i.Code != "CV5102" || m == nil {
+			continue
+		}
+		if at != "" && validate.CompareVersions(m[2], m[1]) >= 0 {
+			t.Errorf("%s: %s claims minimum %s but the device runs %s", i.Device, i.Path, m[1], m[2])
+		}
+		s[i.Code+" "+i.Severity+" "+i.Device+" "+i.Path] = true
+	}
+	return s
+}
+
+// injectUnsupported adds a config type the platform cannot run, for CV3002.
+func injectUnsupported(d *yaml.Node, platform string) {
+	intent := mapEnsure(d, "intent")
+	if platform == "iosxe" {
+		native := mapEnsure(intent, "native")
+		var entry yaml.Node
+		_ = yaml.Unmarshal([]byte("[{dn: sys/fm/lldp, body: {}}]"), &entry)
+		mapSet(native, "nxapi", entry.Content[0])
+		return
+	}
+	mapSet(mapEnsure(intent, "management"), "restconf", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
+}
+
+func versionMatrix(t *testing.T, platform string) {
+	profiles := modelProfiles(t)
+	var mine []profile
+	for _, p := range profiles {
+		if p.Platform == platform {
+			mine = append(mine, p)
+		}
+	}
+	if len(mine) == 0 {
+		t.Fatalf("no model profile for platform %s", platform)
+	}
+	trains := 0
+	for _, p := range mine {
+		if len(p.Software.Supported) == 0 {
+			t.Errorf("profile %s (%s) lists no software.supported trains (ADR-0016 vendor version matrix)", p.Name, platform)
+			continue
+		}
+		fx, ok := fixtureFor(t, p)
+		if !ok {
+			t.Errorf("profile %s: no valid fixture has a %s device of models %v", p.Name, platform, p.Models)
+			continue
+		}
+		base := validateDoc(t, fx.root)
+		for _, train := range p.Software.Supported {
+			trains++
+			t.Run(p.Name+"/"+train, func(t *testing.T) {
+				doc := fx.clone()
+				devs := matching(doc, p)
+				setVersion(devs, sampleVersion(train))
+				rep := validateDoc(t, doc)
+				for _, d := range devs {
+					if versionIssue(rep, deviceName(d)) {
+						t.Errorf("%s at %s: CV5102 on a supported train", deviceName(d), sampleVersion(train))
+					}
+				}
+				got, want := issueSet(rep), issueSet(base)
+				newer := minVersionIssues(t, rep, sampleVersion(train))
+				for k := range got {
+					if !want[k] && !newer[k] {
+						t.Errorf("%s: train %s adds issue %s", filepath.Base(fx.path), train, k)
+					}
+				}
+				for k := range want {
+					if !got[k] && !minVersionIssues(t, base, "").containsKey(k) {
+						t.Errorf("%s: train %s drops issue %s", filepath.Base(fx.path), train, k)
+					}
+				}
+			})
+		}
+		t.Run(p.Name+"/unsupported-release", func(t *testing.T) {
+			doc := fx.clone()
+			devs := matching(doc, p)
+			setVersion(devs, "0.0.1")
+			rep := validateDoc(t, doc)
+			for _, d := range devs {
+				if !versionIssue(rep, deviceName(d)) {
+					t.Errorf("%s at 0.0.1: want CV5102 on target.software_version", deviceName(d))
+				}
+			}
+			if p.Verified && rep.Valid {
+				t.Error("verified profile: an unsupported release must make the config invalid")
+			}
+		})
+		t.Run(p.Name+"/unsupported-type", func(t *testing.T) {
+			doc := fx.clone()
+			d := matching(doc, p)[0]
+			injectUnsupported(d, platform)
+			if !hasIssue(validateDoc(t, doc), "CV3002", "") {
+				t.Errorf("%s: a config type %s cannot run was not rejected with CV3002", deviceName(d), platform)
+			}
+		})
+	}
+	t.Logf("%s: %d profiles, %d trains", platform, len(mine), trains)
+}
+
+// TestVersionMatrixCoverage fails when the validator serves a platform that
+// has no ACC-VER case, or a case maps to a platform with no profile.
+func TestVersionMatrixCoverage(t *testing.T) {
+	seen := map[string]bool{}
+	for _, p := range modelProfiles(t) {
+		seen[p.Platform] = true
+		if _, ok := versionCases[p.Platform]; !ok {
+			t.Errorf("platform %s has model profiles but no ACC-VER case in versionCases", p.Platform)
+		}
+	}
+	for pl, id := range versionCases {
+		if !seen[pl] {
+			t.Errorf("%s: platform %s has no model profile", id, pl)
+		}
+	}
+	c := loadCatalog(t)
+	ids := map[string]bool{}
+	for _, k := range c.Cases {
+		ids[k.ID] = true
+	}
+	for pl, id := range versionCases {
+		if !ids[id] {
+			t.Errorf("platform %s: case %s is not in catalog.yaml", pl, id)
+		}
+	}
+}
+
+func TestACCVER005(t *testing.T) { versionMatrix(t, "frr") }

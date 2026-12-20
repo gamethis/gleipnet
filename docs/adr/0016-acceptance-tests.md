@@ -68,6 +68,36 @@ Add an **acceptance** test type.
 7. `task test:acceptance` runs the fake level and prints a coverage report by
    area; `task ci` runs it.
 
+### Vendor version matrix (amended 2026-12-19)
+
+Every platform has acceptance cases per supported software release train.
+
+- Trains come from each model profile's `software.supported`, read from
+  `GET /v1/models` at run time. One case per platform (`ACC-VER-001`..`005`);
+  each train is a subtest, so a new train or model needs no test edit.
+- The validator half runs at fake level. For each train it checks that a valid
+  fixture of that model:
+  - gets no CV5102 on `target.software_version`;
+  - has no other issue changed, except feature-minimum CV5102 for features
+    whose minimum is above the train;
+  - gets CV5102 at an unsupported release (0.0.1);
+  - gets CV3002 for a config type the platform cannot run.
+- A profile with no trains, or with no valid fixture of its model, fails its case.
+- A platform with profiles but no `ACC-VER` case fails `TestVersionMatrixCoverage`.
+  New vendors (ADR-0047..0051) are covered when their platform lands.
+- Apply and round trip per train (`ACC-VER-101`) runs in each platform's
+  executor phase. Lab runs per train are `ACC-VER-103`.
+- Gating every config type by `min_version` (`ACC-VER-102`) waits for the
+  ADR-0036 proto options.
+- Trains enter `software.supported` only with a cited vendor page and check
+  date (ADR-0007), never from fixtures or memory.
+- "Supported" means before the vendor's Last Date of Support, not End of SW
+  Maintenance (decided 2026-12-19). A train counts only when a cited vendor page
+  shows that date; a train with no sourced Last Date of Support is left out.
+- The Cisco cases (`ACC-VER-001`..`004`) stay planned until the Cisco profiles
+  carry sourced lists, the fixtures are moved to sourced trains, and the
+  classic IOS matcher accepts rebuild suffixes.
+
 ## Consequences
 
 - A new field or feature needs an acceptance case in the same change.

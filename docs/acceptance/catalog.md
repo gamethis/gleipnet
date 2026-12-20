@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 249 cases: 18 implemented, 231 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 253 cases: 19 implemented, 234 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -1332,13 +1332,13 @@ Phase 3 · level `fake` · **planned**
 - **Then:** precheck fails naming both models, because the model limits were checked against the wrong hardware; zero writes
 - **Features:** `executor.precheck.model`
 
-### ACC-EXE-101: The running software must match target.software_version
+### ACC-EXE-101: A set target.software_version must match the device
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** target.software_version 17.12.4 on a fake running 17.9.5; then one running 17.12.4
+- **Given:** target.software_version 17.12.4 on a fake running 17.15.6; then one running 17.12.4; then the field unset (ADR-0053)
 - **When:** apply
-- **Then:** the first fails precheck naming both versions; the second passes; a firmware upgrade bundle checks the version before the upgrade against software_version, not target_version
+- **Then:** a set version that differs gives status failed, phase precheck, naming both versions, zero writes (not blocked_unsupported_version, which is only for a release outside the supported list); a matching one passes; unset, the detected version decides; a firmware upgrade bundle compares the detected pre-upgrade version, not target_version
 - **Features:** `executor.precheck.software`
 
 ### ACC-EXE-102: Serial is checked when set
@@ -1405,137 +1405,6 @@ Phase 3 · level `fake` · **planned**
 - **When:** read results and GET /v1/jobs/{id}
 - **Then:** each check (reachability, auth, TLS, platform, model, software, serial, license, transport, secrets) is listed with pass or fail and cause; a failed precheck reports status failed with phase precheck and exit 1 or 2 by count
 - **Features:** `executor.precheck.report`
-
-### ACC-EXE-109: Plan never writes, on any transport
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a recording fake device for each transport, each failing the test on any request that is not a read
-- **When:** gleip plan and POST /v1/plan for a bundle with changes
-- **Then:** zero write requests; no datastore lock held and no candidate left open on the device; no write lock taken (ACC-EXE-055); no backup (ACC-EXE-092); baseline, baseline history and last-applied bundle hash unchanged
-- **Notes:** RESTCONF in phase 3; each later transport adds its run (5 NETCONF, 7 NX-API, 8 IOS XR, 10 SSH CLI)
-- **Features:** `executor.plan.read-only`
-
-### ACC-EXE-110: Plan shows each change by path with old and new value
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a device where a description changes, a VLAN is added and an NTP server is added
-- **When:** plan
-- **Then:** exactly three changes, each with path, operation (add, change, remove), old and new value; nothing else listed; a golden matches
-- **Features:** `executor.plan.diff`
-
-### ACC-EXE-111: Native blocks are planned by reading the same path back
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** native yang and nxapi entries, unchanged and changed; a native cli entry
-- **When:** plan
-- **Then:** unchanged yang and nxapi show no change; changed ones show the path; cli lines are compared to the matching running-config section and marked best effort
-- **Notes:** yang entries run in phase 3 over RESTCONF; nxapi entries need the NX-API transport (phase 7); how a cli entry is read back before SSH CLI (phase 10) is not yet decided
-- **Features:** `executor.plan.native`
-
-### ACC-EXE-112: Removals are shown explicitly
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** managed full lists with extra items on the device, plus one listed item to add and one to change; managed merge lists with extra items
-- **When:** plan
-- **Then:** full lists show each extra item as one remove; merge lists show none; the summary counts match the listed adds, changes and removes
-- **Features:** `executor.plan.removals`
-
-### ACC-EXE-113: Plan with scope full warns before anything is removed from management
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** intent scope full with and without the management access config the executor itself uses
-- **When:** plan, then apply of the same bundle
-- **Then:** without it, the plan flags every management-path removal as a lockout risk and apply refuses before any write; with it, the plan shows no management removal
-- **Features:** `executor.plan.scope-full`, `executor.scope-full`
-
-### ACC-EXE-114: Plans never contain secret values
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** changed passwords, keys and communities
-- **When:** plan in every output format
-- **Then:** secret fields show changed or unchanged with the ref name, never a value (new, or the old one read from the device), a hash or a length
-- **Features:** `executor.plan.secrets`, `security.secrets-never-logged`
-
-### ACC-EXE-115: Plan exit codes
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a one-device bundle with no changes; one with changes; a 3-device bundle where one device fails precheck; a 3-device bundle where all three fail precheck; a one-device bundle blocked by drift
-- **When:** gleip plan on each
-- **Then:** no changes and changes both give 0, and the JSON summary says has_changes false or true; one device failing precheck gives 1; all failing gives 2; the drift-blocked device gives 4; zero write requests in every run
-- **Notes:** several devices with only some blocked by drift follow ACC-EXE-014 (exit 1); several devices all blocked follow ACC-EXE-008 (exit 4)
-- **Features:** `executor.plan.exit-codes`
-
-### ACC-EXE-116: Plan output formats
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** the same plan
-- **When:** gleip plan with --output table, json, yaml, no --output, and an unknown format
-- **Then:** table, json and yaml each match a golden; json and yaml hold the same content; no --output gives table, as in gleip validate; an unknown format exits 3 before any device is contacted
-- **Features:** `executor.plan.formats`
-
-### ACC-EXE-117: CLI plan and the plan endpoint give the same result
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** the same bundle and device
-- **When:** gleip plan --output json and POST /v1/plan
-- **Then:** byte-identical JSON apart from job id and timestamps
-- **Features:** `executor.plan.parity`
-
-### ACC-EXE-118: Plan accepts a bundle from every source
-
-Phase 4 · level `fake` · **planned**
-
-- **Given:** the same bundle as a file, a local folder index, a push body and a GCS object
-- **When:** plan from each
-- **Then:** byte-identical plan JSON from each source, apart from job id, timestamps and any field naming the source
-- **Features:** `executor.plan.sources`
-
-### ACC-EXE-119: Plan runs the drift check and says what apply would do
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a drifted device under on_drift block, warn and overwrite; a device with no baseline under on_missing_baseline block and adopt
-- **When:** plan
-- **Then:** the plan shows the drift diff and the outcome apply would have (blocked_drift; apply with a drift warning; apply over the drift); with no baseline it shows blocked_no_baseline, or the live config that would be adopted; zero write requests and no baseline stored
-- **Notes:** extends ACC-EXE-016, which covers the read-only guarantee for one drifted device
-- **Features:** `executor.plan.drift`, `executor.drift.plan-read-only`
-
-### ACC-EXE-120: A stale plan is not applied blindly
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a plan taken for a device with on_drift overwrite; then once with the device left unchanged, and once with the device changed by hand so a new plan would differ
-- **When:** apply referencing the plan id, and a plain apply without a plan id
-- **Then:** on the unchanged device apply re-plans, the plan matches, and exactly the planned steps are written; on the changed device apply refuses with plan_stale and both diffs, with zero write requests; a plain apply re-plans as normal and does not look for a plan id
-- **Notes:** with on_drift block the drift guard answers first (blocked_drift, ACC-EXE-003), so this case uses overwrite
-- **Features:** `executor.plan.stale`
-
-### ACC-EXE-121: Plan covers many devices without touching other regions
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** the mock estate bundle and a recording fake for each of its 5 devices
-- **When:** gleip plan --region us-central1
-- **Then:** plans for the 3 in-region devices; the other 2 listed as out_of_region with no diff; their fakes receive zero requests
-- **Features:** `executor.plan.multi-device`, `executor.region-filter`
-
-### ACC-EXE-122: Real devices plan without writes and agree with apply
-
-Phase 10 · level `lab` · **planned**
-
-- **Given:** containerlab Cat8000v, XRd and Nexus 9000v
-- **When:** plan, apply, plan again
-- **Then:** the device config hash is unchanged by the first plan; the config difference made by apply equals the changes the plan showed; the last plan is empty
-- **Features:** `executor.plan.lab`
 
 ## Apply order
 
@@ -2044,6 +1913,15 @@ Phase 3 · level `fake` · **planned**
 - **Then:** devices polled, failures, last success per device and capture duration are exported; readyz stays ready while some devices fail
 - **Features:** `poller.schedule.metrics`
 
+### ACC-POL-040: Capture records the detected version and flags unsupported releases
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes on a supported and an unsupported release
+- **When:** capture
+- **Then:** facts.software_version holds the detected release; target.software_version is not written; the unsupported device gets a report entry naming the release and the supported list
+- **Features:** `poller.capture.software-version`
+
 ## Transports and platforms
 
 ### ACC-TRN-001: NETCONF confirmed-commit applies, rolls back on missed confirm, and falls back
@@ -2231,6 +2109,170 @@ Phase 10 · level `lab` · **planned**
 - **Then:** all derived checks pass; shutting a BGP peer fails CT2001
 - **Features:** `tester.run`
 
+## Vendor version matrix
+
+### ACC-VER-001: IOS XE validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each IOS XE model profile with its software.supported trains, and a valid fixture holding that model
+- **When:** validate the fixture at each train, at 0.0.1, and with an NX-API block added
+- **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102; the NX-API block gives CV3002; a profile with no trains or no fixture fails
+- **Notes:** blocked until the Cisco profiles carry software.supported trains with a cited Last Date of Support, and the fixtures use those trains (ADR-0016 vendor version matrix)
+- **Features:** `versions.validator.iosxe`
+
+### ACC-VER-002: NX-OS validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each NX-OS model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001
+- **Features:** `versions.validator.nxos`
+
+### ACC-VER-003: IOS XR validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each IOS XR model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001
+- **Features:** `versions.validator.iosxr`
+
+### ACC-VER-004: Classic IOS validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each classic IOS model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001; rebuild suffixes such as 15.2(7)E9 already match train 15.2(7)E (GN-5)
+- **Features:** `versions.validator.ios`
+
+### ACC-VER-005: FRR validates at every supported train
+
+Phase 1 · level `fake` · **implemented** · `TestACCVER005`
+
+- **Given:** each FRR model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102 and makes the config invalid (verified profile); restconf gives CV3002
+- **Features:** `versions.validator.frr`
+
+### ACC-VER-101: Every platform applies and round trips at every supported train, with the version detected
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** for each platform and train, a fake of that platform reporting that version, and the platform full fixture with no target.software_version (ADR-0053)
+- **When:** apply, plan, capture
+- **Then:** precheck accepts the detected train; version-gated features at or above their minimum apply, ones below it are refused at precheck with zero writes; the second plan is empty and the capture equals the resolved intent at every train
+- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR and ADR-0047..0051 vendors in their own executor phase
+- **Features:** `versions.apply`, `versions.detected`
+
+### ACC-VER-102: Config types are gated by their minimum version per platform
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** the ADR-0036 platforms and min_version options on every config type
+- **When:** validate each type at the train just below and at its min_version on each platform
+- **Then:** below gives CV5102 naming the type and the minimum; at the minimum passes; a type with no platforms tag fails the catalog check
+- **Notes:** needs the ADR-0036 proto options, which do not exist yet
+- **Features:** `versions.min-version`
+
+### ACC-VER-103: Real devices at each lab-available train apply and round trip
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab images of each train available for Cat8000v, XRd, Nexus 9000v and FRR
+- **When:** apply the platform full fixture, plan, capture
+- **Then:** empty plan and matching capture on each image
+- **Features:** `versions.lab`
+
+### ACC-VER-006: With no version set, a feature newer than every supported train is an error
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** a fixture with no target.software_version using a feature whose minimum is above every train in the model profile software.supported
+- **When:** validate
+- **Then:** CV5102 error on the feature path naming its minimum and the newest supported train; the config is invalid
+- **Notes:** ADR-0053 validator change; phase 1 in the ADR, planned here until the schema makes target.software_version optional
+- **Features:** `versions.offline-error`
+
+### ACC-VER-007: With no version set, a feature newer than only some supported trains is a warning
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** a fixture with no target.software_version using a feature whose minimum sits inside the supported trains (FRR srv6 static_sids, minimum 10.3)
+- **When:** validate, then validate with software_version set to a train below and to one at the minimum
+- **Then:** unset gives a CV5102 warning naming the oldest train that has the feature and stays valid; below gives an error; at the minimum gives no CV5102
+- **Notes:** as ACC-VER-006
+- **Features:** `versions.offline-warning`
+
+### ACC-VER-104: A device on a release outside software.supported is refused at precheck
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fixture with no target.software_version; a fake reporting a release not in the profile list
+- **When:** apply, and gleip plan
+- **Then:** status blocked_unsupported_version naming the detected release and the supported list; exit 4; zero writes
+- **Features:** `executor.precheck.unsupported-version`
+
+### ACC-VER-105: An unreadable version is refused, never assumed
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes whose version output is empty, garbled, or in an unknown format; and a profile with no software.supported list
+- **When:** apply
+- **Then:** each is refused at precheck with blocked_unsupported_version and the cause; exit 4; zero writes
+- **Features:** `executor.precheck.version-unparseable`
+
+### ACC-VER-106: The detected version is recorded
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fixture with no target.software_version
+- **When:** apply, then read results and GET /v1/jobs/{id}
+- **Then:** both show the detected version and the supported train it matched
+- **Features:** `executor.precheck.version-recorded`
+
+### ACC-VER-107: Version formats parse per platform
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes reporting 17.12.4 (IOS XE), 10.4(3) (NX-OS), 24.4.2 (IOS XR), 15.2(7)E9 (classic IOS) and 10.7.1 (FRR)
+- **When:** apply against profiles listing the matching trains
+- **Then:** each is matched to its train and accepted; a release one train outside each list is refused
+- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR in its executor phase
+- **Features:** `versions.detected`
+
+### ACC-VER-108: A profile with no supported list skips the offline train check and precheck refuses the device
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a model profile with no software.supported list, and a config for that model with no software_version
+- **When:** validate, then apply against a fake
+- **Then:** the validator runs no per-train check for that model; precheck refuses the device with blocked_unsupported_version, exit 4, zero writes
+- **Features:** `versions.no-supported-list`
+
+### ACC-VER-109: A device on an unlisted release may take a firmware-only upgrade to a supported release
+
+Phase 9 · level `fake` · **planned**
+
+- **Given:** a fake reporting a release outside software.supported; one bundle changing only firmware to a supported target_version, another also changing other intent
+- **When:** apply each
+- **Then:** the firmware-only bundle passes precheck and upgrades; the rest of the intent applies only after the reload, once the detected version is listed; the mixed bundle is refused before any write with blocked_unsupported_version
+- **Features:** `versions.firmware-from-unlisted`
+
+### ACC-VER-110: A supported release too old for a version-gated feature is refused before any write
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake on a supported release below a feature's feature_min_version, and intent that uses that feature
+- **When:** apply
+- **Then:** status blocked_feature_version, exit 4, zero writes, naming the feature, its minimum and the detected version; the same intent on a release at or above the minimum applies
+- **Features:** `executor.precheck.feature-version`
+
 ## Feature index
 
 | Feature | Cases |
@@ -2277,7 +2319,7 @@ Phase 10 · level `lab` · **planned**
 | `publisher.bundle.parity` | ACC-PUB-013 |
 | `publisher.bundle.sink-failure` | ACC-PUB-014 |
 | `publisher.bundle.scale` | ACC-PUB-015 |
-| `executor.region-filter` | ACC-EXE-001, ACC-EXE-035, ACC-EXE-121 |
+| `executor.region-filter` | ACC-EXE-001, ACC-EXE-035 |
 | `executor.region.required` | ACC-EXE-034 |
 | `executor.region.counts` | ACC-EXE-035 |
 | `executor.region.reported` | ACC-EXE-036 |
@@ -2343,20 +2385,24 @@ Phase 10 · level `lab` · **planned**
 | `executor.precheck.secrets` | ACC-EXE-106 |
 | `executor.precheck.device-busy` | ACC-EXE-107 |
 | `executor.precheck.report` | ACC-EXE-108 |
-| `executor.plan.read-only` | ACC-EXE-109 |
-| `executor.plan.diff` | ACC-EXE-110 |
-| `executor.plan.native` | ACC-EXE-111 |
-| `executor.plan.removals` | ACC-EXE-112 |
-| `executor.plan.scope-full` | ACC-EXE-113 |
-| `executor.plan.secrets` | ACC-EXE-114 |
-| `executor.plan.exit-codes` | ACC-EXE-115 |
-| `executor.plan.formats` | ACC-EXE-116 |
-| `executor.plan.parity` | ACC-EXE-117 |
-| `executor.plan.sources` | ACC-EXE-118 |
-| `executor.plan.drift` | ACC-EXE-119 |
-| `executor.plan.stale` | ACC-EXE-120 |
-| `executor.plan.multi-device` | ACC-EXE-121 |
-| `executor.plan.lab` | ACC-EXE-122 |
+| `versions.validator.iosxe` | ACC-VER-001 |
+| `versions.validator.nxos` | ACC-VER-002 |
+| `versions.validator.iosxr` | ACC-VER-003 |
+| `versions.validator.ios` | ACC-VER-004 |
+| `versions.validator.frr` | ACC-VER-005 |
+| `versions.apply` | ACC-VER-101 |
+| `versions.min-version` | ACC-VER-102 |
+| `versions.lab` | ACC-VER-103 |
+| `versions.detected` | ACC-VER-101, ACC-VER-107 |
+| `versions.no-supported-list` | ACC-VER-108 |
+| `versions.firmware-from-unlisted` | ACC-VER-109 |
+| `executor.precheck.feature-version` | ACC-VER-110 |
+| `versions.offline-error` | ACC-VER-006 |
+| `versions.offline-warning` | ACC-VER-007 |
+| `executor.precheck.unsupported-version` | ACC-VER-104 |
+| `executor.precheck.version-unparseable` | ACC-VER-105 |
+| `executor.precheck.version-recorded` | ACC-VER-106 |
+| `poller.capture.software-version` | ACC-POL-040 |
 | `executor.drift.block` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-061 |
 | `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
@@ -2369,7 +2415,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.drift.report` | ACC-EXE-013 |
 | `executor.drift.partial` | ACC-EXE-014, ACC-EXE-031 |
 | `executor.drift.check-command` | ACC-EXE-015 |
-| `executor.drift.plan-read-only` | ACC-EXE-016, ACC-EXE-119 |
+| `executor.drift.plan-read-only` | ACC-EXE-016 |
 | `executor.drift.lock-window` | ACC-EXE-017 |
 | `executor.baseline.stored-after-success` | ACC-EXE-018 |
 | `executor.baseline.protected` | ACC-EXE-019 |
@@ -2417,7 +2463,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.lock.read-only` | ACC-EXE-055 |
 | `executor.lock.visible` | ACC-EXE-056 |
 | `executor.lock.per-device` | ACC-EXE-057 |
-| `executor.scope-full` | ACC-EXE-006, ACC-EXE-113, ACC-POL-022 |
+| `executor.scope-full` | ACC-EXE-006, ACC-POL-022 |
 | `executor.transport.restconf` | ACC-EXE-007 |
 | `executor.transport.netconf` | ACC-TRN-001 |
 | `executor.transport.gnmi-read` | ACC-TRN-002 |
@@ -2481,6 +2527,6 @@ Phase 10 · level `lab` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-EXE-114, ACC-POL-008 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-POL-008 |
 | `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013, ACC-EXE-098 |
 | `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007, ACC-EXE-098 |
