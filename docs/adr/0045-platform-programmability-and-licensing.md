@@ -1,6 +1,6 @@
 # 0045. Licensing, NX-OS features and programmability
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 5/7/9
 - Goals served (ADR-0012): simplicity, safety

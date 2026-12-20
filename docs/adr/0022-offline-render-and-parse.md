@@ -1,6 +1,6 @@
 # 0022. Offline render and parse, from one symmetric table per resource
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 3 (XE), 10 (IOS CLI)
 - Goals served (ADR-0012): repeatability, simplicity

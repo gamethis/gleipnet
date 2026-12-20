@@ -1,6 +1,6 @@
 # 0043. Service-provider features named explicitly
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 8 (XR), 5 (XE routers)
 - Goals served (ADR-0012): scale

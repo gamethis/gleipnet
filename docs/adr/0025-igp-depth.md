@@ -1,6 +1,6 @@
 # 0025. IGP depth: OSPF, OSPFv3, IS-IS, EIGRP, key chains, BFD templates
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 3/5/7/8
 - Goals served (ADR-0012): infrastructure as code, safety

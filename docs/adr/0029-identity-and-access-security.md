@@ -1,6 +1,6 @@
 # 0029. Identity and access security
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 5 (XE), 7, 8
 - Goals served (ADR-0012): safety

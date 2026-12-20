@@ -35,32 +35,32 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0017](./0017-product-name-gleipnet.md) | The product is named Gleipnet, with the CLI `gleip` | Accepted |
 | [0018](./0018-release-please.md) | Releases are cut by Release Please from conventional commits | Accepted |
 | [0019](./0019-multi-vendor-platform-roadmap.md) | Multi-vendor platform roadmap: which platforms come after Cisco, in what order | Proposed |
-| [0020](./0020-parity-with-terraform-and-ansible.md) | Gleipnet covers at least what Cisco's Terraform providers and Ansible collections can configure | Proposed |
-| [0021](./0021-list-ownership-modes.md) | List ownership: merge, replace, full, and explicit removal | Proposed |
-| [0022](./0022-offline-render-and-parse.md) | Offline render and parse, from one symmetric table per resource | Proposed |
-| [0023](./0023-evpn-vxlan-and-l2vpn.md) | EVPN, VXLAN and L2VPN are platform-neutral resources | Proposed |
-| [0024](./0024-bgp-depth.md) | BGP: all address families, templates, per-neighbor AF policy, BMP | Proposed |
-| [0025](./0025-igp-depth.md) | IGP depth: OSPF, OSPFv3, IS-IS, EIGRP, key chains, BFD templates | Proposed |
-| [0026](./0026-multicast-depth.md) | Multicast depth | Proposed |
-| [0027](./0027-mpls-and-segment-routing.md) | MPLS and segment routing depth | Proposed |
-| [0028](./0028-iosxr-rpl-and-sets.md) | IOS XR route policies (RPL) and sets | Proposed |
-| [0029](./0029-identity-and-access-security.md) | Identity and access security | Proposed |
-| [0030](./0030-management-plane-and-services-depth.md) | Management plane, services and interface detail | Proposed |
-| [0031](./0031-fhrp-depth.md) | FHRP depth | Proposed |
-| [0032](./0032-datacenter-fabric-and-timing.md) | Data-center fabric and timing | Proposed |
-| [0033](./0033-oam.md) | OAM | Proposed |
-| [0034](./0034-apply-actions.md) | Save, commit, checkpoint and maintenance mode are explicit apply steps | Proposed |
+| [0020](./0020-parity-with-terraform-and-ansible.md) | Gleipnet covers at least what Cisco's Terraform providers and Ansible collections can configure | Accepted |
+| [0021](./0021-list-ownership-modes.md) | List ownership: merge, replace, full, and explicit removal | Accepted |
+| [0022](./0022-offline-render-and-parse.md) | Offline render and parse, from one symmetric table per resource | Accepted |
+| [0023](./0023-evpn-vxlan-and-l2vpn.md) | EVPN, VXLAN and L2VPN are platform-neutral resources | Accepted |
+| [0024](./0024-bgp-depth.md) | BGP: all address families, templates, per-neighbor AF policy, BMP | Accepted |
+| [0025](./0025-igp-depth.md) | IGP depth: OSPF, OSPFv3, IS-IS, EIGRP, key chains, BFD templates | Accepted |
+| [0026](./0026-multicast-depth.md) | Multicast depth | Accepted |
+| [0027](./0027-mpls-and-segment-routing.md) | MPLS and segment routing depth | Accepted |
+| [0028](./0028-iosxr-rpl-and-sets.md) | IOS XR route policies (RPL) and sets | Accepted |
+| [0029](./0029-identity-and-access-security.md) | Identity and access security | Accepted |
+| [0030](./0030-management-plane-and-services-depth.md) | Management plane, services and interface detail | Accepted |
+| [0031](./0031-fhrp-depth.md) | FHRP depth | Accepted |
+| [0032](./0032-datacenter-fabric-and-timing.md) | Data-center fabric and timing | Accepted |
+| [0033](./0033-oam.md) | OAM | Accepted |
+| [0034](./0034-apply-actions.md) | Save, commit, checkpoint and maintenance mode are explicit apply steps | Accepted |
 | [0035](./0035-scope-voice-wireless-san-platform.md) | Scope decision: voice, embedded wireless, SAN, and hardware/platform settings | Accepted |
-| [0036](./0036-yang-paths-and-version-tags-in-proto.md) | YANG paths, CLI and version gates live on the proto fields | Proposed |
-| [0037](./0037-testing-lessons-from-terraform-and-ansible.md) | Test tiers adopted from Cisco's Terraform and Ansible projects | Proposed |
-| [0038](./0038-hardening-features.md) | Device hardening settings are typed config | Proposed |
-| [0039](./0039-hardening-baseline-rules.md) | Validator hardening baseline (CV6xxx) | Proposed |
-| [0040](./0040-layer2-depth.md) | Layer 2 depth: MST, STP defaults, Q-in-Q, port-channel tuning, REP, trunk hardening | Proposed |
-| [0041](./0041-ip-services-and-forwarding.md) | Forwarding and IP services depth | Proposed |
-| [0042](./0042-qos-and-application-visibility.md) | QoS queuing and application visibility | Proposed |
-| [0043](./0043-service-provider-features.md) | Service-provider features named explicitly | Proposed |
-| [0044](./0044-aaa-radius-and-monitoring-depth.md) | RADIUS detail and monitoring sessions | Proposed |
-| [0045](./0045-platform-programmability-and-licensing.md) | Licensing, NX-OS features and programmability | Proposed |
+| [0036](./0036-yang-paths-and-version-tags-in-proto.md) | YANG paths, CLI and version gates live on the proto fields | Accepted |
+| [0037](./0037-testing-lessons-from-terraform-and-ansible.md) | Test tiers adopted from Cisco's Terraform and Ansible projects | Accepted |
+| [0038](./0038-hardening-features.md) | Device hardening settings are typed config | Accepted |
+| [0039](./0039-hardening-baseline-rules.md) | Validator hardening baseline (CV6xxx) | Accepted |
+| [0040](./0040-layer2-depth.md) | Layer 2 depth: MST, STP defaults, Q-in-Q, port-channel tuning, REP, trunk hardening | Accepted |
+| [0041](./0041-ip-services-and-forwarding.md) | Forwarding and IP services depth | Accepted |
+| [0042](./0042-qos-and-application-visibility.md) | QoS queuing and application visibility | Accepted |
+| [0043](./0043-service-provider-features.md) | Service-provider features named explicitly | Accepted |
+| [0044](./0044-aaa-radius-and-monitoring-depth.md) | RADIUS detail and monitoring sessions | Accepted |
+| [0045](./0045-platform-programmability-and-licensing.md) | Licensing, NX-OS features and programmability | Accepted |
 | [0046](./0046-frr-platform.md) | FRR is a supported platform, for its routing configuration only | Accepted |
 | [0047](./0047-arista-eos-platform.md) | Arista EOS is a supported platform | Proposed |
 | [0048](./0048-juniper-junos-platform.md) | Juniper Junos and Junos Evolved are a supported platform | Proposed |

@@ -1,6 +1,6 @@
 # 0024. BGP: all address families, templates, per-neighbor AF policy, BMP
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 3/5/7/8
 - Goals served (ADR-0012): infrastructure as code

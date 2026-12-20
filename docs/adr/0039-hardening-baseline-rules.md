@@ -1,6 +1,6 @@
 # 0039. Validator hardening baseline (CV6xxx)
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 1 (rules on existing fields), then as fields land
 - Goals served (ADR-0012): safety

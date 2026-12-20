@@ -1,6 +1,6 @@
 # 0021. List ownership: merge, replace, full, and explicit removal
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 1 (rework)
 - Goals served (ADR-0012): safety, repeatability

@@ -1,6 +1,6 @@
 # 0040. Layer 2 depth: MST, STP defaults, Q-in-Q, port-channel tuning, REP, trunk hardening
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 3/5/7/10
 - Goals served (ADR-0012): safety, infrastructure as code

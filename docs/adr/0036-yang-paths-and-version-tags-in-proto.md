@@ -1,6 +1,6 @@
 # 0036. YANG paths, CLI and version gates live on the proto fields
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 1 (rework)
 - Goals served (ADR-0012): repeatability, simplicity

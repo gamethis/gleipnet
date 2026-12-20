@@ -1,6 +1,6 @@
 # 0037. Test tiers adopted from Cisco's Terraform and Ansible projects
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 1 onward
 - Goals served (ADR-0012): safety, repeatability

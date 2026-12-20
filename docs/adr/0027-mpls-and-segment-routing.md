@@ -1,6 +1,6 @@
 # 0027. MPLS and segment routing depth
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 8 (XR first), 5/7 where supported
 - Goals served (ADR-0012): scale

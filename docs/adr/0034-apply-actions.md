@@ -1,6 +1,6 @@
 # 0034. Save, commit, checkpoint and maintenance mode are explicit apply steps
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 3/5/7/8
 - Goals served (ADR-0012): safety, static stability

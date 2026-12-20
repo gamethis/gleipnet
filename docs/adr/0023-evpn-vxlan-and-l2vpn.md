@@ -1,6 +1,6 @@
 # 0023. EVPN, VXLAN and L2VPN are platform-neutral resources
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 5 (XE), 7 (NX-OS), 8 (XR)
 - Goals served (ADR-0012): simplicity, scale

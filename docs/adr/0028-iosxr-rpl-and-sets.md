@@ -1,6 +1,6 @@
 # 0028. IOS XR route policies (RPL) and sets
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 8
 - Goals served (ADR-0012): infrastructure as code

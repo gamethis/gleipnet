@@ -1,6 +1,6 @@
 # 0020. Gleipnet covers at least what Cisco's Terraform providers and Ansible collections can configure
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 1 (rework) onward
 - Goals served (ADR-0012): infrastructure as code, simplicity. Cost: a larger schema.

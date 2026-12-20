@@ -1,6 +1,6 @@
 # 0030. Management plane, services and interface detail
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
 - Phase: 3/5/7/8/10
 - Goals served (ADR-0012): safety, infrastructure as code
