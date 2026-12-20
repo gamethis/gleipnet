@@ -67,9 +67,10 @@ The settings API:
   Restart-only keys return 409 and name the key. These include listen
   addresses, TLS files, region, and the storage root.
 - `region` never changes at runtime (ADR-0004).
-- `PUT /v1/config` is enabled only with mTLS (`client_ca` set). Without it,
-  and always under the lab-only `insecure_http`, it returns 403 and settings
-  are read-only at runtime. Who may call it is decided upstream (ADR-0001).
+- `PUT /v1/config` needs an authenticated caller, by one of the methods in
+  the amendment below. With no method configured, and always under the
+  lab-only `insecure_http`, it returns 403 and settings are read-only at
+  runtime. Who may call it is decided upstream (ADR-0001).
 - The gRPC API gets the same get and update calls (ADR-0013).
 - A runtime change lasts until restart. It is not written back to any file.
 
@@ -107,8 +108,8 @@ poller should use a bucket in or near their own region. The README says so
 kinds are config, bundle, index, baseline, backup, capture, report, result,
 lock, model catalog, and device config. The metric names:
 
-- `gleip_reads_total{part,kind,backend,result,reason}`
-- `gleip_writes_total{part,kind,backend,result,reason}`
+- `gleip_reads_total{part,region,kind,backend,result,reason}`
+- `gleip_writes_total{part,region,kind,backend,result,reason}`
 - `gleip_read_bytes_total` and `gleip_write_bytes_total`, with the same
   labels.
 - `gleip_io_duration_seconds` (a histogram), with the same labels plus `op`.
@@ -119,6 +120,7 @@ The labels take these values:
   and a bounded `reason`: `not_found`, `denied`, `conflict`, `timeout`,
   `unavailable`, `invalid` or `other`.
 - `backend` is `file`, `gcs`, `s3`, `azblob`, or a device transport.
+- `region` is the part's `region` setting, or empty when it has none.
 
 Labels never hold device names, paths or object keys, so cardinality stays
 bounded. Per-device detail is in logs and results.
@@ -154,6 +156,109 @@ levels, from most to least detailed:
 - A message is never built for a level that is turned off, so `trace` costs
   nothing when it is off.
 
+## Amendment 1 (owner, 2026-12-20): config-API authentication methods and region
+
+**Authentication.** `PUT /v1/config`, and the matching gRPC update call,
+accept any one of the methods the operator enables. Each is set by the
+`config_api.auth` key in all five settings forms; it is restart-only.
+
+| Method | Setting | The caller proves |
+| --- | --- | --- |
+| `mtls` | `client_ca` | a client certificate signed by that CA |
+| `oidc` | `oidc_issuer`, `oidc_audience` | a bearer JWT signed by a key from the issuer's JWKS, with matching `iss` and `aud`, not expired |
+| `token` | `config_api_token` (secret reference only) | a bearer token equal to the referenced secret, compared in constant time |
+
+- Several methods may be enabled at once; a request passing any one of them
+  is authenticated.
+- None enabled means the update call is off: 403 on HTTP, `PERMISSION_DENIED`
+  on gRPC, and nothing changes. `insecure_http` always forces this, whatever
+  is enabled, because a bearer credential must never cross plain HTTP.
+- A failed check returns 401 on HTTP (`UNAUTHENTICATED` on gRPC). The
+  response and the log name the method tried, never the token or JWT.
+- This is authentication only. Authorization stays upstream (ADR-0001); any
+  authenticated caller may update any reloadable key.
+- `GET /v1/config` follows the server's normal API transport rules and is not
+  gated by these methods.
+- The OIDC JWKS is fetched over verified TLS and cached; when it cannot be
+  fetched, OIDC checks fail closed while the other methods keep working
+  (static stability).
+
+**Region.** Every part has a `region` key. It is required for the executor
+and the poller (ADR-0004). It is optional for the validator and the
+publisher: when set, it labels their logs and metrics, and the validator
+uses it as the default for `WithRegion`. It is restart-only for every part.
+
+**Status codes.** Every API of every part uses only the standard HTTP
+status codes (RFC 9110) and the canonical gRPC codes. Each case has one
+HTTP status and one gRPC code; several statuses may share a gRPC code, as
+the gRPC code set is smaller. No part invents its own. HTTP error bodies are `application/problem+json`
+(RFC 9457) with `type`, `title`, `status`, `detail` and the request ID;
+`detail` never holds a secret, token or rejected literal.
+
+| Case | HTTP | gRPC |
+| --- | --- | --- |
+| Success, nothing to report | 200 / 204 | `OK` |
+| Async job accepted | 202 | `OK` with a job ID |
+| Body cannot be parsed | 400 | `INVALID_ARGUMENT` |
+| Parsed, but a value or key is invalid, incl. a literal for a secret key | 422 | `INVALID_ARGUMENT` |
+| No or failed authentication, with `WWW-Authenticate` | 401 | `UNAUTHENTICATED` |
+| Update call disabled (no method, or `insecure_http`) | 403 | `PERMISSION_DENIED` |
+| Unknown resource | 404 | `NOT_FOUND` |
+| Restart-only key in an update | 409 | `FAILED_PRECONDITION` |
+| Device lock held by another job or executor | 409 | `ABORTED` |
+| Device not in this executor's or poller's region | 404 | `NOT_FOUND` |
+| Method not allowed on the path, with `Allow` | 405 | `UNIMPLEMENTED` |
+| `If-Match` or expected hash no longer matches | 412 | `FAILED_PRECONDITION` |
+| Body too large | 413 | `RESOURCE_EXHAUSTED` |
+| Wrong content type | 415 | `INVALID_ARGUMENT` |
+| Rate limit | 429 with `Retry-After` | `RESOURCE_EXHAUSTED` |
+| Unexpected fault | 500 | `INTERNAL` |
+| Not ready, shutting down, or storage unreachable | 503 with `Retry-After` | `UNAVAILABLE` |
+| Upstream, device or storage call timed out | 504 | `DEADLINE_EXCEEDED` |
+
+The CLI exit codes 0–5 stay as they are (public API). Start-up settings
+errors (a missing required key, a bad env file, an unknown `GLEIP_` key, a
+backend without conditional writes) exit 3; storage unreachable at start-up
+exits 4. A test checks every handler's errors against this table.
+
+**Details settled with the GN-11 cases (owner, 2026-12-20).**
+
+- *Validation results are not errors.* `POST /v1/validate` returns 200 with
+  the report, `valid: false` when it has errors, matching gRPC's `OK` with
+  `valid: false`. 422 means the request itself is invalid. This changes the
+  shipped validator (today 422 with a report): a follow-up issue changes it
+  with its acceptance cases.
+- *Errors are problem+json everywhere*, including the shipped validator.
+  `/readyz` returns 503 with `Retry-After`.
+- *Conditional requests.* `PUT /v1/config` and
+  `POST /v1/devices/{name}/baseline/accept` take `If-Match` (the ETag from
+  their GET); a mismatch is 412.
+- *Client certificates.* `tls.client_auth` is `none`, `optional` or
+  `require`. It defaults to `require` when `client_ca` is set, so today's
+  server-wide mTLS is unchanged. `config_api.auth: mtls` needs `client_ca`
+  and `optional` or `require`. With `optional`, a client that presents a
+  certificate the CA does not sign fails the TLS handshake; a client that
+  presents none goes on to the other methods.
+- *List settings.* `config_api.auth` is a list: a YAML list, and a
+  comma-separated value for the flag (`--config-api-auth mtls,oidc`), the
+  variable and the env file (`GLEIP_CONFIG_API_AUTH=mtls,oidc`).
+- *401 responses* say only that authentication failed, with one
+  `WWW-Authenticate` challenge per enabled bearer method. The log records
+  each method tried and why it failed (missing, invalid, expired, wrong
+  audience), never the credential.
+- *Check order* for an update: transport, authentication (401/403), then
+  parsing (400, 413, 415), then restart-only keys (409), then values (422).
+  So a literal for `config_api_token`, which is restart-only, gets 409, and
+  is never echoed.
+- *OIDC keys* are cached for the response's `Cache-Control` max-age, held
+  between 5 minutes and 24 hours, default 1 hour. An unknown `kid` triggers
+  at most one refresh a minute. Expired keys are never used: once they
+  expire and a refresh fails, OIDC checks fail closed.
+- *gRPC bearer credentials* travel in the `authorization` metadata as
+  `Bearer <token>`.
+- *Metrics* carry `region` (section 3). It has one value per process, so it
+  adds no cardinality.
+
 ## Consequences
 
 - The owner approved two new dependencies with this ADR: the AWS SDK for Go
@@ -182,6 +287,10 @@ levels, from most to least detailed:
   - a missing required key giving exit 3;
   - `PUT /v1/config` for a reloadable key, and 409 for a restart-only key;
   - `region` being immutable;
+  - each config-API auth method passing and failing, several methods at once,
+    403 with none enabled and always under `insecure_http`, 401 on a failed
+    check, and no token or JWT in any response or log;
+  - the optional `region` on the validator and publisher;
   - each storage scheme as source and sink;
   - a refused non-conditional backend;
   - the metric series for a read, a write and each failure reason;
