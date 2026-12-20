@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 235 cases: 18 implemented, 217 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 249 cases: 18 implemented, 231 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -1406,6 +1406,133 @@ Phase 3 · level `fake` · **planned**
 - **Then:** each check (reachability, auth, TLS, platform, model, software, serial, license, transport, secrets) is listed with pass or fail and cause; a failed precheck reports status failed with phase precheck and exit 1 or 2 by count
 - **Features:** `executor.precheck.report`
 
+### ACC-EXE-109: Plan never writes, on any transport
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a recording fake for each transport, and a driver wrapper that fails the test on any write call
+- **When:** gleip plan and POST /v1/plan for a bundle with changes
+- **Then:** zero write calls, no lock change on the device, no candidate left open, no baseline or index update
+- **Notes:** later transports add their run in phases 5, 7, 8 and 10
+- **Features:** `executor.plan.read-only`
+
+### ACC-EXE-110: Plan shows each change by path with old and new value
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a device where a description changes, a VLAN is added and an NTP server is added
+- **When:** plan
+- **Then:** exactly three changes, each with path, operation (add, change, remove), old and new value; nothing else listed; a golden matches
+- **Features:** `executor.plan.diff`
+
+### ACC-EXE-111: Native blocks are planned by reading the same path back
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** native yang and nxapi entries, unchanged and changed; a native cli entry
+- **When:** plan
+- **Then:** unchanged yang and nxapi show no change; changed ones show the path; cli lines are compared to the matching running-config section and marked best effort
+- **Features:** `executor.plan.native`
+
+### ACC-EXE-112: Removals are shown explicitly
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** managed full lists with extra items on the device; managed merge lists with extra items
+- **When:** plan
+- **Then:** full lists show each extra item as remove; merge lists show none; the summary counts adds, changes and removes
+- **Features:** `executor.plan.removals`
+
+### ACC-EXE-113: Plan with scope full warns before anything is removed from management
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** intent scope full with and without the management access config the executor itself uses
+- **When:** plan
+- **Then:** without it, the plan flags every management-path removal as a lockout risk and apply refuses; with it, the plan shows no management removal
+- **Features:** `executor.plan.scope-full`, `executor.scope-full`
+
+### ACC-EXE-114: Plans never contain secret values
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** changed passwords, keys and communities
+- **When:** plan in every output format
+- **Then:** secret fields show changed or unchanged with the ref name, never a value, a hash or a length
+- **Features:** `executor.plan.secrets`, `security.secrets-never-logged`
+
+### ACC-EXE-115: Plan exit codes
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a bundle with no changes, one with changes, one with a device that fails precheck, and one blocked by drift
+- **When:** gleip plan
+- **Then:** no changes and changes both give 0, and the JSON summary says has_changes true or false; precheck failure gives 1 (some devices) or 2 (all devices); drift gives 4; no exit code is reused for a different meaning
+- **Features:** `executor.plan.exit-codes`
+
+### ACC-EXE-116: Plan output formats
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the same plan
+- **When:** --output table, json, yaml
+- **Then:** table is readable on a TTY; json and yaml hold the same content and match goldens; json is the default when stdout is not a TTY
+- **Features:** `executor.plan.formats`
+
+### ACC-EXE-117: CLI plan and the plan endpoint give the same result
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the same bundle and device
+- **When:** gleip plan --output json and POST /v1/plan
+- **Then:** byte-identical JSON apart from job id and timestamps
+- **Features:** `executor.plan.parity`
+
+### ACC-EXE-118: Plan accepts a bundle from every source
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** the same bundle as a file, a local folder index, a push body and a GCS object
+- **When:** plan from each
+- **Then:** the same plan from each source
+- **Features:** `executor.plan.sources`
+
+### ACC-EXE-119: Plan runs the drift check and says what apply would do
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a drifted device under on_drift block, warn and overwrite
+- **When:** plan
+- **Then:** the plan shows the drift diff and the outcome apply would have (blocked, warn then apply, overwrite) without writing
+- **Features:** `executor.plan.drift`, `executor.drift.plan-read-only`
+
+### ACC-EXE-120: A stale plan is not applied blindly
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a plan taken, then the device changed before apply
+- **When:** apply referencing the plan id
+- **Then:** apply re-plans; if the new plan differs from the referenced one it refuses with plan_stale and both diffs; a plain apply without a plan id re-plans as normal
+- **Features:** `executor.plan.stale`
+
+### ACC-EXE-121: Plan covers many devices without touching other regions
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the mock estate bundle
+- **When:** gleip plan --region us-central1
+- **Then:** plans for the 3 in-region devices, out_of_region for the rest, and no contact with them
+- **Features:** `executor.plan.multi-device`, `executor.region-filter`
+
+### ACC-EXE-122: Real devices plan without writes and agree with apply
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab Cat8000v, XRd and Nexus 9000v
+- **When:** plan, apply, plan again
+- **Then:** the device config is unchanged by the first plan; apply writes what the plan showed; the last plan is empty
+- **Features:** `executor.plan.lab`
+
 ## Apply order
 
 ### ACC-ORD-001: Referenced objects are created before their users
@@ -2146,7 +2273,7 @@ Phase 10 · level `lab` · **planned**
 | `publisher.bundle.parity` | ACC-PUB-013 |
 | `publisher.bundle.sink-failure` | ACC-PUB-014 |
 | `publisher.bundle.scale` | ACC-PUB-015 |
-| `executor.region-filter` | ACC-EXE-001, ACC-EXE-035 |
+| `executor.region-filter` | ACC-EXE-001, ACC-EXE-035, ACC-EXE-121 |
 | `executor.region.required` | ACC-EXE-034 |
 | `executor.region.counts` | ACC-EXE-035 |
 | `executor.region.reported` | ACC-EXE-036 |
@@ -2212,6 +2339,20 @@ Phase 10 · level `lab` · **planned**
 | `executor.precheck.secrets` | ACC-EXE-106 |
 | `executor.precheck.device-busy` | ACC-EXE-107 |
 | `executor.precheck.report` | ACC-EXE-108 |
+| `executor.plan.read-only` | ACC-EXE-109 |
+| `executor.plan.diff` | ACC-EXE-110 |
+| `executor.plan.native` | ACC-EXE-111 |
+| `executor.plan.removals` | ACC-EXE-112 |
+| `executor.plan.scope-full` | ACC-EXE-113 |
+| `executor.plan.secrets` | ACC-EXE-114 |
+| `executor.plan.exit-codes` | ACC-EXE-115 |
+| `executor.plan.formats` | ACC-EXE-116 |
+| `executor.plan.parity` | ACC-EXE-117 |
+| `executor.plan.sources` | ACC-EXE-118 |
+| `executor.plan.drift` | ACC-EXE-119 |
+| `executor.plan.stale` | ACC-EXE-120 |
+| `executor.plan.multi-device` | ACC-EXE-121 |
+| `executor.plan.lab` | ACC-EXE-122 |
 | `executor.drift.block` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-061 |
 | `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
@@ -2224,7 +2365,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.drift.report` | ACC-EXE-013 |
 | `executor.drift.partial` | ACC-EXE-014, ACC-EXE-031 |
 | `executor.drift.check-command` | ACC-EXE-015 |
-| `executor.drift.plan-read-only` | ACC-EXE-016 |
+| `executor.drift.plan-read-only` | ACC-EXE-016, ACC-EXE-119 |
 | `executor.drift.lock-window` | ACC-EXE-017 |
 | `executor.baseline.stored-after-success` | ACC-EXE-018 |
 | `executor.baseline.protected` | ACC-EXE-019 |
@@ -2272,7 +2413,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.lock.read-only` | ACC-EXE-055 |
 | `executor.lock.visible` | ACC-EXE-056 |
 | `executor.lock.per-device` | ACC-EXE-057 |
-| `executor.scope-full` | ACC-EXE-006, ACC-POL-022 |
+| `executor.scope-full` | ACC-EXE-006, ACC-EXE-113, ACC-POL-022 |
 | `executor.transport.restconf` | ACC-EXE-007 |
 | `executor.transport.netconf` | ACC-TRN-001 |
 | `executor.transport.gnmi-read` | ACC-TRN-002 |
@@ -2336,6 +2477,6 @@ Phase 10 · level `lab` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-POL-008 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-EXE-114, ACC-POL-008 |
 | `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013, ACC-EXE-098 |
 | `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007, ACC-EXE-098 |

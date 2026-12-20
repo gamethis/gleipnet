@@ -8,7 +8,7 @@ How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 | Issue | Title | Type | Status | Phase |
 | --- | --- | --- | --- | --- |
 | [GN-1](./GN-0001-contribution-workflow.md) | Contribution guide and issue, review and merge workflow | docs | done | 1 |
-| [GN-2](./GN-0002-executor-plan-cases.md) | Executor plan acceptance cases ACC-EXE-109..122 | test | open | 1 |
+| [GN-2](./GN-0002-executor-plan-cases.md) | Executor plan acceptance cases ACC-EXE-109..122 | test | done | 1 |
 | [GN-3](./GN-0003-version-matrix.md) | Vendor version matrix and ADR-0053 acceptance cases | test | open | 1 |
 | [GN-4](./GN-0004-software-version-optional.md) | Make target.software_version optional and drop it from fixtures | feat | open | 1 |
 | [GN-5](./GN-0005-ios-version-rebuild-suffix.md) | Match classic IOS rebuild versions to their release train | fix | done | 1 |

@@ -116,6 +116,20 @@ features:
   - executor.precheck.secrets
   - executor.precheck.device-busy
   - executor.precheck.report
+  - executor.plan.read-only
+  - executor.plan.diff
+  - executor.plan.native
+  - executor.plan.removals
+  - executor.plan.scope-full
+  - executor.plan.secrets
+  - executor.plan.exit-codes
+  - executor.plan.formats
+  - executor.plan.parity
+  - executor.plan.sources
+  - executor.plan.drift
+  - executor.plan.stale
+  - executor.plan.multi-device
+  - executor.plan.lab
   - executor.drift.block
   - executor.drift.warn
   - executor.drift.overwrite
@@ -1753,6 +1767,152 @@ cases:
     status: planned
     features:
       - executor.precheck.report
+
+  - id: ACC-EXE-109
+    title: Plan never writes, on any transport
+    given: a recording fake for each transport, and a driver wrapper that fails the test on any write call
+    when: gleip plan and POST /v1/plan for a bundle with changes
+    then: zero write calls, no lock change on the device, no candidate left open, no baseline or index update
+    phase: 3
+    level: fake
+    status: planned
+    notes: later transports add their run in phases 5, 7, 8 and 10
+    features:
+      - executor.plan.read-only
+  - id: ACC-EXE-110
+    title: Plan shows each change by path with old and new value
+    given: a device where a description changes, a VLAN is added and an NTP server is added
+    when: plan
+    then: exactly three changes, each with path, operation (add, change, remove), old and new value; nothing else listed; a golden matches
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.diff
+  - id: ACC-EXE-111
+    title: Native blocks are planned by reading the same path back
+    given: native yang and nxapi entries, unchanged and changed; a native cli entry
+    when: plan
+    then: unchanged yang and nxapi show no change; changed ones show the path; cli lines are compared to the matching running-config section and marked best effort
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.native
+  - id: ACC-EXE-112
+    title: Removals are shown explicitly
+    given: managed full lists with extra items on the device; managed merge lists with extra items
+    when: plan
+    then: full lists show each extra item as remove; merge lists show none; the summary counts adds, changes and removes
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.removals
+  - id: ACC-EXE-113
+    title: Plan with scope full warns before anything is removed from management
+    given: intent scope full with and without the management access config the executor itself uses
+    when: plan
+    then: without it, the plan flags every management-path removal as a lockout risk and apply refuses; with it, the plan shows no management removal
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.scope-full
+      - executor.scope-full
+  - id: ACC-EXE-114
+    title: Plans never contain secret values
+    given: changed passwords, keys and communities
+    when: plan in every output format
+    then: secret fields show changed or unchanged with the ref name, never a value, a hash or a length
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.secrets
+      - security.secrets-never-logged
+  - id: ACC-EXE-115
+    title: Plan exit codes
+    given: a bundle with no changes, one with changes, one with a device that fails precheck, and one blocked by drift
+    when: gleip plan
+    then: no changes and changes both give 0, and the JSON summary says has_changes true or false; precheck failure gives 1 (some devices) or 2 (all devices); drift gives 4; no exit code is reused for a different meaning
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.exit-codes
+  - id: ACC-EXE-116
+    title: Plan output formats
+    given: the same plan
+    when: --output table, json, yaml
+    then: table is readable on a TTY; json and yaml hold the same content and match goldens; json is the default when stdout is not a TTY
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.formats
+  - id: ACC-EXE-117
+    title: CLI plan and the plan endpoint give the same result
+    given: the same bundle and device
+    when: gleip plan --output json and POST /v1/plan
+    then: byte-identical JSON apart from job id and timestamps
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.parity
+  - id: ACC-EXE-118
+    title: Plan accepts a bundle from every source
+    given: the same bundle as a file, a local folder index, a push body and a GCS object
+    when: plan from each
+    then: the same plan from each source
+    phase: 4
+    level: fake
+    status: planned
+    features:
+      - executor.plan.sources
+  - id: ACC-EXE-119
+    title: Plan runs the drift check and says what apply would do
+    given: a drifted device under on_drift block, warn and overwrite
+    when: plan
+    then: the plan shows the drift diff and the outcome apply would have (blocked, warn then apply, overwrite) without writing
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.drift
+      - executor.drift.plan-read-only
+  - id: ACC-EXE-120
+    title: A stale plan is not applied blindly
+    given: a plan taken, then the device changed before apply
+    when: apply referencing the plan id
+    then: apply re-plans; if the new plan differs from the referenced one it refuses with plan_stale and both diffs; a plain apply without a plan id re-plans as normal
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.stale
+  - id: ACC-EXE-121
+    title: Plan covers many devices without touching other regions
+    given: the mock estate bundle
+    when: gleip plan --region us-central1
+    then: plans for the 3 in-region devices, out_of_region for the rest, and no contact with them
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.multi-device
+      - executor.region-filter
+  - id: ACC-EXE-122
+    title: Real devices plan without writes and agree with apply
+    given: containerlab Cat8000v, XRd and Nexus 9000v
+    when: plan, apply, plan again
+    then: the device config is unchanged by the first plan; apply writes what the plan showed; the last plan is empty
+    phase: 10
+    level: lab
+    status: planned
+    features:
+      - executor.plan.lab
 
   # ---------------- apply order (phase 3) ----------------
   - id: ACC-ORD-001
