@@ -1,7 +1,8 @@
 // Package docs keeps the documentation site true (ADR-0014). It builds the
 // real gleip binary, re-runs every command a page shows, and fails when the
 // page's output, exit code or quoted file differs from what the binary does
-// now. It also generates the rule catalog page from validate.Rules().
+// now. It also generates the rule catalog page from validate.Rules(), and
+// checks every relative link and anchor in the repo's Markdown (links_test.go).
 //
 // Markers, each an HTML comment on its own line, invisible on the site:
 //
