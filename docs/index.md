@@ -18,7 +18,7 @@ commands or templates.
 
 ## Status
 
-Only the validator is built. It is phase 1 of the build plan.
+Only the validator is built. It is phase 1 of the [build plan](plan.md).
 
 The publisher, executor and poller are **planned, not available**. Pages that
 describe them say so. Nothing in Gleipnet can change a device today.
@@ -65,6 +65,7 @@ other vendors' controllers such as Juniper Mist, Aruba Central and UniFi
 - [Reference](reference/index.md): glossary of every schema item and the rule catalog.
 - [Acceptance tests](acceptance/index.md): how every feature and config item is tested.
 - [Decisions (ADRs)](adr/README.md): every design decision and its reasons.
+- [Build plan](plan.md): the original plan and the scope of each build phase.
 - [Repo agents](agents.md): the specialist agents that work on this repo.
 - [Contributing](CONTRIBUTING.md): rules, issues, reviews and the merge workflow.
 

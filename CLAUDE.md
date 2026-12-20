@@ -21,9 +21,9 @@ opencode) lives in `AGENTS.md`:
 
 ## Agent-only notes
 
-- Read `docs/adr/` before changing anything a decision covers, and the build
-  plan's phase before starting work in it. `README.md` describes user-facing
-  behaviour.
+- Read `docs/adr/` before changing anything a decision covers, and the
+  [build plan](docs/plan.md)'s phase before starting work in it. `README.md`
+  describes user-facing behaviour.
 - Run Go through `scripts/wsl.sh` (skill `wsl-go`). Inline `$?` or `$var` in
   the `wsl` command line is expanded by Git Bash first: put such commands in a
   temporary `scripts/.<name>.tmp.sh`, run it, then delete it.
