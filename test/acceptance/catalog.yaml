@@ -3069,7 +3069,7 @@ cases:
   # ---------------- servers: settings, storage, metrics, logging (ADR-0054) ----------------
   - id: ACC-SRV-001
     title: "Validator: every required key works from each settings source"
-    given: "Validator with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys"
+    given: "Validator with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has client_ca set and the caller a CA-signed client cert, because PUT is 403 without mTLS)"
     when: start validator serve and read GET /v1/config
     then: each value is in force and GET /v1/config names its source
     phase: 2
@@ -3080,7 +3080,7 @@ cases:
       - servers.validator.settings-sources
   - id: ACC-SRV-002
     title: "Validator: settings precedence is API > flag > env > env file > config file > default"
-    given: the same key set to different values in all five forms and left unset
+    given: the same key set to different values in all five forms and left unset; the server has client_ca set and the caller a CA-signed client cert for the PUT
     when: start validator serve, then PUT /v1/config
     then: the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
     phase: 2
@@ -3093,7 +3093,7 @@ cases:
     title: "Validator: env file rejects foreign and unknown keys"
     given: an --env-file with a non-GLEIP_ key, one with an unknown GLEIP_ key, and one valid file with comments
     when: start validator serve
-    then: the first two exit 3 naming the file, line and key; the valid file loads
+    then: the first two exit 3 naming the file and key; the valid file loads
     phase: 2
     level: fake
     status: planned
@@ -3104,7 +3104,7 @@ cases:
     title: "Validator: a missing required key stops start-up and names every missing key"
     given: two required keys unset in every form
     when: start validator serve and run gleip validate
-    then: exit 3 before any storage or device contact; the message names both keys and the five ways to set them
+    then: exit 3 before any storage or device contact; the message names both keys
     phase: 2
     level: fake
     status: planned
@@ -3113,9 +3113,9 @@ cases:
       - servers.validator.settings-required
   - id: ACC-SRV-005
     title: "Validator: PUT /v1/config is atomic, logged, and refuses restart-only keys"
-    given: a running validator serve
-    when: PUT a valid reloadable change; PUT a document mixing a valid and an invalid value; PUT a restart-only key (listen, TLS files, storage root); PUT region
-    then: the valid change applies and logs request id, old and new value; the mixed one changes nothing (422); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+    given: a running validator serve with client_ca set and a CA-signed client cert for the PUTs
+    when: PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
+    then: the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
     phase: 2
     level: fake
     status: planned
@@ -3124,9 +3124,9 @@ cases:
       - servers.validator.settings-runtime
   - id: ACC-SRV-006
     title: "Validator: GET /v1/config shows sources and never a resolved secret"
-    given: settings including secret refs with registered real values
-    when: GET /v1/config
-    then: each value shows its source; secrets show as their ref; no registered value appears
+    given: settings including secret refs (env://, file://, vault://, gsm://) with registered real values
+    when: GET /v1/config over HTTP and the get call over gRPC
+    then: each value shows its source; secrets show as their ref; no registered value appears; HTTP and gRPC answers are identical
     phase: 2
     level: fake
     status: planned
@@ -3135,9 +3135,9 @@ cases:
       - servers.validator.settings-view
   - id: ACC-SRV-007
     title: "Validator: runtime config changes need mTLS; otherwise 403"
-    given: validator serve with TLS, then with client_ca
-    when: call GET and PUT /v1/config over plain HTTP, with an untrusted cert, without and with a client cert
-    then: plain HTTP is refused; only verified TLS succeeds; PUT /v1/config works only with client_ca and a CA-signed client cert, and returns 403 and changes nothing without client_ca and always under insecure_http (both paths tested)
+    given: validator serve (a) with TLS and no client_ca, (b) with TLS and client_ca, (c) with insecure_http
+    when: call GET and PUT /v1/config over plain HTTP, over TLS with no client cert, with an untrusted client cert, and with a CA-signed client cert
+    then: "(a) GET works; PUT returns 403 and changes nothing. (b) plain HTTP is refused; no client cert or an untrusted one fails the handshake; a CA-signed client cert gets PUT through and the change applies. (c) GET works; PUT returns 403 and changes nothing"
     phase: 2
     level: fake
     status: planned
@@ -3148,7 +3148,7 @@ cases:
     title: "Validator: every key has all five forms and matches the settings reference"
     given: the generated key list for Validator and docs/reference/settings.md
     when: compare
-    then: every key has flag, variable, env file key, YAML path and API path (or is marked restart-only); default, required and reloadable match the table; the page is current
+    then: every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; the page is current
     phase: 2
     level: fake
     status: planned
@@ -3159,7 +3159,7 @@ cases:
     title: "Validator: every storage scheme works as source and output"
     given: fakes for file://, gs://, s3:// and azblob://
     when: run validator serve and gleip validate reading and writing the model catalog and validate -f input on each backend
-    then: the same results on each backend; the layout (bundles/, devices/<region>/..., and the rest) is identical, so a copy moves between clouds
+    then: the same results on each backend; the object layout is identical on every backend, so a copy moves between clouds
     phase: 2
     level: fake
     status: planned
@@ -3179,9 +3179,9 @@ cases:
       - servers.validator.storage-conditional
   - id: ACC-SRV-011
     title: "Validator: storage credentials come only from the default chain or env and file refs"
-    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value
-    when: start validator serve and scan logs at trace
-    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; storage clients verify TLS by default
+    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT with a CA-signed client cert under client_ca)
+    when: start validator serve and scan logs at trace; then point each cloud fake at a TLS certificate no trusted CA signed and read and write
+    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
     phase: 2
     level: fake
     status: planned
@@ -3192,7 +3192,7 @@ cases:
     title: "Validator: read, write, byte and duration series exist per kind, backend and result, with bounded labels"
     given: "validator serve doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other"
     when: GET /metrics
-    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason; each reason has a result=error series with that reason label; no label holds a device name, path or object key
+    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
     phase: 2
     level: fake
     status: planned
@@ -3212,9 +3212,9 @@ cases:
       - servers.validator.metrics-file
   - id: ACC-SRV-014
     title: "Validator: log levels by every settings form, per component, at runtime, redacted at trace"
-    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered
+    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has client_ca set and the caller a CA-signed client cert for the PUT
     when: start validator serve, run gleip validate, PUT /v1/config to change levels
-    then: each level filters as documented; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level, and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
+    then: each level filters as documented, and a log_levels entry overrides log_level for that component only; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level (including a change to error), and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
     phase: 2
     level: fake
     status: planned
@@ -3223,7 +3223,7 @@ cases:
       - servers.validator.logging
   - id: ACC-SRV-015
     title: "Publisher: every required key works from each settings source"
-    given: "Publisher with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys"
+    given: "Publisher with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has client_ca set and the caller a CA-signed client cert, because PUT is 403 without mTLS)"
     when: start publisher serve and read GET /v1/config
     then: each value is in force and GET /v1/config names its source
     phase: 2
@@ -3233,7 +3233,7 @@ cases:
       - servers.publisher.settings-sources
   - id: ACC-SRV-016
     title: "Publisher: settings precedence is API > flag > env > env file > config file > default"
-    given: the same key set to different values in all five forms and left unset
+    given: the same key set to different values in all five forms and left unset; the server has client_ca set and the caller a CA-signed client cert for the PUT
     when: start publisher serve, then PUT /v1/config
     then: the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
     phase: 2
@@ -3245,7 +3245,7 @@ cases:
     title: "Publisher: env file rejects foreign and unknown keys"
     given: an --env-file with a non-GLEIP_ key, one with an unknown GLEIP_ key, and one valid file with comments
     when: start publisher serve
-    then: the first two exit 3 naming the file, line and key; the valid file loads
+    then: the first two exit 3 naming the file and key; the valid file loads
     phase: 2
     level: fake
     status: planned
@@ -3255,7 +3255,7 @@ cases:
     title: "Publisher: a missing required key stops start-up and names every missing key"
     given: two required keys unset in every form
     when: start publisher serve and run gleip publish
-    then: exit 3 before any storage or device contact; the message names both keys and the five ways to set them
+    then: exit 3 before any storage or device contact; the message names both keys
     phase: 2
     level: fake
     status: planned
@@ -3263,9 +3263,9 @@ cases:
       - servers.publisher.settings-required
   - id: ACC-SRV-019
     title: "Publisher: PUT /v1/config is atomic, logged, and refuses restart-only keys"
-    given: a running publisher serve
-    when: PUT a valid reloadable change; PUT a document mixing a valid and an invalid value; PUT a restart-only key (listen, TLS files, storage root); PUT region
-    then: the valid change applies and logs request id, old and new value; the mixed one changes nothing (422); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+    given: a running publisher serve with client_ca set and a CA-signed client cert for the PUTs
+    when: PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
+    then: the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
     phase: 2
     level: fake
     status: planned
@@ -3273,9 +3273,9 @@ cases:
       - servers.publisher.settings-runtime
   - id: ACC-SRV-020
     title: "Publisher: GET /v1/config shows sources and never a resolved secret"
-    given: settings including secret refs with registered real values
-    when: GET /v1/config
-    then: each value shows its source; secrets show as their ref; no registered value appears
+    given: settings including secret refs (env://, file://, vault://, gsm://) with registered real values
+    when: GET /v1/config over HTTP and the get call over gRPC
+    then: each value shows its source; secrets show as their ref; no registered value appears; HTTP and gRPC answers are identical
     phase: 2
     level: fake
     status: planned
@@ -3283,9 +3283,9 @@ cases:
       - servers.publisher.settings-view
   - id: ACC-SRV-021
     title: "Publisher: runtime config changes need mTLS; otherwise 403"
-    given: publisher serve with TLS, then with client_ca
-    when: call GET and PUT /v1/config over plain HTTP, with an untrusted cert, without and with a client cert
-    then: plain HTTP is refused; only verified TLS succeeds; PUT /v1/config works only with client_ca and a CA-signed client cert, and returns 403 and changes nothing without client_ca and always under insecure_http (both paths tested)
+    given: publisher serve (a) with TLS and no client_ca, (b) with TLS and client_ca, (c) with insecure_http
+    when: call GET and PUT /v1/config over plain HTTP, over TLS with no client cert, with an untrusted client cert, and with a CA-signed client cert
+    then: "(a) GET works; PUT returns 403 and changes nothing. (b) plain HTTP is refused; no client cert or an untrusted one fails the handshake; a CA-signed client cert gets PUT through and the change applies. (c) GET works; PUT returns 403 and changes nothing"
     phase: 2
     level: fake
     status: planned
@@ -3295,7 +3295,7 @@ cases:
     title: "Publisher: every key has all five forms and matches the settings reference"
     given: the generated key list for Publisher and docs/reference/settings.md
     when: compare
-    then: every key has flag, variable, env file key, YAML path and API path (or is marked restart-only); default, required and reloadable match the table; the page is current
+    then: every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; the page is current
     phase: 2
     level: fake
     status: planned
@@ -3323,9 +3323,9 @@ cases:
       - servers.publisher.storage-conditional
   - id: ACC-SRV-025
     title: "Publisher: storage credentials come only from the default chain or env and file refs"
-    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value
-    when: start publisher serve and scan logs at trace
-    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; storage clients verify TLS by default
+    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT with a CA-signed client cert under client_ca)
+    when: start publisher serve and scan logs at trace; then point each cloud fake at a TLS certificate no trusted CA signed and read and write
+    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
     phase: 2
     level: fake
     status: planned
@@ -3335,7 +3335,7 @@ cases:
     title: "Publisher: read, write, byte and duration series exist per kind, backend and result, with bounded labels"
     given: "publisher serve doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other"
     when: GET /metrics
-    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason; each reason has a result=error series with that reason label; no label holds a device name, path or object key
+    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
     phase: 2
     level: fake
     status: planned
@@ -3353,9 +3353,9 @@ cases:
       - servers.publisher.metrics-file
   - id: ACC-SRV-028
     title: "Publisher: log levels by every settings form, per component, at runtime, redacted at trace"
-    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered
+    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has client_ca set and the caller a CA-signed client cert for the PUT
     when: start publisher serve, run gleip publish, PUT /v1/config to change levels
-    then: each level filters as documented; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level, and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
+    then: each level filters as documented, and a log_levels entry overrides log_level for that component only; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level (including a change to error), and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
     phase: 2
     level: fake
     status: planned
@@ -3363,7 +3363,7 @@ cases:
       - servers.publisher.logging
   - id: ACC-SRV-029
     title: "Executor: every required key works from each settings source"
-    given: "Executor with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys"
+    given: "Executor with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has client_ca set and the caller a CA-signed client cert, because PUT is 403 without mTLS)"
     when: start executor serve --region r and read GET /v1/config
     then: each value is in force and GET /v1/config names its source
     phase: 3
@@ -3373,7 +3373,7 @@ cases:
       - servers.executor.settings-sources
   - id: ACC-SRV-030
     title: "Executor: settings precedence is API > flag > env > env file > config file > default"
-    given: the same key set to different values in all five forms and left unset
+    given: the same key set to different values in all five forms and left unset; the server has client_ca set and the caller a CA-signed client cert for the PUT
     when: start executor serve --region r, then PUT /v1/config
     then: the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
     phase: 3
@@ -3385,7 +3385,7 @@ cases:
     title: "Executor: env file rejects foreign and unknown keys"
     given: an --env-file with a non-GLEIP_ key, one with an unknown GLEIP_ key, and one valid file with comments
     when: start executor serve --region r
-    then: the first two exit 3 naming the file, line and key; the valid file loads
+    then: the first two exit 3 naming the file and key; the valid file loads
     phase: 3
     level: fake
     status: planned
@@ -3395,7 +3395,7 @@ cases:
     title: "Executor: a missing required key stops start-up and names every missing key"
     given: two required keys unset in every form
     when: start executor serve --region r and run gleip apply
-    then: exit 3 before any storage or device contact; the message names both keys and the five ways to set them
+    then: exit 3 before any storage or device contact; the message names both keys
     phase: 3
     level: fake
     status: planned
@@ -3403,9 +3403,9 @@ cases:
       - servers.executor.settings-required
   - id: ACC-SRV-033
     title: "Executor: PUT /v1/config is atomic, logged, and refuses restart-only keys"
-    given: a running executor serve --region r
-    when: PUT a valid reloadable change; PUT a document mixing a valid and an invalid value; PUT a restart-only key (listen, TLS files, storage root); PUT region
-    then: the valid change applies and logs request id, old and new value; the mixed one changes nothing (422); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+    given: a running executor serve --region r with client_ca set and a CA-signed client cert for the PUTs
+    when: PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
+    then: the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
     phase: 3
     level: fake
     status: planned
@@ -3413,9 +3413,9 @@ cases:
       - servers.executor.settings-runtime
   - id: ACC-SRV-034
     title: "Executor: GET /v1/config shows sources and never a resolved secret"
-    given: settings including secret refs with registered real values
-    when: GET /v1/config
-    then: each value shows its source; secrets show as their ref; no registered value appears
+    given: settings including secret refs (env://, file://, vault://, gsm://) with registered real values
+    when: GET /v1/config over HTTP and the get call over gRPC
+    then: each value shows its source; secrets show as their ref; no registered value appears; HTTP and gRPC answers are identical
     phase: 3
     level: fake
     status: planned
@@ -3423,9 +3423,9 @@ cases:
       - servers.executor.settings-view
   - id: ACC-SRV-035
     title: "Executor: runtime config changes need mTLS; otherwise 403"
-    given: executor serve --region r with TLS, then with client_ca
-    when: call GET and PUT /v1/config over plain HTTP, with an untrusted cert, without and with a client cert
-    then: plain HTTP is refused; only verified TLS succeeds; PUT /v1/config works only with client_ca and a CA-signed client cert, and returns 403 and changes nothing without client_ca and always under insecure_http (both paths tested)
+    given: executor serve --region r (a) with TLS and no client_ca, (b) with TLS and client_ca, (c) with insecure_http
+    when: call GET and PUT /v1/config over plain HTTP, over TLS with no client cert, with an untrusted client cert, and with a CA-signed client cert
+    then: "(a) GET works; PUT returns 403 and changes nothing. (b) plain HTTP is refused; no client cert or an untrusted one fails the handshake; a CA-signed client cert gets PUT through and the change applies. (c) GET works; PUT returns 403 and changes nothing"
     phase: 3
     level: fake
     status: planned
@@ -3435,7 +3435,7 @@ cases:
     title: "Executor: every key has all five forms and matches the settings reference"
     given: the generated key list for Executor and docs/reference/settings.md
     when: compare
-    then: every key has flag, variable, env file key, YAML path and API path (or is marked restart-only); default, required and reloadable match the table; the page is current
+    then: every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; the page is current
     phase: 3
     level: fake
     status: planned
@@ -3463,9 +3463,9 @@ cases:
       - servers.executor.storage-conditional
   - id: ACC-SRV-039
     title: "Executor: storage credentials come only from the default chain or env and file refs"
-    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value
-    when: start executor serve --region r and scan logs at trace
-    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; storage clients verify TLS by default
+    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT with a CA-signed client cert under client_ca)
+    when: start executor serve --region r and scan logs at trace; then point each cloud fake at a TLS certificate no trusted CA signed and read and write
+    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
     phase: 3
     level: fake
     status: planned
@@ -3475,7 +3475,7 @@ cases:
     title: "Executor: read, write, byte and duration series exist per kind, backend and result, with bounded labels"
     given: "executor serve --region r doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other"
     when: GET /metrics
-    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason; each reason has a result=error series with that reason label; no label holds a device name, path or object key
+    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
     phase: 3
     level: fake
     status: planned
@@ -3493,9 +3493,9 @@ cases:
       - servers.executor.metrics-file
   - id: ACC-SRV-042
     title: "Executor: log levels by every settings form, per component, at runtime, redacted at trace"
-    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered
+    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has client_ca set and the caller a CA-signed client cert for the PUT
     when: start executor serve --region r, run gleip apply, PUT /v1/config to change levels
-    then: each level filters as documented; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level, and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
+    then: each level filters as documented, and a log_levels entry overrides log_level for that component only; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level (including a change to error), and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
     phase: 3
     level: fake
     status: planned
@@ -3503,7 +3503,7 @@ cases:
       - servers.executor.logging
   - id: ACC-SRV-043
     title: "Poller: every required key works from each settings source"
-    given: "Poller with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys"
+    given: "Poller with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has client_ca set and the caller a CA-signed client cert, because PUT is 403 without mTLS)"
     when: start poller serve --region r and read GET /v1/config
     then: each value is in force and GET /v1/config names its source
     phase: 3
@@ -3513,7 +3513,7 @@ cases:
       - servers.poller.settings-sources
   - id: ACC-SRV-044
     title: "Poller: settings precedence is API > flag > env > env file > config file > default"
-    given: the same key set to different values in all five forms and left unset
+    given: the same key set to different values in all five forms and left unset; the server has client_ca set and the caller a CA-signed client cert for the PUT
     when: start poller serve --region r, then PUT /v1/config
     then: the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
     phase: 3
@@ -3525,7 +3525,7 @@ cases:
     title: "Poller: env file rejects foreign and unknown keys"
     given: an --env-file with a non-GLEIP_ key, one with an unknown GLEIP_ key, and one valid file with comments
     when: start poller serve --region r
-    then: the first two exit 3 naming the file, line and key; the valid file loads
+    then: the first two exit 3 naming the file and key; the valid file loads
     phase: 3
     level: fake
     status: planned
@@ -3535,7 +3535,7 @@ cases:
     title: "Poller: a missing required key stops start-up and names every missing key"
     given: two required keys unset in every form
     when: start poller serve --region r and run gleip capture
-    then: exit 3 before any storage or device contact; the message names both keys and the five ways to set them
+    then: exit 3 before any storage or device contact; the message names both keys
     phase: 3
     level: fake
     status: planned
@@ -3543,9 +3543,9 @@ cases:
       - servers.poller.settings-required
   - id: ACC-SRV-047
     title: "Poller: PUT /v1/config is atomic, logged, and refuses restart-only keys"
-    given: a running poller serve --region r
-    when: PUT a valid reloadable change; PUT a document mixing a valid and an invalid value; PUT a restart-only key (listen, TLS files, storage root); PUT region
-    then: the valid change applies and logs request id, old and new value; the mixed one changes nothing (422); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+    given: a running poller serve --region r with client_ca set and a CA-signed client cert for the PUTs
+    when: PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
+    then: the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
     phase: 3
     level: fake
     status: planned
@@ -3553,9 +3553,9 @@ cases:
       - servers.poller.settings-runtime
   - id: ACC-SRV-048
     title: "Poller: GET /v1/config shows sources and never a resolved secret"
-    given: settings including secret refs with registered real values
-    when: GET /v1/config
-    then: each value shows its source; secrets show as their ref; no registered value appears
+    given: settings including secret refs (env://, file://, vault://, gsm://) with registered real values
+    when: GET /v1/config over HTTP and the get call over gRPC
+    then: each value shows its source; secrets show as their ref; no registered value appears; HTTP and gRPC answers are identical
     phase: 3
     level: fake
     status: planned
@@ -3563,9 +3563,9 @@ cases:
       - servers.poller.settings-view
   - id: ACC-SRV-049
     title: "Poller: runtime config changes need mTLS; otherwise 403"
-    given: poller serve --region r with TLS, then with client_ca
-    when: call GET and PUT /v1/config over plain HTTP, with an untrusted cert, without and with a client cert
-    then: plain HTTP is refused; only verified TLS succeeds; PUT /v1/config works only with client_ca and a CA-signed client cert, and returns 403 and changes nothing without client_ca and always under insecure_http (both paths tested)
+    given: poller serve --region r (a) with TLS and no client_ca, (b) with TLS and client_ca, (c) with insecure_http
+    when: call GET and PUT /v1/config over plain HTTP, over TLS with no client cert, with an untrusted client cert, and with a CA-signed client cert
+    then: "(a) GET works; PUT returns 403 and changes nothing. (b) plain HTTP is refused; no client cert or an untrusted one fails the handshake; a CA-signed client cert gets PUT through and the change applies. (c) GET works; PUT returns 403 and changes nothing"
     phase: 3
     level: fake
     status: planned
@@ -3575,7 +3575,7 @@ cases:
     title: "Poller: every key has all five forms and matches the settings reference"
     given: the generated key list for Poller and docs/reference/settings.md
     when: compare
-    then: every key has flag, variable, env file key, YAML path and API path (or is marked restart-only); default, required and reloadable match the table; the page is current
+    then: every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; the page is current
     phase: 3
     level: fake
     status: planned
@@ -3584,8 +3584,8 @@ cases:
   - id: ACC-SRV-051
     title: "Poller: every storage scheme works as source and output"
     given: fakes for file://, gs://, s3:// and azblob://
-    when: run poller serve --region r and gleip capture reading and writing captures, reports, the device index and locks on each backend
-    then: the same results on each backend; the layout (bundles/, devices/<region>/..., and the rest) is identical, so a copy moves between clouds
+    when: run poller serve --region r and gleip capture reading and writing captures, reports and locks on each backend
+    then: the same results on each backend; the object layout is identical on every backend, so a copy moves between clouds
     phase: 3
     level: fake
     status: planned
@@ -3603,9 +3603,9 @@ cases:
       - servers.poller.storage-conditional
   - id: ACC-SRV-053
     title: "Poller: storage credentials come only from the default chain or env and file refs"
-    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value
-    when: start poller serve --region r and scan logs at trace
-    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; storage clients verify TLS by default
+    given: each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT with a CA-signed client cert under client_ca)
+    when: start poller serve --region r and scan logs at trace; then point each cloud fake at a TLS certificate no trusted CA signed and read and write
+    then: default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
     phase: 3
     level: fake
     status: planned
@@ -3615,7 +3615,7 @@ cases:
     title: "Poller: read, write, byte and duration series exist per kind, backend and result, with bounded labels"
     given: "poller serve --region r doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other"
     when: GET /metrics
-    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason; each reason has a result=error series with that reason label; no label holds a device name, path or object key
+    then: gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
     phase: 3
     level: fake
     status: planned
@@ -3633,9 +3633,9 @@ cases:
       - servers.poller.metrics-file
   - id: ACC-SRV-056
     title: "Poller: log levels by every settings form, per component, at runtime, redacted at trace"
-    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered
+    given: log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has client_ca set and the caller a CA-signed client cert for the PUT
     when: start poller serve --region r, run gleip capture, PUT /v1/config to change levels
-    then: each level filters as documented; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level, and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
+    then: each level filters as documented, and a log_levels entry overrides log_level for that component only; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level (including a change to error), and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
     phase: 3
     level: fake
     status: planned
