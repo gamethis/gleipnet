@@ -68,3 +68,4 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0050](./0050-nokia-srlinux-platform.md) | Nokia SR Linux is a supported platform, driven over gNMI | Proposed |
 | [0051](./0051-aruba-aoscx-platform.md) | HPE Aruba AOS-CX is a supported platform, for self-managed switches | Proposed |
 | [0052](./0052-contribution-workflow.md) | Changes reach main through issue, branch, reviews and a squash merge | Accepted |
+| [0054](./0054-config-storage-and-metrics-for-every-server.md) | Every server takes settings the same ways, reads and writes any storage, counts every read and write, and logs at five levels | Accepted |

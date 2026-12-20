@@ -2,7 +2,7 @@
 id: GN-10
 title: Settings, storage, metrics and logging for every server (ADR-0054)
 type: docs
-status: open
+status: done
 phase: 1
 adrs:
   - ADR-0054
