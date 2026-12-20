@@ -12,7 +12,8 @@ this is true, and the next phase never starts without the owner's go-ahead.
 
 1. **Gate.** Run `go tool -modfile=tools/go.mod task ci` through the `wsl-go`
    skill, as one command, in the background, and read the whole log. Every step
-   must pass: fmt:check, vet, lint, vuln, apidiff, test:all, test:race,
+   must pass: fmt:check, vet, lint, vuln, apidiff, test:all (includes
+   test:acceptance), test:race,
    cover:check (>= 95%), build:check-static. A step you skipped or ran
    separately is reported as such, never as "passed".
 2. **Safety.** For phases touching drivers, workflow, executor, poller or
@@ -23,6 +24,7 @@ this is true, and the next phase never starts without the owner's go-ahead.
 4. **Report** to the owner, in this order:
    - What was built (one line per part).
    - **Tested**: each check and its result, with numbers (coverage %, fuzz time, cases).
+   - **Acceptance**: the `TestCatalogComplete` line (cases implemented / planned), and each case ID for this phase with its result. Every case at or below this phase must be implemented; raise `current_phase` in the catalog when the phase closes.
    - **Not tested**: each thing and why (no real devices, no bucket, Smart App
      Control, unverified profiles). Silence reads as "tested".
    - **Plan deviations**, each with its ADR number.

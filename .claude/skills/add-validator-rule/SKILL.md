@@ -36,6 +36,14 @@ codes are public API (ADR-0003). Changing what an existing code means needs an A
   unchanged. If it changes, stop and say why.
 - Regenerate output goldens only if expected: `task fixtures:update`, then read the diff.
 
+## 3b. Acceptance
+
+A new user-visible rule needs a case in `test/acceptance/catalog.yaml` or an
+extra fixture that an existing case (`ACC-VAL-002` reads every
+`invalid/*.yaml`) already runs. A new schema field must appear in
+`test/acceptance/testdata/all-fields/` and its type in a catalog case, or
+`TestCatalogComplete` and `TestACCCFG000` fail (ADR-0016).
+
 ## 4. Gate
 
 Run `task test` then `task cover:check` through `wsl-go`. Coverage stays >= 95%.

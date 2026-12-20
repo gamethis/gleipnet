@@ -1,0 +1,17 @@
+apiVersion: ciscoctl/v1
+kind: ConfigSet
+devices:
+  - target:
+      device: acc-xr-core01
+      region: us-east4
+      platform: iosxr
+      model: ASR-9901
+      software_version: 7.11.2
+      mgmt_address: 10.90.1.1
+    intent:
+      routing:
+        isis:
+          - {tag: CORE, net: 49.0001.0102.5400.9001.00, level: level-2, interfaces: [Loopback0, TenGigE0/0/0/0]}
+        segment_routing:
+          global_block: "16000-23999"
+          prefix_sids: [{interface: Loopback0, index: 901}]

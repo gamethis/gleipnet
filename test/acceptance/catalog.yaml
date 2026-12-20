@@ -1,0 +1,670 @@
+# Acceptance test catalog (ADR-0016).
+# TestCatalogComplete enforces: every spec type and every feature below is
+# covered by a case; cases at or below current_phase are implemented; every
+# implemented case has func Test<ID without dashes>, and every such func has a case.
+current_phase: 1
+
+features:
+  # validator (phase 1)
+  - validator.cli.validate
+  - validator.cli.stdin
+  - validator.cli.results-file
+  - validator.cli.exit-codes
+  - validator.region-filter
+  - validator.strict
+  - validator.schema
+  - validator.rules
+  - validator.server.http
+  - validator.server.tls-required
+  - validator.parity
+  - validator.rejects-invalid
+  - validator.controller-mode-rejected
+  - validator.secret-literal-rejected
+  - validator.model-limits
+  - validator.config-accepted
+  - validator.grpc
+  # publisher (phase 2)
+  - publisher.invalid-never-published
+  - publisher.bundle
+  - publisher.sink.local
+  - publisher.sink.push
+  - publisher.sink.gcs
+  - publisher.previews-no-secrets
+  # executor (phase 3+)
+  - executor.region-filter
+  - executor.apply-changed-only
+  - executor.idempotent
+  - executor.drift.block
+  - executor.drift.warn
+  - executor.drift.overwrite
+  - executor.expected-base
+  - executor.baseline.missing
+  - executor.baseline.accept
+  - executor.rollback
+  - executor.concurrent-change
+  - executor.order.create
+  - executor.order.remove
+  - executor.order.management-last
+  - executor.order.deterministic
+  - executor.device-lock
+  - executor.scope-full
+  - executor.transport.restconf
+  - executor.transport.netconf
+  - executor.transport.gnmi-read
+  - executor.transport.nxapi
+  - executor.transport.iosxr
+  - executor.transport.ssh-cli
+  - executor.firmware
+  # poller (phase 3b+)
+  - poller.read-only
+  - poller.round-trip
+  - poller.unmapped-reported
+  - poller.secrets-never-written
+  - poller.drift-report
+  # tester (phase 3c, ADR-0015 proposed)
+  - tester.plan
+  - tester.derive
+  - tester.checks-block
+  - tester.checks-validated
+  - tester.checks-not-hashed
+  - tester.run
+  - tester.read-only
+  - tester.region-filter
+  - tester.unknown-never-pass
+  - tester.after-apply
+  - tester.periodic
+  - tester.probes-opt-in
+  - tester.server
+  - tester.parity
+  - tester.static-stability
+  - tester.platforms
+  # cross-cutting
+  - security.secrets-never-logged
+  - security.tls-verify-default
+  - security.tls-insecure-warns
+
+cases:
+  # ---------------- phase 1: validator ----------------
+  - id: ACC-VAL-001
+    title: Mock estate validates with exactly the expected warning
+    given: testdata/configs/mock-estate.yaml
+    when: ciscoctl validate -f <file> --output json
+    then: exit 0, valid true, 0 errors, 1 warning CV2011 on c2960x-st0417-01
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.cli.validate]
+    types: [ConfigSet, Metadata, Device, Target, Intent, Native]
+  - id: ACC-VAL-002
+    title: Every broken fixture fails with its expected code at its expected path
+    given: 'each testdata/configs/invalid/*.yaml with a "# expect: CODE @ path" header'
+    when: ciscoctl validate -f <file> --output json
+    then: exit 1 and the report holds that code at that path
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.rejects-invalid, validator.controller-mode-rejected, validator.secret-literal-rejected, validator.cli.exit-codes]
+  - id: ACC-VAL-003
+    title: Region filter scopes devices to one region
+    given: mock estate
+    when: validate with --region us-central1, us-east4, us-west1
+    then: 3, 1 and 1 devices in scope
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.region-filter]
+  - id: ACC-VAL-004
+    title: Exit codes match the contract
+    given: missing file, syntax error, unknown command, warnings with --strict, stdin input
+    when: ciscoctl runs
+    then: 3, 3, 3, 1, and 0 for a valid document on stdin
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.cli.exit-codes, validator.strict, validator.cli.stdin]
+  - id: ACC-VAL-005
+    title: Results file holds the same report as stdout
+    given: mock estate
+    when: validate --output json --results-file <tmp>
+    then: file content equals stdout
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.cli.results-file]
+  - id: ACC-VAL-006
+    title: Validator server answers the same as the CLI
+    given: ciscoctl validator serve --insecure-http on a free port
+    when: POST each fixture to /v1/validate and run the CLI on it
+    then: bodies byte-identical; /healthz ok; /v1/schema and /v1/rules served
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.server.http, validator.parity, validator.schema, validator.rules]
+  - id: ACC-VAL-007
+    title: Server refuses to start without TLS unless told otherwise
+    given: no --tls-cert/--tls-key
+    when: ciscoctl validator serve
+    then: exit 3 with a message naming --insecure-http
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.server.tls-required, security.tls-verify-default]
+  - id: ACC-VAL-008
+    title: Model limits flag what a model cannot do
+    given: device-all-options.yaml on C9300-48P and again on C8300-1N1S-6T
+    when: validate
+    then: C9300 reports CV5101 for VPN; C8300 reports layer 2 and port findings
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.model-limits]
+  - id: ACC-CFG-000
+    title: Every config field in the schema is accepted by the validator
+    given: testdata/configs/device-all-options.yaml
+    when: validate
+    then: no schema-layer (CV1xxx) issue, and every field reachable from ConfigSet is set somewhere in the file
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.config-accepted]
+  - id: ACC-VAL-009
+    title: Validator gRPC service answers the same as the CLI
+    given: validator serve with gRPC enabled
+    when: Validate RPC on each fixture
+    then: report equals the CLI JSON report
+    phase: 2
+    level: fake
+    status: planned
+    notes: lands with the protobuf rework (ADR-0013) before phase 2
+    features: [validator.grpc]
+
+  # ---------------- phase 2: publisher ----------------
+  - id: ACC-PUB-001
+    title: Invalid config is never published
+    given: each invalid fixture
+    when: POST /v1/bundles and ciscoctl publish
+    then: rejected with the report; no bundle written to any sink
+    phase: 2
+    level: fake
+    status: planned
+    features: [publisher.invalid-never-published]
+  - id: ACC-PUB-002
+    title: Bundle is built, indexed and written to every sink
+    given: mock estate; local, push and GCS (fake) sinks
+    when: publish
+    then: bundle golden matches; per-device index points at it; push goes only to each region's executor
+    phase: 2
+    level: fake
+    status: planned
+    features: [publisher.bundle, publisher.sink.local, publisher.sink.push]
+  - id: ACC-PUB-003
+    title: Previews never contain secret values
+    given: config with secret refs whose resolved values are registered
+    when: publish
+    then: no registered value in bundle, previews, logs or results
+    phase: 2
+    level: fake
+    status: planned
+    features: [publisher.previews-no-secrets, security.secrets-never-logged]
+  - id: ACC-PUB-004
+    title: GCS sink and source round trip
+    given: fake GCS
+    when: publish, then two executors in one region poll
+    then: each device applied once
+    phase: 4
+    level: fake
+    status: planned
+    features: [publisher.sink.gcs, executor.device-lock]
+
+  # ---------------- phase 3: executor ----------------
+  - id: ACC-EXE-001
+    title: Executor touches only its own region
+    given: mock estate bundle, fake devices for every region
+    when: executor --region us-central1 applies
+    then: other-region fakes receive zero requests
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.region-filter]
+  - id: ACC-EXE-002
+    title: Only changed devices are applied, and applying twice changes nothing
+    given: 3-device bundle, then the same bundle, then one device changed
+    when: apply three times
+    then: first applies all, second writes nothing, third writes only the changed device
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.apply-changed-only, executor.idempotent]
+  - id: ACC-EXE-003
+    title: Drift guard policies
+    given: device changed out of band; volatile-only change; expected_base_sha256 mismatch; no baseline
+    when: apply with on_drift block, warn, overwrite and on_missing_baseline block, adopt
+    then: block writes nothing and reports blocked_drift; volatile change passes; warn and overwrite apply; mismatch refused; adopt takes the live baseline
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.drift.block, executor.drift.warn, executor.drift.overwrite, executor.expected-base, executor.baseline.missing]
+  - id: ACC-EXE-004
+    title: Baseline accept adopts drift on purpose
+    given: blocked drift
+    when: POST /v1/devices/{name}/baseline/accept, then apply
+    then: apply proceeds; the drift report is kept
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.baseline.accept]
+  - id: ACC-EXE-005
+    title: Failed post-check and mid-apply timeout roll back
+    given: fake that fails post-check, fake that stalls mid-apply, fake changed between check and apply
+    when: apply
+    then: each fake ends equal to its backup; status failed or blocked_drift
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.rollback, executor.concurrent-change]
+  - id: ACC-EXE-006
+    title: Full scope makes the device equal the file and keeps management access
+    given: device with extra config; scope full
+    when: apply
+    then: extra config removed; management access never dropped
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.scope-full]
+  - id: ACC-EXE-007
+    title: Secrets never in logs, diffs or results; insecure TLS warns
+    given: registered secret values; one device with tls_insecure
+    when: plan and apply
+    then: no secret value in any output; a TLS warning per connection to that device
+    phase: 3
+    level: fake
+    status: planned
+    features: [security.secrets-never-logged, security.tls-insecure-warns, executor.transport.restconf]
+
+  # ---------------- apply order (phase 3) ----------------
+  - id: ACC-ORD-001
+    title: Referenced objects are created before their users
+    given: one change set adding a VRF, ACL, prefix list, route map, class and policy maps, VLAN, port-channel, track object, IKEv2 and IPsec chain, AAA servers, NTP keys, trustpoint, and every interface, routing and service that uses them
+    when: apply to a fake that records each write in order
+    then: every object is written before any write that references it
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.order.create]
+    types: [VRF, RouteTargets, ACL, ACLEntry, PrefixList, RouteMap, ClassMap, PolicyMap, VLAN, TrackObject, IKEv2Proposal, IKEv2Policy, IKEv2Keyring, IKEv2Profile, TransformSet, IPsecProfile, AAAServer, AAAGroup, NTPKey, Trustpoint]
+  - id: ACC-ORD-002
+    title: Removals run in reverse dependency order
+    given: the same set, then a file with all of it removed (managed full)
+    when: apply
+    then: every reference is cleared before the object it points to is deleted
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.order.remove]
+  - id: ACC-ORD-003
+    title: Management access changes apply last and never lock the executor out
+    given: change of management interface address, VRF, SSH settings, AAA method lists and vty access-class together with other changes
+    when: apply
+    then: management writes come last; new access exists before old access is removed; the fake stays reachable after every write
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.order.management-last]
+  - id: ACC-ORD-004
+    title: Apply order is deterministic
+    given: the same change set with list items and map keys shuffled
+    when: apply to fresh fakes 20 times
+    then: identical write sequences every time
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.order.deterministic]
+  - id: ACC-ORD-005
+    title: Firmware changes run alone
+    given: a firmware request and config changes in one bundle
+    when: apply
+    then: config and firmware run as separate steps, never interleaved, with a post-version check between
+    phase: 9
+    level: fake
+    status: planned
+    features: [executor.firmware]
+    types: [Firmware]
+
+  # ---------------- phase 3b: poller ----------------
+  - id: ACC-POL-001
+    title: Poller never writes to a device
+    given: read-only wrapper around every driver
+    when: capture every fixture device
+    then: zero write calls recorded
+    phase: 3
+    level: fake
+    status: planned
+    features: [poller.read-only]
+  - id: ACC-POL-002
+    title: Capture round trip gives an empty plan
+    given: fake XE seeded from real-format fixtures
+    when: capture, validate, plan against the same device; then edit one field, apply, capture again
+    then: first plan empty; second capture differs only in that field
+    phase: 3
+    level: fake
+    status: planned
+    features: [poller.round-trip]
+    types: [Facts, InventoryItem]
+  - id: ACC-POL-003
+    title: Unmapped config and secrets are reported, never dropped or written
+    given: fixture with EEM applet, unknown lines and a plaintext key
+    when: capture
+    then: CP1001-CP1003 for unmapped lines, kept in native; CP1005 and capture://unresolved for the key; key value absent from every output
+    phase: 3
+    level: fake
+    status: planned
+    features: [poller.unmapped-reported, poller.secrets-never-written]
+  - id: ACC-POL-004
+    title: Drift report against published intent
+    given: managed device changed out of band
+    when: poll
+    then: drift report names each changed path
+    phase: 3
+    level: fake
+    status: planned
+    features: [poller.drift-report]
+
+  # ---------------- per-area config apply (phase 3, XE first) ----------------
+  # Each: apply the area from device-all-options on a fake, capture back, plan empty, apply twice = no writes.
+  - id: ACC-CFG-001
+    title: System settings apply and round trip
+    phase: 3
+    level: fake
+    status: planned
+    types: [System, Timezone, SummerTime, Banners, SystemServices, Archive]
+  - id: ACC-CFG-002
+    title: Management plane applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [Management, SSH, HTTP, GNMI, Lines, Line, VTYLine]
+  - id: ACC-CFG-003
+    title: AAA applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [AAA, User, ServerSet, AAAServer, AAAGroup, MethodLists, MethodList]
+  - id: ACC-CFG-004
+    title: Layer 2 applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [Layer2, VLAN, PrivateVLAN, SpanningTree, STPPriority, LACP, Toggle, MACAddressTable, StaticMAC, DHCPSnooping, ARPInspection, IPSourceGuard]
+  - id: ACC-CFG-005
+    title: Stacking applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [Stacking, StackMember, StackwiseVirtual]
+  - id: ACC-CFG-006
+    title: Interfaces and every interface option apply and round trip
+    phase: 3
+    level: fake
+    status: planned
+    types: [Interface, IPv4, IPv6, ChannelGroup, InterfaceQoS, PoE, PortSecurity, StormControl, PortSTP, Dot1X, BFD, InterfaceOSPF, InterfaceEIGRP, FHRPGroup, TrackRef]
+  - id: ACC-CFG-007
+    title: Tunnels (GRE, IPsec VTI, DMVPN) apply and round trip
+    phase: 3
+    level: fake
+    status: planned
+    types: [Tunnel, Keepalive, NHRP, NHS]
+  - id: ACC-CFG-008
+    title: Routing (VRFs, static, OSPF, EIGRP, IS-IS) applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [Routing, VRF, RouteTargets, StaticRoute, OSPF, OSPFArea, Redistribute, EIGRP, ISIS]
+  - id: ACC-CFG-009
+    title: BGP applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [BGP, BGPTimers, PeerGroup, BGPNeighbor, BGPAddressFamily, Aggregate, AFNeighbor]
+  - id: ACC-CFG-010
+    title: Routing policy applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [Policy, PrefixList, PrefixListEntry, CommunityList, CommunityEntry, ASPathList, ASPathEntry, RouteMap, RouteMapEntry, RouteMapMatch, RouteMapSet, PBRPolicy]
+  - id: ACC-CFG-011
+    title: Tracking, IP SLA, MPLS, segment routing and multicast apply and round trip
+    phase: 3
+    level: fake
+    status: planned
+    types: [Tracking, IPSLA, SLASchedule, TrackObject, MPLS, LDP, SegmentRouting, PrefixSID, Multicast, PIM, IGMPSnooping]
+  - id: ACC-CFG-012
+    title: Security (ACLs, object groups, zone firewall, CoPP, uRPF, PKI) applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [Security, ACL, ACLEntry, PortMatch, ObjectGroup, ZoneFirewall, ZoneMember, ZonePair, ZonePolicy, ZonePolicyClass, CoPP, CoPPOverride, URPF, Trustpoint]
+  - id: ACC-CFG-013
+    title: VPN (IKEv2, IPsec, crypto maps, FlexVPN) applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [VPN, IKEv2, IKEv2Proposal, IKEv2Policy, IKEv2Keyring, KeyringPeer, IKEv2Profile, IKEAuth, DPD, IPsec, TransformSet, IPsecProfile, CryptoMap, FlexVPN]
+  - id: ACC-CFG-014
+    title: NAT applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [NAT, NATPool, DynamicNAT, StaticNAT]
+  - id: ACC-CFG-015
+    title: Services (NTP, syslog, SNMP, DHCP) apply and round trip
+    phase: 3
+    level: fake
+    status: planned
+    types: [Services, NTP, NTPKey, NTPServer, Syslog, SyslogBuffer, SyslogHost, SNMP, SNMPCommunity, SNMPView, SNMPGroup, SNMPUser, SNMPKey, SNMPTrapHost, DHCPServer, AddressRange, DHCPPool, DHCPRelay]
+  - id: ACC-CFG-016
+    title: QoS applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [QoS, ClassMap, ClassMatch, PolicyMap, PolicyClass, QoSSet, Police, Shape]
+  - id: ACC-CFG-017
+    title: Visibility (NetFlow, SPAN, telemetry) applies and round trips
+    phase: 3
+    level: fake
+    status: planned
+    types: [Visibility, NetFlow, FlowRecord, FlowExporter, FlowMonitor, MonitorInterface, SPAN, SPANSource, Telemetry, TelemetrySubscription, TelemetryReceiver]
+  - id: ACC-CFG-018
+    title: Native escape hatches (yang, cli) apply idempotently
+    phase: 3
+    level: fake
+    status: planned
+    types: [Native, NativeYANG]
+
+  # ---------------- later transports and platforms ----------------
+  - id: ACC-TRN-001
+    title: NETCONF confirmed-commit applies, rolls back on missed confirm, and falls back
+    phase: 5
+    level: fake
+    status: planned
+    features: [executor.transport.netconf]
+  - id: ACC-TRN-002
+    title: gNMI read path captures the same state as NETCONF
+    phase: 6
+    level: fake
+    status: planned
+    features: [executor.transport.gnmi-read]
+  - id: ACC-TRN-003
+    title: NX-OS via NX-API applies, checkpoints and rolls back, including NX-OS-only features
+    phase: 7
+    level: fake
+    status: planned
+    features: [executor.transport.nxapi]
+    types: [NXOS, VPC, VXLANEVPN, VNI, SFlow, NativeNXAPI]
+  - id: ACC-TRN-004
+    title: IOS XR applies with commit-confirmed and rolls back
+    phase: 8
+    level: fake
+    status: planned
+    features: [executor.transport.iosxr]
+  - id: ACC-TRN-005
+    title: Classic IOS over SSH CLI applies, captures and round trips
+    phase: 10
+    level: fake
+    status: planned
+    features: [executor.transport.ssh-cli]
+
+  # ---------------- tester (phase 3c; ADR-0015 is Proposed) ----------------
+  # Phase 3 below means 3c. Cases name CT codes from docs/proposals/tester.md;
+  # if the owner's answers change the design, change these cases first.
+  - id: ACC-TST-001
+    title: Test plan lists every derived check without contacting a device
+    given: mock estate bundle
+    when: ciscoctl test plan --output json
+    then: one check per derived rule (CT1001-CT4002) per device, golden matches; zero network connections
+    phase: 3
+    level: fake
+    status: planned
+    notes: slice 3c.1
+    features: [tester.plan, tester.derive]
+  - id: ACC-TST-002
+    title: Explicit checks merge with derived ones; skip and disable work
+    given: checks block with bgp min_prefixes_received, routes, interfaces expect any, skip CT4001, defaults disable CT4002
+    when: ciscoctl test plan
+    then: explicit checks added; CT4001 skipped on that device; CT4002 absent everywhere
+    phase: 3
+    level: fake
+    status: planned
+    notes: slice 3c.1
+    features: [tester.checks-block]
+  - id: ACC-TST-003
+    title: Checks that name objects the intent lacks are rejected
+    given: a check on an undefined neighbor; a check kind the platform lacks; a reachability target matching no device
+    when: ciscoctl validate
+    then: CV2017, CV3006 and CV4010 at the exact paths; exit 1
+    phase: 3
+    level: fake
+    status: planned
+    notes: slice 3c.1
+    features: [tester.checks-validated]
+  - id: ACC-TST-004
+    title: Editing checks never changes the device hash, so never causes an apply
+    given: a device, then the same device with its checks block changed
+    when: validate both
+    then: resolved_sha256 identical
+    phase: 3
+    level: fake
+    status: planned
+    notes: slice 3c.1
+    features: [tester.checks-not-hashed]
+  - id: ACC-TST-005
+    title: Healthy network passes; each broken state fails with its code
+    given: fake XE whose state is healthy, then with an interface down, BGP Idle, static route missing, VLAN suspended, HSRP Init, tunnel down, no IPsec SA, NHRP unregistered, NTP unsynchronized, wrong software version
+    when: ciscoctl test run --region us-central1
+    then: healthy gives exit 0 and all pass; each break fails only its check with CT1001, CT2001, CT2003, CT1003, CT3001, CT3002, CT3003, CT3004, CT4001, CT4002 and exit 1
+    phase: 3
+    level: fake
+    status: planned
+    notes: slice 3c.2, IOS XE RESTCONF
+    features: [tester.run]
+  - id: ACC-TST-006
+    title: Tester never writes to a device
+    given: recording fakes on every transport; a reader that attempts a write
+    when: run every check
+    then: zero write calls; the transport guard refuses the writing reader; SSH show allowlist rejects anything else
+    phase: 3
+    level: fake
+    status: planned
+    features: [tester.read-only]
+  - id: ACC-TST-007
+    title: Tester touches only its own region
+    given: mock estate, fakes for every region
+    when: test run --region us-central1
+    then: other-region fakes receive zero requests
+    phase: 3
+    level: fake
+    status: planned
+    features: [tester.region-filter]
+  - id: ACC-TST-008
+    title: Unknown is never a pass
+    given: unreachable device, bad credentials, unparseable state, unsupported check, busy device
+    when: test run
+    then: CT9001, CT9001, CT9003, CT9004, CT9005; result unknown; non-zero exit even with all else passing
+    phase: 3
+    level: fake
+    status: planned
+    features: [tester.unknown-never-pass]
+  - id: ACC-TST-009
+    title: Waits for convergence before failing
+    given: BGP that reaches Established 20 s after start
+    when: test run --settle 5s --wait 60s, then --wait 10s
+    then: first passes; second fails CT2001 after the wait
+    phase: 3
+    level: fake
+    status: planned
+    features: [tester.run]
+  - id: ACC-TST-010
+    title: Runs after an apply, report only
+    given: executor apply of a change that leaves a BGP session down
+    when: apply completes
+    then: a test report is attached to the job; the apply is not rolled back or marked failed (until the owner decides otherwise)
+    phase: 3
+    level: fake
+    status: planned
+    notes: depends on owner question 3 in docs/proposals/tester.md
+    features: [tester.after-apply]
+  - id: ACC-TST-011
+    title: Periodic runs on schedule with jitter and rate limits
+    given: tester serve with a short interval over 50 fake devices at 3 sites
+    when: run for two intervals
+    then: each device tested once per interval; per-site concurrency never exceeded
+    phase: 3
+    level: fake
+    status: planned
+    features: [tester.periodic]
+  - id: ACC-TST-012
+    title: Reachability probes run only when allowed
+    given: reachability check
+    when: test run without and with --allow-probes
+    then: without, skipped with a reason and no ping sent; with, CT5001 passes or fails from the fake
+    phase: 3
+    level: fake
+    status: planned
+    notes: depends on owner question 2
+    features: [tester.probes-opt-in]
+  - id: ACC-TST-013
+    title: Server, gRPC and CLI give byte-identical results
+    given: tester serve --region us-central1
+    when: POST /v1/tests/plan, POST /v1/tests then GET /v1/tests/{id}, TesterService RPCs, and the CLI on the same input
+    then: identical result JSON; /v1/checks lists every CT code
+    phase: 3
+    level: fake
+    status: planned
+    features: [tester.server, tester.parity]
+  - id: ACC-TST-014
+    title: Keeps testing when everything outside its region is down
+    given: no publisher, no other region, bundle in local cache only
+    when: test run
+    then: completes normally from the cache
+    phase: 3
+    level: fake
+    status: planned
+    features: [tester.static-stability]
+  - id: ACC-TST-015
+    title: State checks on NX-OS, IOS XR and classic IOS
+    given: fakes per platform
+    when: test run
+    then: same derived checks pass and fail as on IOS XE; checks a platform cannot do report CT9004
+    phase: 7
+    level: fake
+    status: planned
+    notes: one mapping per platform phase (7 NX-OS, 8 IOS XR, 10 IOS)
+    features: [tester.platforms]
+  - id: ACC-TST-016
+    title: Lab run against real virtual devices
+    given: containerlab Cat8000v, XRd, Nexus 9000v from the mock estate
+    when: apply, then test run
+    then: all derived checks pass; shutting a BGP peer fails CT2001
+    phase: 10
+    level: lab
+    status: planned
+    features: [tester.run]

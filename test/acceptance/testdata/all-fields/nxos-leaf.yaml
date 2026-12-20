@@ -1,0 +1,37 @@
+apiVersion: ciscoctl/v1
+kind: ConfigSet
+devices:
+  - target:
+      device: acc-nx-leaf01
+      region: us-central1
+      platform: nxos
+      model: N9K-C93180YC-FX3
+      software_version: 10.3.4
+      mgmt_address: 10.90.0.3
+    intent:
+      management:
+        nxapi: true
+      nxos:
+        features: [vpc, nv overlay, bgp]
+        vpc:
+          domain: 10
+          peer_keepalive: 10.90.0.4
+          keepalive_vrf: management
+          peer_link: port-channel1
+          role_priority: 100
+        vxlan_evpn:
+          source_interface: loopback1
+          anycast_gateway_mac: "0000.2222.3333"
+          vnis:
+            - {vni: 10100, vlan: 100, multicast_group: 239.1.1.100}
+            - {vni: 50001, vrf: TENANT-A, ingress_replication: true}
+      visibility:
+        sflow:
+          collector: 10.255.4.30
+          port: 6343
+          sampling_rate: 4096
+          interfaces: [Ethernet1/1]
+      native:
+        nxapi:
+          - dn: sys/fm/lldp
+            body: {fmLldp: {attributes: {adminSt: enabled}}}

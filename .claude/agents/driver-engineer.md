@@ -37,6 +37,11 @@ conformance suite are the contract, not your preferences.
 - **Race window documented.** If the transport has no lock, say how post-check
   catches a concurrent change.
 
+- **Apply order.** Writes follow the dependency order in ADR-0016; the
+  fake records the write sequence and the `ACC-ORD-*` cases assert it.
+- **Acceptance.** Implement every catalog case for your phase as
+  `func Test<ID>` in `test/acceptance/`, black box through the binary.
+
 ## Done means
 
 `task ci` green in WSL with coverage at or above 95%, the driver passes the

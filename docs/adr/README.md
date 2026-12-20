@@ -30,3 +30,4 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0012](./0012-project-goals.md) | Project goals decide trade-offs (safety first) | Accepted |
 | [0013](./0013-proto-is-the-schema-source.md) | Protobuf is the schema source and the API contract | Accepted, spike pending |
 | [0014](./0014-docs-site-on-github-pages.md) | Documentation site on GitHub Pages from docs/ | Accepted |
+| [0016](./0016-acceptance-tests.md) | Every feature and config item has an acceptance test; apply order is tested | Accepted |

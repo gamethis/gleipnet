@@ -84,10 +84,19 @@ tasks:
     desc: Mutation testing (advisory, not part of ci)
     cmds: ["{{.TOOL}} gremlins unleash ./validate ./spec"]
 
+  test:acceptance:
+    desc: Black-box acceptance cases from test/acceptance/catalog.yaml (ADR-0016)
+    cmds: ["go test -count=1 -v -run '^Test(ACC|Catalog)' ./test/acceptance"]
+
+  docs:acceptance:
+    desc: Regenerate docs/acceptance/catalog.md from test/acceptance/catalog.yaml
+    cmds: ["go test -count=1 -run '^TestCatalogPage$' ./test/acceptance -update"]
+
   test:all:
     desc: Every test type that runs without lab devices
     cmds:
       - task: test
+      - task: test:acceptance
       - task: test:importer
       - task: test:fuzz
 
