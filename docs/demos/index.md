@@ -19,6 +19,7 @@ cannot go stale.
 | [05: Warnings and strict](05-warnings-strict.md) | Warnings pass by default and fail under `--strict` |
 | [06: Schema errors](06-schema-errors.md) | A typo and a missing field, with line numbers |
 | [07: Validator server](07-validator-server.md) | The HTTP API with `curl` |
+| [08: FRR router](08-frr-router.md) | An FRR routing host, and the Cisco habits it rejects |
 
 See also the [guides](../guides/index.md), the [concepts](../concepts/index.md),
 the [reference](../reference/index.md) and the

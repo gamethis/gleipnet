@@ -76,3 +76,5 @@ byte-identical for the same input.
 The `validator serve` refusal above is re-run by the docs test. The HTTP and
 gRPC behaviour on this page is covered by the server's own tests and the
 acceptance tests, not by this page.
+
+Next: [Demo 08: FRR router](08-frr-router.md).
