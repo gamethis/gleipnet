@@ -102,7 +102,7 @@ func Rules() []RuleInfo {
 		{CodeBGPRemoteAS, 4, e, "eBGP remote-as differs from the peer's ASN"},
 		{CodeTunnelPeer, 4, w, "tunnel destination device has no tunnel back"},
 		{CodeModelFeature, 5, e, "model cannot run this feature (warning if profile unverified)"},
-		{CodeModelFirmware, 5, e, "firmware not supported or below a feature's minimum (warning if profile unverified)"},
+		{CodeModelFirmware, 5, e, "firmware not supported, not recommended, or below a feature's minimum; with no software version declared, a feature on only some supported trains (warning if profile unverified)"},
 		{CodeModelPort, 5, e, "port does not exist on this model (warning if profile unverified)"},
 		{CodeModelScale, 5, e, "scale limit exceeded; warning at 80% or if profile unverified"},
 		{CodeModelLicense, 5, e, "license tier disallows feature (warning if profile unverified)"},

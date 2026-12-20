@@ -30,7 +30,7 @@ type DeviceResult struct {
 	Region          string `json:"region"`
 	Platform        string `json:"platform"`
 	Model           string `json:"model"`
-	SoftwareVersion string `json:"software_version"`
+	SoftwareVersion string `json:"software_version,omitempty"`
 	ModelProfile    string `json:"model_profile,omitempty"`
 	ProfileVerified bool   `json:"profile_verified"`
 	InScope         bool   `json:"in_scope"`

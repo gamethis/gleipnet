@@ -19,7 +19,7 @@ devices:
 
 ## 2. Describe the device
 
-Add a device with its `target`. These six fields are required:
+Add a device with its `target`. These five fields are required:
 
 ```yaml
 devices:
@@ -28,11 +28,12 @@ devices:
       region: us-central1          # which regional worker owns it
       platform: iosxe              # iosxe, nxos, iosxr or ios
       model: C9300-48P             # picks the model profile
-      software_version: "17.12.4"  # quote it so YAML keeps it a string
       mgmt_address: 10.0.0.11      # how Gleipnet reaches the device
 ```
 
-`site`, `role`, `license` and `serial` are optional. See the
+`site`, `role`, `license`, `serial` and `software_version` are optional.
+Leave `software_version` out: the executor reads the version from the
+device. Set it, quoted, only to refuse a device that runs another version. See the
 [glossary](../reference/glossary.md) for every `Target` field.
 
 ## 3. Add intent

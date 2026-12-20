@@ -2,7 +2,7 @@
 id: GN-2
 title: Executor plan acceptance cases ACC-EXE-109..122
 type: test
-status: open
+status: done
 phase: 1
 adrs:
   - ADR-0016

@@ -12,11 +12,10 @@
         "region": "us-central1",
         "platform": "frr",
         "model": "frr",
-        "software_version": "10.2.1",
         "model_profile": "frr-10",
         "profile_verified": true,
         "in_scope": true,
-        "resolved_sha256": "4d053fc9e31688088a89efd8cd2736d5a1963761e80188edcc3943088bb8b007",
+        "resolved_sha256": "e6b7fd70762cf563dd023beff5500b8ffb8583eadf6103f364ffaea503574b6a",
         "errors": 0,
         "warnings": 0
       }
@@ -26,7 +25,7 @@
   "hashes": [
     {
       "device": "frr-edge-01",
-      "hash": "4d053fc9e31688088a89efd8cd2736d5a1963761e80188edcc3943088bb8b007"
+      "hash": "e6b7fd70762cf563dd023beff5500b8ffb8583eadf6103f364ffaea503574b6a"
     }
   ]
 }

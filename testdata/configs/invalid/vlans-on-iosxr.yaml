@@ -7,7 +7,6 @@ devices:
       region: us-east4
       platform: iosxr
       model: ASR-9901
-      software_version: "7.11.2"
       mgmt_address: 10.0.0.1
     intent:
       layer2:

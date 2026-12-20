@@ -100,8 +100,8 @@ func TestCatalogComplete(t *testing.T) {
 		if k.Title == "" || k.Phase < 1 {
 			t.Errorf("%s: needs a title and a phase", k.ID)
 		}
-		if k.Level != "fake" && k.Level != "lab" {
-			t.Errorf("%s: level %q, want fake or lab", k.ID, k.Level)
+		if k.Level != "fake" && k.Level != "lab" && k.Level != "container" {
+			t.Errorf("%s: level %q, want fake, lab or container", k.ID, k.Level)
 		}
 		if k.Status != "implemented" && k.Status != "planned" {
 			t.Errorf("%s: status %q, want implemented or planned", k.ID, k.Status)
@@ -141,27 +141,39 @@ func TestCatalogComplete(t *testing.T) {
 		}
 	}
 
-	// Test functions and implemented cases must match one to one.
-	funcs := map[string]bool{}
-	files, _ := filepath.Glob(filepath.Join(repoRoot(), "test", "acceptance", "*_test.go"))
-	for _, f := range files {
-		b, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, m := range accFunc.FindAllStringSubmatch(string(b), -1) {
-			funcs[m[1]] = true
+	// Test functions and implemented cases must match one to one. A case's
+	// level says where its test lives: container cases in test/container
+	// (ADR-0055), the others in test/acceptance.
+	funcs := map[string]string{} // test function -> directory it was found in
+	for _, dir := range []string{"acceptance", "container"} {
+		files, _ := filepath.Glob(filepath.Join(repoRoot(), "test", dir, "*_test.go"))
+		for _, f := range files {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, m := range accFunc.FindAllStringSubmatch(string(b), -1) {
+				funcs[m[1]] = dir
+			}
 		}
 	}
 	impl := 0
 	for _, k := range c.Cases {
 		fn := "Test" + strings.ReplaceAll(k.ID, "-", "")
+		dir, found := funcs[fn]
 		if k.Status == "implemented" {
 			impl++
-			if !funcs[fn] {
-				t.Errorf("%s is implemented but %s does not exist", k.ID, fn)
+			want := "acceptance"
+			if k.Level == "container" {
+				want = "container"
 			}
-		} else if funcs[fn] {
+			switch {
+			case !found:
+				t.Errorf("%s is implemented but %s does not exist", k.ID, fn)
+			case dir != want:
+				t.Errorf("%s is level %s, so %s belongs in test/%s, not test/%s", k.ID, k.Level, fn, want, dir)
+			}
+		} else if found {
 			t.Errorf("%s exists but %s is marked planned", fn, k.ID)
 		}
 		delete(funcs, fn)

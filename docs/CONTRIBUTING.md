@@ -91,6 +91,16 @@ changes, vet, lint, vuln, apidiff, unit, fuzz, importer, acceptance and docs
 tests, race, coverage of at least 95%, static build.
 Green means that one command passed on the exact tree being merged.
 
+On GitHub, `.github/workflows/ci.yml` runs the same `task ci` on Linux
+(`ubuntu-latest`) for every pull request to `main` and every push to it.
+That job is the gate for a pull request: it must pass before the pull
+request merges. It pins the same Go release as WSL; upgrade both together.
+Nothing in the Taskfile may depend on WSL or Windows.
+`task test:container` runs the container acceptance level
+([ADR-0055](adr/0055-container-network-acceptance-level.md)) on any host where
+`docker info` shows an engine; it is not part of `task ci`, and the
+`container` job in the same workflow runs it on every pull request.
+
 ## The workflow
 
 Every change follows these steps, in order.

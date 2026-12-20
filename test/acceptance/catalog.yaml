@@ -43,6 +43,20 @@ features:
   - publisher.server.limits
   - publisher.server.shutdown
   - publisher.server.metrics
+  - publisher.sink.layout
+  - publisher.sink.local-atomic
+  - publisher.sink.local-permissions
+  - publisher.sink.push-tls
+  - publisher.sink.push-retry
+  - publisher.sink.push-routing
+  - publisher.sink.gcs-generation
+  - publisher.sink.gcs-auth
+  - publisher.sink.gcs-index
+  - publisher.sink.multi
+  - publisher.sink.status
+  - publisher.sink.idempotent
+  - publisher.sink.config
+  - publisher.sink.no-secrets
   - publisher.previews-no-secrets
   - publisher.bundle.contents
   - publisher.bundle.resolved
@@ -122,6 +136,36 @@ features:
   - executor.precheck.secrets
   - executor.precheck.device-busy
   - executor.precheck.report
+  - executor.plan.read-only
+  - executor.plan.diff
+  - executor.plan.native
+  - executor.plan.removals
+  - executor.plan.scope-full
+  - executor.plan.secrets
+  - executor.plan.exit-codes
+  - executor.plan.formats
+  - executor.plan.parity
+  - executor.plan.sources
+  - executor.plan.drift
+  - executor.plan.stale
+  - executor.plan.multi-device
+  - executor.plan.lab
+  - versions.validator.iosxe
+  - versions.validator.nxos
+  - versions.validator.iosxr
+  - versions.validator.ios
+  - versions.validator.frr
+  - versions.apply
+  - versions.min-version
+  - versions.lab
+  - versions.detected
+  - versions.no-supported-list
+  - versions.firmware-from-unlisted
+  - executor.precheck.feature-version
+  - executor.precheck.unsupported-version
+  - executor.precheck.version-unparseable
+  - executor.precheck.version-recorded
+  - poller.capture.software-version
   - executor.drift.block
   - executor.drift.warn
   - executor.drift.overwrite
@@ -297,6 +341,12 @@ features:
   - security.secrets-never-logged
   - security.tls-verify-default
   - security.tls-insecure-warns
+  # container level (ADR-0055)
+  - container.validator.parity
+  - container.validator.rejects-invalid
+  - container.validator.tls-only
+  - container.logs.secret-scan
+  - chaos.server-killed
 
 cases:
   # ---------------- phase 1: validator ----------------
@@ -420,6 +470,26 @@ cases:
       - SRv6
       - SRv6Locator
       - SRv6StaticSID
+  - id: ACC-VER-006
+    title: With no software version declared, a feature no supported release has is an error
+    given: test/acceptance/testdata/version/frr-srv6-unset.yaml (no target.software_version) and the pinned catalog-old FRR profile, trains 10.0.x to 10.2.x
+    when: gleip validate -f <file> --model-catalog test/acceptance/testdata/version/catalog-old --output json
+    then: SRv6 static SIDs give a CV5102 error saying no supported release has them; exit 1 (ADR-0053 decision 3)
+    phase: 1
+    level: fake
+    status: implemented
+    features:
+      - validator.model-limits
+  - id: ACC-VER-007
+    title: With no software version declared, a feature only some supported releases have is a warning
+    given: test/acceptance/testdata/version/frr-srv6-unset.yaml (no target.software_version) and the pinned catalog-mixed FRR profile, trains 10.2.x to 10.4.x
+    when: gleip validate -f <file> --model-catalog test/acceptance/testdata/version/catalog-mixed --output json
+    then: SRv6 static SIDs and the uA behavior give CV5102 warnings naming 10.3.x and 10.4.x; no errors; exit 0 (ADR-0053 decision 3)
+    phase: 1
+    level: fake
+    status: implemented
+    features:
+      - validator.model-limits
   - id: ACC-CFG-000
     title: Every config field in the schema is accepted by the validator
     given: testdata/configs/device-all-options.yaml
@@ -662,6 +732,137 @@ cases:
     status: planned
     features:
       - publisher.bundle.scale
+
+  - id: ACC-PUB-016
+    title: Local and push sinks store the same layout
+    given: a local folder sink and a push sink to a fake executor
+    when: publish the mock estate
+    then: the folder holds bundles/<id>.json and devices/<region>/<device>/current for every device; the pushed body is byte-identical to bundles/<id>.json; ACC-PUB-024 holds the GCS sink to the same keys and bytes
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.layout
+  - id: ACC-PUB-017
+    title: Local sink writes atomically
+    given: a local sink folder holding an earlier bundle
+    when: publish and kill the publisher after the bundle temp file is written; publish and kill it after the bundle rename and before the index rename; then publish once with no kill
+    then: after each kill every file at a final name is complete and the index still points at an existing bundle; the first kill leaves only a temp file; the clean publish removes stale temp files, writes the bundle before its index and succeeds
+    phase: 2
+    level: fake
+    status: planned
+    notes: open questions - how a black-box test (ADR-0016) kills at exactly those two points, since the ADR-0055 chaos kill (docker kill) has no fixed timing; and how the clean publish treats a lock file the second kill leaves (ADR-0054 file:// locking)
+    features:
+      - publisher.sink.local-atomic
+      - publisher.sink.local
+  - id: ACC-PUB-018
+    title: Local sink files are private, and a bad sink path fails only that sink
+    given: a local sink folder under umask 022; a sink path that does not exist; a sink path that is a regular file
+    when: publish
+    then: bundle and index files have mode 0600 and folders 0700; each bad path fails only its sink, naming the path and the cause, exit 1 as in ACC-PUB-025, and creates nothing at that path
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.local-permissions
+  - id: ACC-PUB-019
+    title: Push verifies the executor TLS certificate
+    given: push sinks to fake executors serving a trusted certificate, a certificate from an untrusted CA, a trusted certificate for another host name, an expired certificate, and plain HTTP
+    when: publish to the trusted sink together with each other sink in turn, then to the plain HTTP one again with the sink's explicit lab-only plain-HTTP opt-in
+    then: the trusted sink succeeds; each bad certificate fails that sink naming certificate verification, exit 1 as in ACC-PUB-014, and its executor receives no request; plain HTTP is refused before any request to any sink with exit 3 naming the opt-in; with the opt-in it is sent and one warning is logged per push; the opt-in never skips certificate verification
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.push-tls
+      - security.tls-verify-default
+  - id: ACC-PUB-020
+    title: Push retries transient failures, not rejections
+    given: a retry policy of 3 attempts with a short backoff; push sinks to fake executors that answer 503 twice then 202, always 503, and 422
+    when: publish once to all three
+    then: the first receives the same bundle id on all three attempts, stores it once, and the result records 3 attempts; the always-503 sink is reported failed after exactly 3 attempts; the 422 gets one attempt and is reported failed with the executor message; the publish exits 1
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.push-retry
+  - id: ACC-PUB-021
+    title: Push reaches every executor of each region in the bundle, and no other
+    given: a region map with two executors each for r1 and r2, one for r4 and none for r3; a bundle with devices in r1, r2 and r3 and none in r4
+    when: publish
+    then: each of the four r1 and r2 executors receives exactly one push, all with identical bytes; the r4 executor receives nothing; r3 is reported unmapped and the publish exits 1; ACC-EXE-044 covers one executor per region
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.push-routing
+      - executor.region.publisher-routing
+  - id: ACC-PUB-022
+    title: GCS writes use generation match
+    given: a fake GCS that enforces ifGenerationMatch and holds the first index write until both publishers have read the index generation; two publishers publishing different bundles to the same device index
+    when: publish from both
+    then: every bundle object is created with ifGenerationMatch=0 and an existing name is never overwritten; no write is unconditional and every index write carries the generation it read; the second index write fails with 412, re-reads and retries; the final index points at the bundle with the later created time and never moves back
+    phase: 4
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.gcs-generation
+      - publisher.bundle.write-once
+  - id: ACC-PUB-023
+    title: GCS authentication failures are clear and never logged with secrets
+    given: a working local sink beside a fake GCS sink with no ADC credentials at all; the same with a registered token the fake rejects with 401; and with one it rejects with 403; each token and key is a registered secret
+    when: publish at log level trace
+    then: each case fails only the GCS sink with a cause that tells the three apart (no credentials, rejected, not permitted), exit 1; no registered token, key or Authorization header value appears in any log line, result or error output
+    phase: 4
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.gcs-auth
+      - security.secrets-never-logged
+  - id: ACC-PUB-024
+    title: The GCS index is what executors read
+    given: the same publish to a fake GCS and to a local sink; an executor for one region sourcing from the fake GCS
+    when: the executor polls
+    then: keys and bytes under bundles/ and devices/ equal those of the local sink; the fake request log shows the executor listing devices/<region>/, then reading each current and the bundle it names, and nothing under other regions; its results name that bundle id for each device
+    phase: 4
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.gcs-index
+      - publisher.bundle.index
+  - id: ACC-PUB-025
+    title: Several sinks in one publish report per sink
+    given: a local sink, a working push sink and a push sink to an executor that answers 500 (the GCS sink joins in phase 4)
+    when: publish, then publish again after the executor recovers
+    then: the first result lists each sink with ok or failed and cause, the working sinks complete, exit 1; after the second every sink holds each bundle id once and unchanged (ACC-PUB-012), every index points at an existing bundle, the recovered sink holds the new bundle, exit 0
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.multi
+      - publisher.sink.status
+      - publisher.sink.idempotent
+  - id: ACC-PUB-026
+    title: Sinks are configured by flag, environment, env file or config file
+    given: four different file:// folders, A by --sink, B by GLEIP_PUBLISHER_SINKS, C by a GLEIP_PUBLISHER_SINKS line in an --env-file, D by the config file
+    when: gleip publish with all four, then with each higher source removed in turn; then an unknown scheme (ftp://x), a push URL with no host, and no sink at all, each at start-up of the publisher server and in gleip publish; from phase 4 also gs:// with no bucket
+    then: the bundle lands only in A, then only in B, then only in C, then only in D, and the result lists the effective sinks; each bad value exits 3 naming the cause before anything is written to any sink; no sink at all exits 3 naming the missing key, as ADR-0054 states for every required key
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.config
+  - id: ACC-PUB-027
+    title: Nothing a sink writes holds a secret value
+    given: a config with secret refs whose values are registered; any credential the push sink uses is registered too
+    when: publish to the local and push sinks at log level trace, and scan every written object, push request body and header (apart from the push's own authentication), log line, result and error (the GCS sink joins through ACC-PUB-023)
+    then: only ref strings appear; no registered value appears anywhere scanned
+    phase: 2
+    level: fake
+    status: planned
+    features:
+      - publisher.sink.no-secrets
+      - publisher.previews-no-secrets
 
   - id: ACC-PUB-028
     title: Publisher server endpoints
@@ -1784,10 +1985,10 @@ cases:
     features:
       - executor.precheck.model
   - id: ACC-EXE-101
-    title: The running software must match target.software_version
-    given: target.software_version 17.12.4 on a fake running 17.9.5; then one running 17.12.4
+    title: A set target.software_version must match the device
+    given: target.software_version 17.12.4 on a fake running 17.15.6; then one running 17.12.4; then the field unset (ADR-0053)
     when: apply
-    then: the first fails precheck naming both versions; the second passes; a firmware upgrade bundle checks the version before the upgrade against software_version, not target_version
+    then: a set version that differs gives status failed, phase precheck, naming both versions, zero writes (not blocked_unsupported_version, which is only for a release outside the supported list); a matching one passes; unset, the detected version decides; a firmware upgrade bundle compares the detected pre-upgrade version, not target_version
     phase: 3
     level: fake
     status: planned
@@ -1867,6 +2068,156 @@ cases:
     status: planned
     features:
       - executor.precheck.report
+
+  - id: ACC-EXE-109
+    title: Plan never writes, on any transport
+    given: a recording fake device for each transport, each failing the test on any request that is not a read
+    when: gleip plan and POST /v1/plan for a bundle with changes
+    then: zero write requests; no datastore lock held and no candidate left open on the device; no write lock taken (ACC-EXE-055); no backup (ACC-EXE-092); baseline, baseline history and last-applied bundle hash unchanged
+    phase: 3
+    level: fake
+    status: planned
+    notes: RESTCONF in phase 3; each later transport adds its run (5 NETCONF, 7 NX-API, 8 IOS XR, 10 SSH CLI)
+    features:
+      - executor.plan.read-only
+  - id: ACC-EXE-110
+    title: Plan shows each change by path with old and new value
+    given: a device where a description changes, a VLAN is added and an NTP server is added
+    when: plan
+    then: exactly three changes, each with path, operation (add, change, remove), old and new value; nothing else listed; a golden matches
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.diff
+  - id: ACC-EXE-111
+    title: Native blocks are planned by reading the same path back
+    given: native yang and nxapi entries, unchanged and changed; a native cli entry
+    when: plan
+    then: unchanged yang and nxapi show no change; changed ones show the path; cli lines are compared to the matching running-config section and marked best effort
+    phase: 3
+    level: fake
+    status: planned
+    notes: yang entries run in phase 3 over RESTCONF; nxapi entries need the NX-API transport (phase 7); how a cli entry is read back before SSH CLI (phase 10) is not yet decided
+    features:
+      - executor.plan.native
+  - id: ACC-EXE-112
+    title: Removals are shown explicitly
+    given: managed full lists with extra items on the device, plus one listed item to add and one to change; managed merge lists with extra items
+    when: plan
+    then: full lists show each extra item as one remove; merge lists show none; the summary counts match the listed adds, changes and removes
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.removals
+  - id: ACC-EXE-113
+    title: Plan with scope full warns before anything is removed from management
+    given: intent scope full with and without the management access config the executor itself uses
+    when: plan, then apply of the same bundle
+    then: without it, the plan flags every management-path removal as a lockout risk and apply refuses before any write; with it, the plan shows no management removal
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.scope-full
+      - executor.scope-full
+  - id: ACC-EXE-114
+    title: Plans never contain secret values
+    given: changed passwords, keys and communities
+    when: plan in every output format
+    then: secret fields show changed or unchanged with the ref name, never a value (new, or the old one read from the device), a hash or a length
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.secrets
+      - security.secrets-never-logged
+  - id: ACC-EXE-115
+    title: Plan exit codes
+    given: a one-device bundle with no changes; one with changes; a 3-device bundle where one device fails precheck; a 3-device bundle where all three fail precheck; a one-device bundle blocked by drift
+    when: gleip plan on each
+    then: no changes and changes both give 0, and the JSON summary says has_changes false or true; one device failing precheck gives 1; all failing gives 2; the drift-blocked device gives 4; zero write requests in every run
+    phase: 3
+    level: fake
+    status: planned
+    notes: several devices with only some blocked by drift follow ACC-EXE-014 (exit 1); several devices all blocked follow ACC-EXE-008 (exit 4)
+    features:
+      - executor.plan.exit-codes
+  - id: ACC-EXE-116
+    title: Plan output formats
+    given: the same plan
+    when: gleip plan with --output table, json, yaml, no --output, and an unknown format
+    then: table, json and yaml each match a golden; json and yaml hold the same content; no --output gives table, as in gleip validate; an unknown format exits 3 before any device is contacted
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.formats
+  - id: ACC-EXE-117
+    title: CLI plan and the plan endpoint give the same result
+    given: the same bundle and device
+    when: gleip plan --output json and POST /v1/plan
+    then: byte-identical JSON apart from job id and timestamps
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.parity
+  - id: ACC-EXE-118
+    title: Plan accepts a bundle from every source
+    given: the same bundle as a file, a local folder index, a push body and a GCS object
+    when: plan from each
+    then: byte-identical plan JSON from each source, apart from job id, timestamps and any field naming the source
+    phase: 4
+    level: fake
+    status: planned
+    features:
+      - executor.plan.sources
+  - id: ACC-EXE-119
+    title: Plan runs the drift check and says what apply would do
+    given: a drifted device under on_drift block, warn and overwrite; a device with no baseline under on_missing_baseline block and adopt
+    when: plan
+    then: the plan shows the drift diff and the outcome apply would have (blocked_drift; apply with a drift warning; apply over the drift); with no baseline it shows blocked_no_baseline, or the live config that would be adopted; zero write requests and no baseline stored
+    phase: 3
+    level: fake
+    status: planned
+    notes: extends ACC-EXE-016, which covers the read-only guarantee for one drifted device
+    features:
+      - executor.plan.drift
+      - executor.drift.plan-read-only
+  - id: ACC-EXE-120
+    title: A stale plan is not applied blindly
+    given: a plan taken for a device with on_drift overwrite; then once with the device left unchanged, and once with the device changed by hand so a new plan would differ
+    when: apply referencing the plan id, and a plain apply without a plan id
+    then: on the unchanged device apply re-plans, the plan matches, and exactly the planned steps are written; on the changed device apply refuses with plan_stale and both diffs, with zero write requests; a plain apply re-plans as normal and does not look for a plan id
+    phase: 3
+    level: fake
+    status: planned
+    notes: with on_drift block the drift guard answers first (blocked_drift, ACC-EXE-003), so this case uses overwrite
+    features:
+      - executor.plan.stale
+  - id: ACC-EXE-121
+    title: Plan covers many devices without touching other regions
+    given: the mock estate bundle and a recording fake for each of its 5 devices
+    when: gleip plan --region us-central1
+    then: plans for the 3 in-region devices; the other 2 listed as out_of_region with no diff; their fakes receive zero requests
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.plan.multi-device
+      - executor.region-filter
+  - id: ACC-EXE-122
+    title: Real devices plan without writes and agree with apply
+    given: containerlab Cat8000v, XRd and Nexus 9000v
+    when: plan, apply, plan again
+    then: the device config hash is unchanged by the first plan; the config difference made by apply equals the changes the plan showed; the last plan is empty
+    phase: 10
+    level: lab
+    status: planned
+    features:
+      - executor.plan.lab
 
   - id: ACC-EXE-123
     title: Local folder source picks up new bundles
@@ -2855,69 +3206,6 @@ cases:
     features:
       - poller.schedule.metrics
 
-  - id: ACC-POL-041
-    title: Poller server endpoints
-    given: poller serve --region r
-    when: POST /v1/capture, POST /v1/devices, GET /v1/devices/{name}/capture and /report, /healthz, /readyz, /version, /metrics
-    then: /healthz, /readyz, /version and /metrics answer 200 (/metrics in Prometheus text); each /v1 route answers with its documented status; unknown routes 404; wrong methods 405
-    phase: 3
-    level: fake
-    status: planned
-    features:
-      - poller.server.endpoints
-  - id: ACC-POL-042
-    title: Poller API uses verified TLS and optional mTLS
-    given: poller serve with --tls-cert and --tls-key, then with --client-ca added, then with --insecure-http
-    when: call over plain HTTP, from a client that does not trust the server certificate, from one that does; with --client-ca also with no client certificate, one signed by another CA, and one signed by the client CA
-    then: with TLS only the trusting client succeeds; with --client-ca only the CA-signed client certificate succeeds; with --insecure-http plain HTTP works and a warning is logged
-    phase: 3
-    level: fake
-    status: planned
-    features:
-      - poller.server.tls
-      - security.tls-verify-default
-  - id: ACC-POL-043
-    title: Poller server rejects malformed, oversized and unknown requests
-    given: poller serve with a small max_body_bytes and one known device
-    when: POST /v1/capture with broken JSON, with a body over the limit, and for an unknown device; GET /v1/devices/{name}/capture for an unknown device
-    then: 400, 413, 404 and 404, each with a JSON error body; no device is contacted and no capture is written; the server stays up
-    phase: 3
-    level: fake
-    status: planned
-    features:
-      - poller.server.limits
-  - id: ACC-POL-044
-    title: Poller refuses devices outside its region
-    given: poller --region us-central1
-    when: POST /v1/devices and POST /v1/capture for a us-east4 device
-    then: 409 naming the device region; the device is never contacted
-    phase: 3
-    level: fake
-    status: planned
-    features:
-      - poller.server.region
-  - id: ACC-POL-045
-    title: Poller outputs never hold a secret value
-    given: real secret values registered for a fake whose config has passwords, keys and communities
-    when: capture, then scan YAML, report, logs, metrics and API responses
-    then: no registered value appears; secrets show as capture://unresolved placeholders
-    phase: 3
-    level: fake
-    status: planned
-    features:
-      - poller.server.secret-scan
-      - poller.secrets-never-written
-  - id: ACC-POL-046
-    title: Poller writes nothing to devices on any code path
-    given: a driver wrapper that fails on any write call; captures that succeed, fail, time out and hit unparseable config
-    when: run the poller and gleip capture
-    then: zero write calls on every path, including error handling and retries
-    phase: 3
-    level: fake
-    status: planned
-    features:
-      - poller.server.no-writes
-      - poller.read-only
   # ---------------- per-area config apply (phase 3, XE first) ----------------
   # Each: apply the area from device-all-options on a fake, capture back, plan empty, apply twice = no writes.
   - id: ACC-CFG-001
@@ -3410,3 +3698,294 @@ cases:
     status: planned
     features:
       - tester.run
+
+  # ---------------- vendor version matrix (ADR-0016) ----------------
+  # Trains come from each model profile's software.supported, read from
+  # GET /v1/models at run time; each train is a subtest of its platform case.
+  - id: ACC-VER-001
+    title: IOS XE validates at every supported train
+    given: each IOS XE model profile with its software.supported trains, and a valid fixture holding that model
+    when: validate the fixture at each train, at 0.0.1, and with an NX-API block added
+    then: no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102; the NX-API block gives CV3002; a profile with no trains or no fixture fails
+    phase: 2
+    level: fake
+    status: planned
+    notes: blocked until the Cisco profiles carry software.supported trains with a cited Last Date of Support, and the fixtures use those trains (ADR-0016 vendor version matrix)
+    features:
+      - versions.validator.iosxe
+  - id: ACC-VER-002
+    title: NX-OS validates at every supported train
+    given: each NX-OS model profile with its trains, and a valid fixture holding that model
+    when: validate at each train, at 0.0.1, and with restconf turned on
+    then: as ACC-VER-001; restconf gives CV3002
+    phase: 2
+    level: fake
+    status: planned
+    notes: blocked as ACC-VER-001
+    features:
+      - versions.validator.nxos
+  - id: ACC-VER-003
+    title: IOS XR validates at every supported train
+    given: each IOS XR model profile with its trains, and a valid fixture holding that model
+    when: validate at each train, at 0.0.1, and with restconf turned on
+    then: as ACC-VER-001; restconf gives CV3002
+    phase: 2
+    level: fake
+    status: planned
+    notes: blocked as ACC-VER-001
+    features:
+      - versions.validator.iosxr
+  - id: ACC-VER-004
+    title: Classic IOS validates at every supported train
+    given: each classic IOS model profile with its trains, and a valid fixture holding that model
+    when: validate at each train, at 0.0.1, and with restconf turned on
+    then: as ACC-VER-001; restconf gives CV3002
+    phase: 2
+    level: fake
+    status: planned
+    notes: blocked as ACC-VER-001; rebuild suffixes such as 15.2(7)E9 already match train 15.2(7)E (GN-5)
+    features:
+      - versions.validator.ios
+  - id: ACC-VER-005
+    title: FRR validates at every supported train
+    given: each FRR model profile with its trains, and a valid fixture holding that model
+    when: validate at each train, at 0.0.1, and with restconf turned on
+    then: no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102 and makes the config invalid (verified profile); restconf gives CV3002
+    phase: 1
+    level: fake
+    status: implemented
+    features:
+      - versions.validator.frr
+  - id: ACC-VER-101
+    title: Every platform applies and round trips at every supported train, with the version detected
+    given: for each platform and train, a fake of that platform reporting that version, and the platform full fixture with no target.software_version (ADR-0053)
+    when: apply, plan, capture
+    then: precheck accepts the detected train; version-gated features at or above their minimum apply, ones below it are refused at precheck with zero writes; the second plan is empty and the capture equals the resolved intent at every train
+    phase: 3
+    level: fake
+    status: planned
+    notes: IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR and ADR-0047..0051 vendors in their own executor phase
+    features:
+      - versions.apply
+      - versions.detected
+  - id: ACC-VER-102
+    title: Config types are gated by their minimum version per platform
+    given: the ADR-0036 platforms and min_version options on every config type
+    when: validate each type at the train just below and at its min_version on each platform
+    then: below gives CV5102 naming the type and the minimum; at the minimum passes; a type with no platforms tag fails the catalog check
+    phase: 2
+    level: fake
+    status: planned
+    notes: needs the ADR-0036 proto options, which do not exist yet
+    features:
+      - versions.min-version
+  - id: ACC-VER-103
+    title: Real devices at each lab-available train apply and round trip
+    given: containerlab images of each train available for Cat8000v, XRd, Nexus 9000v and FRR
+    when: apply the platform full fixture, plan, capture
+    then: empty plan and matching capture on each image
+    phase: 10
+    level: lab
+    status: planned
+    features:
+      - versions.lab
+  - id: ACC-VER-104
+    title: A device on a release outside software.supported is refused at precheck
+    given: a fixture with no target.software_version; a fake reporting a release not in the profile list
+    when: apply, and gleip plan
+    then: status blocked_unsupported_version naming the detected release and the supported list; exit 4; zero writes
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.precheck.unsupported-version
+  - id: ACC-VER-105
+    title: An unreadable version is refused, never assumed
+    given: fakes whose version output is empty, garbled, or in an unknown format; and a profile with no software.supported list
+    when: apply
+    then: each is refused at precheck with blocked_unsupported_version and the cause; exit 4; zero writes
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.precheck.version-unparseable
+  - id: ACC-VER-106
+    title: The detected version is recorded
+    given: a fixture with no target.software_version
+    when: apply, then read results and GET /v1/jobs/{id}
+    then: both show the detected version and the supported train it matched
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.precheck.version-recorded
+  - id: ACC-VER-107
+    title: Version formats parse per platform
+    given: fakes reporting 17.12.4 (IOS XE), 10.4(3) (NX-OS), 24.4.2 (IOS XR), 15.2(7)E9 (classic IOS) and 10.7.1 (FRR)
+    when: apply against profiles listing the matching trains
+    then: each is matched to its train and accepted; a release one train outside each list is refused
+    phase: 3
+    level: fake
+    status: planned
+    notes: IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR in its executor phase
+    features:
+      - versions.detected
+  - id: ACC-VER-108
+    title: A profile with no supported list skips the offline train check and precheck refuses the device
+    given: a model profile with no software.supported list, and a config for that model with no software_version
+    when: validate, then apply against a fake
+    then: the validator runs no per-train check for that model; precheck refuses the device with blocked_unsupported_version, exit 4, zero writes
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - versions.no-supported-list
+  - id: ACC-VER-109
+    title: A device on an unlisted release may take a firmware-only upgrade to a supported release
+    given: a fake reporting a release outside software.supported; one bundle changing only firmware to a supported target_version, another also changing other intent
+    when: apply each
+    then: the firmware-only bundle passes precheck and upgrades; the rest of the intent applies only after the reload, once the detected version is listed; the mixed bundle is refused before any write with blocked_unsupported_version
+    phase: 9
+    level: fake
+    status: planned
+    features:
+      - versions.firmware-from-unlisted
+  - id: ACC-VER-110
+    title: A supported release too old for a version-gated feature is refused before any write
+    given: a fake on a supported release below a feature's feature_min_version, and intent that uses that feature
+    when: apply
+    then: status blocked_feature_version, exit 4, zero writes, naming the feature, its minimum and the detected version; the same intent on a release at or above the minimum applies
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - executor.precheck.feature-version
+  - id: ACC-POL-040
+    title: Capture records the detected version and flags unsupported releases
+    given: fakes on a supported and an unsupported release
+    when: capture
+    then: facts.software_version holds the detected release; target.software_version is not written; the unsupported device gets a report entry naming the release and the supported list
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - poller.capture.software-version
+
+  - id: ACC-POL-041
+    title: Poller server endpoints
+    given: poller serve --region r
+    when: POST /v1/capture, POST /v1/devices, GET /v1/devices/{name}/capture and /report, /healthz, /readyz, /version, /metrics
+    then: /healthz, /readyz, /version and /metrics answer 200 (/metrics in Prometheus text); each /v1 route answers with its documented status; unknown routes 404; wrong methods 405
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - poller.server.endpoints
+  - id: ACC-POL-042
+    title: Poller API uses verified TLS and optional mTLS
+    given: poller serve with --tls-cert and --tls-key, then with --client-ca added, then with --insecure-http
+    when: call over plain HTTP, from a client that does not trust the server certificate, from one that does; with --client-ca also with no client certificate, one signed by another CA, and one signed by the client CA
+    then: with TLS only the trusting client succeeds; with --client-ca only the CA-signed client certificate succeeds; with --insecure-http plain HTTP works and a warning is logged
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - poller.server.tls
+      - security.tls-verify-default
+  - id: ACC-POL-043
+    title: Poller server rejects malformed, oversized and unknown requests
+    given: poller serve with a small max_body_bytes and one known device
+    when: POST /v1/capture with broken JSON, with a body over the limit, and for an unknown device; GET /v1/devices/{name}/capture for an unknown device
+    then: 400, 413, 404 and 404, each with a JSON error body; no device is contacted and no capture is written; the server stays up
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - poller.server.limits
+  - id: ACC-POL-044
+    title: Poller refuses devices outside its region
+    given: poller --region us-central1
+    when: POST /v1/devices and POST /v1/capture for a us-east4 device
+    then: 409 naming the device region; the device is never contacted
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - poller.server.region
+  - id: ACC-POL-045
+    title: Poller outputs never hold a secret value
+    given: real secret values registered for a fake whose config has passwords, keys and communities
+    when: capture, then scan YAML, report, logs, metrics and API responses
+    then: no registered value appears; secrets show as capture://unresolved placeholders
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - poller.server.secret-scan
+      - poller.secrets-never-written
+  - id: ACC-POL-046
+    title: Poller writes nothing to devices on any code path
+    given: a driver wrapper that fails on any write call; captures that succeed, fail, time out and hit unparseable config
+    when: run the poller and gleip capture
+    then: zero write calls on every path, including error handling and retries
+    phase: 3
+    level: fake
+    status: planned
+    features:
+      - poller.server.no-writes
+      - poller.read-only
+
+  # ---------------- container level (ADR-0055) ----------------
+  # Go tests in test/container (//go:build container), run by
+  # task test:container and the CI container job, never by task ci.
+  - id: ACC-CTR-001
+    title: Validator in a container gives the in-process report for every valid config
+    given: a per-run management network and gleip validator serve in a container, TLS from a per-run CA
+    when: each config under testdata/configs, test/acceptance/testdata/all-fields and demo is POSTed to /v1/validate over verified TLS
+    then: status and body equal the in-process validator service on the same bytes
+    phase: 1
+    level: container
+    status: implemented
+    notes: demo holds two intentionally invalid files; they are compared the same way
+    features:
+      - container.validator.parity
+  - id: ACC-CTR-002
+    title: Validator in a container rejects every invalid fixture with its expected code
+    given: the validator container from ACC-CTR-001
+    when: each testdata/configs/invalid file is POSTed to /v1/validate
+    then: 422, valid false, and the issue named in the file's expect header
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.validator.rejects-invalid
+  - id: ACC-CTR-003
+    title: Validator container refuses plain HTTP
+    given: the validator container from ACC-CTR-001
+    when: a plain HTTP request is sent to its TLS port
+    then: no 200 response; the server answers only over TLS
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.validator.tls-only
+  - id: ACC-CTR-004
+    title: Container responses and logs hold no run secret
+    given: the validator container after ACC-CTR-001 to 003
+    when: a config with a run-unique plaintext password is POSTed, then the response and docker logs are scanned for it and for the run's private keys
+    then: the config is rejected with CV2004, no secret or key material appears, and only then are the logs written to the evidence folder
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.logs.secret-scan
+  - id: ACC-CHAOS-001
+    title: Executor container killed mid-apply leaves no device half-applied
+    given: a config topology with executor and device containers
+    when: docker kill of the executor while it applies
+    then: no device left mid-apply; per-device lock released; restart resumes or reports failed
+    phase: 3
+    level: container
+    status: planned
+    features:
+      - chaos.server-killed

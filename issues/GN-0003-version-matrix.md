@@ -2,7 +2,7 @@
 id: GN-3
 title: Vendor version matrix and ADR-0053 acceptance cases
 type: test
-status: open
+status: done
 phase: 1
 adrs:
   - ADR-0016
