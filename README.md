@@ -1,14 +1,21 @@
 # Gleipnet
 
-The configuration layer for Cisco IOS XE, NX-OS, IOS XR and classic IOS
-devices. It is one Go binary with four parts:
+A configuration layer for network devices from many vendors. You describe what
+each device should look like in one YAML file of vendor-neutral intent, such
+as "VLAN 10 is called USERS". Gleipnet checks it. Later phases will publish it
+and apply it to each device through that device's own API. You do not write
+vendor commands or templates.
+
+The CLI is `gleip`. It is one Go binary with four parts:
 
 | Part | What it does | Status |
 |---|---|---|
-| Validator | Checks a multi-device config file. Public Go library, CLI and HTTP server. | Phase 1 (this) |
-| Publisher | Takes a config by API, validates it, and publishes a bundle. | Phase 2 |
-| Executor | Regional. Applies bundles to its own region's devices, with a drift guard. | Phase 3 |
-| Poller | Regional and read-only. Captures device config into YAML and reports gaps. | Phase 3b |
+| Validator | Checks a multi-device config file. Public Go library, CLI, HTTP and gRPC server. | Built (phase 1) |
+| Publisher | Takes a config by API, validates it, and publishes a bundle. | Planned (phase 2) |
+| Executor | Regional. Applies bundles to its own region's devices, with a drift guard. | Planned (phase 3) |
+| Poller | Regional and read-only. Captures device config into YAML and reports gaps. | Planned (phase 3b) |
+
+Nothing in Gleipnet can change a device yet: only the validator is built.
 
 **Goal.** A simpler way to build and manage enterprise-grade network hardware
 as code, at any scale: from one device to thousands across thousands of sites
@@ -16,19 +23,47 @@ in many regions. In priority order: safety, static stability, infrastructure as
 code, repeatability, simplicity, scale ([ADR-0012](docs/adr/0012-project-goals.md)).
 Design decisions are recorded in [docs/adr](docs/adr/README.md).
 
-**Scope.** Gleipnet is the config layer only. Authorization, change tickets,
-approvals, change windows and rollout order belong to the upstream application
-that decides what may call Gleipnet.
+## Platforms
 
-**Out of scope.** Controller-managed platforms are not attempted:
+One intent format covers every platform. A platform adds a `platform` value,
+capability rules, model profiles, a driver and a poller mapping; it does not
+add vendor-shaped intent fields ([ADR-0019](docs/adr/0019-multi-vendor-platform-roadmap.md)).
 
-- Cisco ACI
-- Meraki
-- Catalyst Center
-- Catalyst SD-WAN (controller mode)
-- Nexus Dashboard Fabric Controller (NDFC)
+| `platform` | Vendor / OS | Validator | Decision |
+|---|---|---|---|
+| `iosxe` | Cisco IOS XE | Built | Original scope |
+| `nxos` | Cisco NX-OS | Built | Original scope |
+| `iosxr` | Cisco IOS XR | Built | Original scope |
+| `ios` | Cisco classic IOS | Built | Original scope |
+| `frr` | FRRouting (routing config only) | Built | [ADR-0046](docs/adr/0046-frr-platform.md), accepted |
+| `eos` | Arista EOS | Planned | [ADR-0047](docs/adr/0047-arista-eos-platform.md), proposed |
+| `junos` | Juniper Junos and Junos Evolved | Planned | [ADR-0048](docs/adr/0048-juniper-junos-platform.md), proposed |
+| `sonic` | SONiC | Planned | [ADR-0049](docs/adr/0049-sonic-platform.md), proposed |
+| `srlinux` | Nokia SR Linux | Planned | [ADR-0050](docs/adr/0050-nokia-srlinux-platform.md), proposed |
+| `aoscx` | HPE Aruba AOS-CX | Planned | [ADR-0051](docs/adr/0051-aruba-aoscx-platform.md), proposed |
 
-The validator rejects `target.mode: controller` (CV3001).
+Each platform lands in its own phase with the same gates: driver conformance,
+idempotency, drift guard, rollback, and acceptance tests.
+
+## Scope
+
+Gleipnet is the config layer only. Authorization, change tickets, approvals,
+change windows and rollout order belong to the upstream application that
+decides what may call Gleipnet.
+
+**Out of scope.** Controller-managed platforms are not attempted, because the
+controller owns the device's configuration
+([ADR-0011](docs/adr/0011-controller-platforms-out-of-scope.md)):
+
+- Cisco ACI, Meraki, Catalyst Center, Catalyst SD-WAN (controller mode) and
+  Nexus Dashboard Fabric Controller (NDFC)
+- Juniper Mist, Aruba Central, Ubiquiti UniFi, and any vendor's SD-WAN in
+  controller mode ([ADR-0019](docs/adr/0019-multi-vendor-platform-roadmap.md),
+  proposed)
+
+The validator rejects `target.mode: controller` (CV3001). ADR-0019 also puts
+cloud provider networking (AWS VPC, GCP VPC, Azure VNet) out of scope; virtual
+routers running in a cloud are ordinary devices.
 
 ## Validate a config
 
@@ -49,12 +84,13 @@ Schema.
 ## Run the validator server
 
 ```sh
-gleip validator serve --tls-cert server.pem --tls-key server-key.pem [--client-ca ca.pem]
+gleip validator serve --tls-cert server.pem --tls-key server-key.pem [--client-ca ca.pem] [--grpc-listen :9443]
 ```
 
 TLS is on by default. Adding `--client-ca` turns on mutual TLS.
 `--insecure-http` serves plain HTTP and logs a warning; use it only for local
-development.
+development. `--grpc-listen` also serves the gRPC `ValidatorService` with the
+same TLS settings.
 
 | Endpoint | Purpose |
 |---|---|
@@ -80,10 +116,10 @@ A test and the depguard lint rule enforce this. Add your own checks with
 `validate.WithRules`. Supply your own model profiles with
 `validate.WithModelCatalog`.
 
-**Model profiles are unverified.** The shipped profiles in
-`validate/models/` are `verified: false` and have no datasheet citation yet.
-Their findings are therefore warnings, not errors. Set `verified: true` only
-after checking every value against the cited Cisco datasheet.
+**Model profiles.** Each profile in `validate/models/` says whether it is
+verified. A verified profile cites its source and check date; its findings are
+errors. An unverified profile's findings are warnings. Today only `frr-10` is
+verified; the Cisco profiles still need their datasheet citations.
 
 ## Develop
 
@@ -98,3 +134,9 @@ task --list
 
 On Windows with Smart App Control on, unsigned test binaries are blocked.
 Run the tasks in WSL. `test:race` needs a C compiler (`gcc`).
+
+To change Gleipnet, follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): issue,
+worktree branch, reviews, `task ci`, squash merge ([ADR-0052](docs/adr/0052-contribution-workflow.md)).
+
+Commit subjects follow Conventional Commits; Release Please builds versions and
+the changelog from them ([ADR-0018](docs/adr/0018-release-please.md)).

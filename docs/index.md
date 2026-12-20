@@ -5,8 +5,11 @@ nav_order: 1
 
 # Gleipnet
 
-Gleipnet is a configuration layer for Cisco network devices. It covers four
-operating system families: IOS XE, NX-OS, IOS XR and classic IOS.
+Gleipnet is a configuration layer for network devices from many vendors.
+The validator covers Cisco IOS XE, NX-OS, IOS XR and classic IOS, and FRRouting
+([ADR-0046](adr/0046-frr-platform.md)). Arista EOS, Juniper Junos, SONiC, Nokia
+SR Linux and HPE Aruba AOS-CX are proposed next
+([ADR-0019](adr/0019-multi-vendor-platform-roadmap.md)).
 
 You describe what each device should look like in one YAML file. Gleipnet
 checks that file, and later phases will publish it and apply it to devices.
@@ -49,8 +52,10 @@ and change windows belong to the application that calls Gleipnet
 ([ADR-0001](adr/0001-config-layer-only.md)).
 
 Controller-managed platforms are out of scope: Cisco ACI, Meraki, Catalyst
-Center, Catalyst SD-WAN in controller mode, and Nexus Dashboard Fabric
-Controller ([ADR-0011](adr/0011-controller-platforms-out-of-scope.md)).
+Center, Catalyst SD-WAN in controller mode, Nexus Dashboard Fabric
+Controller ([ADR-0011](adr/0011-controller-platforms-out-of-scope.md)), and
+other vendors' controllers such as Juniper Mist, Aruba Central and UniFi
+([ADR-0019](adr/0019-multi-vendor-platform-roadmap.md), proposed).
 
 ## Sections
 
@@ -61,6 +66,7 @@ Controller ([ADR-0011](adr/0011-controller-platforms-out-of-scope.md)).
 - [Acceptance tests](acceptance/index.md): how every feature and config item is tested.
 - [Decisions (ADRs)](adr/README.md): every design decision and its reasons.
 - [Repo agents](agents.md): the specialist agents that work on this repo.
+- [Contributing](CONTRIBUTING.md): rules, issues, reviews and the merge workflow.
 
 ## Quick start
 

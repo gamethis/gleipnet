@@ -92,6 +92,10 @@ tasks:
     desc: Regenerate docs/acceptance/catalog.md from test/acceptance/catalog.yaml
     cmds: ["go test -count=1 -run '^TestCatalogPage$' ./test/acceptance -update"]
 
+  issues:index:
+    desc: Check issue files and regenerate issues/README.md (ADR-0052)
+    cmds: ["go test -count=1 -run '^TestIssues$' ./test/issues -update"]
+
   test:docs:
     desc: Re-run every command and file shown on the docs site; check generated pages (ADR-0014)
     cmds: ["go test -count=1 ./test/docs"]

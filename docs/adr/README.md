@@ -67,3 +67,4 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0049](./0049-sonic-platform.md) | SONiC is a supported platform, through CONFIG_DB and its FRR routing | Proposed |
 | [0050](./0050-nokia-srlinux-platform.md) | Nokia SR Linux is a supported platform, driven over gNMI | Proposed |
 | [0051](./0051-aruba-aoscx-platform.md) | HPE Aruba AOS-CX is a supported platform, for self-managed switches | Proposed |
+| [0052](./0052-contribution-workflow.md) | Changes reach main through issue, branch, reviews and a squash merge | Accepted |

@@ -1,0 +1,16 @@
+# Risky paths: where a mistake can harm a running network or leak a credential.
+# What a change here needs is in ADR-0052. One path prefix per line.
+internal/executor/
+internal/driver/
+internal/workflow/
+internal/baseline/
+internal/selector/
+internal/source/
+internal/poller/
+internal/secrets/
+internal/redact/
+internal/gcs/
+internal/validatorsvc/server.go
+internal/validatorsvc/grpc.go
+internal/config/
+.githooks/

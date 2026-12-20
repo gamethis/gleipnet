@@ -1,7 +1,7 @@
 # GitHub Pages site for gleip (ADR-0014).
 # Built by .github/workflows/pages.yml with GitHub's built-in Jekyll.
 title: Gleipnet
-description: Configuration layer for Cisco IOS XE, NX-OS, IOS XR and classic IOS devices.
+description: Configuration layer for network devices from many vendors.
 theme: jekyll-theme-primer
 markdown: kramdown
 kramdown:

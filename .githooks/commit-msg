@@ -1,6 +1,88 @@
 #!/bin/sh
-# Release Please reads conventional commits (ADR-0018): type(scope)!: summary
-head -n1 "$1" | grep -Eq '^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+' && exit 0
-case "$(head -n1 "$1")" in Merge*|fixup!*|squash!*) exit 0;; esac
-echo "commit-msg: use a conventional commit, e.g. 'feat(validator): add CV2018' (ADR-0018)" >&2
-exit 1
+# Commit message checks.
+# On master only (branch commits are free-form): a conventional subject,
+# because Release Please reads it (ADR-0018), and the trailers the
+# contribution workflow requires (ADR-0052, docs/CONTRIBUTING.md). The
+# trailers prove the steps were recorded, not that they ran.
+fail() { echo "commit-msg: $*" >&2; exit 1; }
+
+# Branch commits are free-form; only what lands on master is checked.
+# A detached HEAD (rebase in progress) is not master.
+branch=$(git symbolic-ref --short -q HEAD)
+case "$branch" in main|master) ;; *) exit 0;; esac
+
+# Read the message once, without CRs, so CRLF files check like LF ones.
+text=$(tr -d '\r' < "$1")
+subject=$(printf '%s\n' "$text" | head -n1)
+
+# Changes land on master only as squash merges, so a real merge is refused:
+# its commits never passed these checks.
+[ -f "$(git rev-parse --git-path MERGE_HEAD)" ] &&
+	fail "no merge commits on $branch: use 'git merge --squash' (ADR-0052)"
+
+printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+' ||
+	fail "use a conventional commit, e.g. 'feat(validator): add CV2018' (ADR-0018)"
+
+# Every path the commit adds, changes or removes: renames list both names.
+# -z keeps names with quotes, tabs or non-ASCII unquoted, so prefixes and
+# suffixes still match; a newline in a name splits it, and each part is
+# still checked.
+# An amend replaces HEAD, so check everything the new commit holds against
+# HEAD's parent, not only the amend's own delta. git exposes amend to hooks
+# only through the parent command line, where git also accepts the
+# abbreviations --am, --ame and --amen.
+base=HEAD
+if tr '\0' '\n' < "/proc/$PPID/cmdline" 2>/dev/null | grep -Eqx -- '--am(e(n(d)?)?)?' &&
+	git rev-parse -q --verify HEAD^ >/dev/null; then
+	base=HEAD^
+fi
+# A first commit has no HEAD: compare with the empty tree.
+git rev-parse -q --verify "$base^{commit}" >/dev/null ||
+	base=$(git hash-object -t tree /dev/null) || fail "cannot find a base to diff against"
+git diff --cached --name-only -z --no-renames "$base" > /dev/null ||
+	fail "cannot list the staged files"
+files=$(git diff --cached --name-only -z --no-renames "$base" | tr '\0' '\n')
+
+# Opening an issue touches only issues/ and needs no other trailer.
+case "$subject" in
+"chore(issues): open GN-"*)
+	[ -n "$files" ] || fail "'chore(issues): open' commit stages no issue file"
+	printf '%s\n' "$files" | grep -qv '^issues/' &&
+		fail "'chore(issues): open' commits may change only issues/ (ADR-0052)"
+	exit 0
+	;;
+esac
+
+bad=$(printf '%s\n' "$text" | grep '^Refs:' | grep -Ev '^Refs: GN-[1-9][0-9]*$')
+[ -z "$bad" ] || fail "malformed trailer '$bad': use 'Refs: GN-N' with no leading zeros"
+refs=$(printf '%s\n' "$text" | sed -n 's/^Refs: GN-\([1-9][0-9]*\)$/\1/p')
+[ -n "$refs" ] || fail "commits on $branch need a 'Refs: GN-N' trailer naming an issue in issues/ (ADR-0052)"
+for n in $refs; do
+	f=$(printf 'issues/GN-%04d-' "$n")
+	git ls-files "$f*.md" | grep -q . || fail "Refs: GN-$n has no issue file $f*.md"
+done
+
+if printf '%s\n' "$files" | grep -Eq '\.(go|proto)$|^\.githooks/'; then
+	printf '%s\n' "$text" | grep -Eq '^Reviewed-by: [^[:space:]]' ||
+		fail "Go, proto or hook changed: add 'Reviewed-by: <reviews run>' (docs/CONTRIBUTING.md, step 4)"
+fi
+
+# The list is the union of the work tree's copy and the base commit's, so
+# emptying or editing it (staged or not) cannot drop an entry before the
+# commit that drops it has passed the audit. Hooks run at the top of the
+# work tree, so the relative path resolves. No list at all fails closed.
+list=$(git show "$base:.githooks/risky-paths" 2>/dev/null)
+[ -f .githooks/risky-paths ] && list="$list
+$(cat .githooks/risky-paths)"
+printf '%s' "$list" | grep -q . || fail ".githooks/risky-paths is missing (ADR-0052)"
+# Entries are literal path prefixes: no regex, so metacharacters are plain.
+pats=$(printf '%s\n' "$list" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^#' | grep .)
+hit=$(printf '%s\n' "$files" | PATS="$pats" awk '
+	BEGIN { n = split(ENVIRON["PATS"], p, "\n") }
+	{ for (i = 1; i <= n; i++) if (p[i] != "" && index($0, p[i]) == 1) { print; exit } }') ||
+	fail "cannot match .githooks/risky-paths"
+if [ -n "$hit" ]; then
+	printf '%s\n' "$text" | grep -Eq '^Safety-audit: pass$' ||
+		fail "risky path changed ($hit): add 'Safety-audit: pass' after safety-auditor (ADR-0052)"
+fi
+exit 0
