@@ -212,7 +212,8 @@ the gRPC code set is smaller. No part invents its own. HTTP error bodies are `ap
 | Device lock held by another job or executor | 409 | `ABORTED` |
 | Device not in this executor's or poller's region | 404 | `NOT_FOUND` |
 | Method not allowed on the path, with `Allow` | 405 | `UNIMPLEMENTED` |
-| `If-Match` or expected hash no longer matches | 412 | `FAILED_PRECONDITION` |
+| `If-Match` or expected hash no longer matches | 412 | `ABORTED` |
+| `If-Match` missing on a call that requires it | 428 | `FAILED_PRECONDITION` |
 | Body too large | 413 | `RESOURCE_EXHAUSTED` |
 | Wrong content type | 415 | `INVALID_ARGUMENT` |
 | Rate limit | 429 with `Retry-After` | `RESOURCE_EXHAUSTED` |
@@ -236,7 +237,7 @@ exits 4. A test checks every handler's errors against this table.
   `/readyz` returns 503 with `Retry-After`.
 - *Conditional requests.* `PUT /v1/config` and
   `POST /v1/devices/{name}/baseline/accept` take `If-Match` (the ETag from
-  their GET); a mismatch is 412.
+  their GET); a mismatch is 412, and a request without it is 428.
 - *Client certificates.* `tls.client_auth` is `none`, `optional` or
   `require`. It defaults to `require` when `client_ca` is set, so today's
   server-wide mTLS is unchanged. `mtls` in `config_api.auth` needs `client_ca`
@@ -247,18 +248,36 @@ exits 4. A test checks every handler's errors against this table.
   comma-separated value for the flag (`--config-api-auth mtls,oidc`), the
   variable and the env file (`GLEIP_CONFIG_API_AUTH=mtls,oidc`).
 - *401 responses* say only that authentication failed, with one
-  `WWW-Authenticate` challenge per enabled bearer method. The log records
+  `WWW-Authenticate` challenge per enabled bearer method. With `mtls` the
+  only method, a client without a certificate gets 403, not 401, as no
+  HTTP challenge exists for a client certificate. The log records
   each method tried and why it failed (missing, invalid, expired, wrong
   audience), never the credential.
 - *Check order* for an update: transport, then the update call being
   disabled (403, before any credential is read), then authentication (401),
-  then parsing (400, 413, 415), then restart-only keys (409), then values (422).
+  then parsing (400, 413, 415), then `If-Match` (428, 412), then
+  restart-only keys (409), then values (422).
   So a literal for `config_api_token`, which is restart-only, gets 409, and
   is never echoed.
 - *OIDC keys* are cached for the response's `Cache-Control` max-age, held
   between 5 minutes and 24 hours, default 1 hour. An unknown `kid` triggers
   at most one refresh a minute. Expired keys are never used: once they
   expire and a refresh fails, OIDC checks fail closed.
+- *Start-up checks, fail closed.* A server will not start (exit 3) when an
+  enabled method lacks its settings, when `config_api_token` resolves to an
+  empty value or one shorter than 32 bytes, or when `oidc_issuer` is not an
+  `https` URL. An empty bearer value never matches.
+- *JWT rules.* `exp` is required and checked with at most 60 seconds of
+  clock skew; `nbf` is checked when present. Only asymmetric algorithms from
+  an allow-list (`RS256`, `PS256`, `ES256`, `EdDSA`) are accepted, and the
+  key's type must match the algorithm, so `none` and HMAC never pass. The
+  JWT and JWKS library is a new dependency: it needs its own Proposed ADR and
+  owner approval before `oidc` is built. Until then `oidc` is specified but
+  not built.
+- *Validate with an unparseable document.* `POST /v1/validate` returns 200
+  with a report holding the parse error (CV1xxx), like any other invalid
+  config. 400 is only for a request the server cannot read as a request,
+  such as a broken multipart body.
 - *gRPC bearer credentials* travel in the `authorization` metadata as
   `Bearer <token>`.
 - *Metrics* carry `region` (section 3). It has one value per process, so it
