@@ -644,7 +644,7 @@ cases:
     phase: 2
     level: fake
     status: planned
-    notes: no doc defines how a black-box test (ADR-0016) kills at those two points, or how the clean publish treats a lock file the second kill leaves (ADR-0054 file:// locking)
+    notes: open questions - how a black-box test (ADR-0016) kills at exactly those two points, since the ADR-0055 chaos kill (docker kill) has no fixed timing; and how the clean publish treats a lock file the second kill leaves (ADR-0054 file:// locking)
     features:
       - publisher.sink.local-atomic
       - publisher.sink.local
@@ -703,7 +703,7 @@ cases:
       - publisher.bundle.write-once
   - id: ACC-PUB-023
     title: GCS authentication failures are clear and never logged with secrets
-    given: a fake GCS sink with no ADC credentials at all; the same with a registered token the fake rejects with 401; and with one it rejects with 403; each token and key is a registered secret
+    given: a working local sink beside a fake GCS sink with no ADC credentials at all; the same with a registered token the fake rejects with 401; and with one it rejects with 403; each token and key is a registered secret
     when: publish at log level trace
     then: each case fails only the GCS sink with a cause that tells the three apart (no credentials, rejected, not permitted), exit 1; no registered token, key or Authorization header value appears in any log line, result or error output
     phase: 4

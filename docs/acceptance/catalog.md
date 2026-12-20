@@ -438,7 +438,7 @@ Phase 2 · level `fake` · **planned**
 - **Given:** a local sink folder holding an earlier bundle
 - **When:** publish and kill the publisher after the bundle temp file is written; publish and kill it after the bundle rename and before the index rename; then publish once with no kill
 - **Then:** after each kill every file at a final name is complete and the index still points at an existing bundle; the first kill leaves only a temp file; the clean publish removes stale temp files, writes the bundle before its index and succeeds
-- **Notes:** no doc defines how a black-box test (ADR-0016) kills at those two points, or how the clean publish treats a lock file the second kill leaves (ADR-0054 file:// locking)
+- **Notes:** open questions - how a black-box test (ADR-0016) kills at exactly those two points, since the ADR-0055 chaos kill (docker kill) has no fixed timing; and how the clean publish treats a lock file the second kill leaves (ADR-0054 file:// locking)
 - **Features:** `publisher.sink.local-atomic`, `publisher.sink.local`
 
 ### ACC-PUB-018: Local sink files are private, and a bad sink path fails only that sink
@@ -490,7 +490,7 @@ Phase 4 · level `fake` · **planned**
 
 Phase 4 · level `fake` · **planned**
 
-- **Given:** a fake GCS sink with no ADC credentials at all; the same with a registered token the fake rejects with 401; and with one it rejects with 403; each token and key is a registered secret
+- **Given:** a working local sink beside a fake GCS sink with no ADC credentials at all; the same with a registered token the fake rejects with 401; and with one it rejects with 403; each token and key is a registered secret
 - **When:** publish at log level trace
 - **Then:** each case fails only the GCS sink with a cause that tells the three apart (no credentials, rejected, not permitted), exit 1; no registered token, key or Authorization header value appears in any log line, result or error output
 - **Features:** `publisher.sink.gcs-auth`, `security.secrets-never-logged`
