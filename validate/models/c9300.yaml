@@ -8,8 +8,10 @@ platform: iosxe
 # (Tables 2-5, 8, 16). Port names, trains and unsupported features from the
 # other Cisco pages named in notes.
 # Still unverified: no Cisco page states StackWise Virtual support for the
-# C9300 (the checker treats it as unsupported), and the C9300-NM-2Y port name
-# differs between two Cisco documents (see notes).
+# C9300 (the checker treats it as unsupported), the C9300-NM-2Y port name
+# differs between two Cisco documents (see notes), the management.gnmi license
+# gate is inferred, and tunnel.dmvpn and security.zone_firewall have no Cisco
+# source yet.
 verified: false
 source:
   url: "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html"
@@ -47,7 +49,8 @@ notes: >-
   (https://www.cisco.com/c/en/us/products/collateral/ios-nx-os-software/ios-xe-26/bulletin-c25-2378701.html)
   (updated 2026-04-10) gives every release from 26.1.1 a sustaining support
   lifetime of 48 months from GA and puts Last Date of Support three years
-  after end of sale; it publishes no calendar date for 26.1 or 26.2.
+  after end of sale; it publishes no calendar date for 26.1 or 26.2, so
+  both are left out until one is published (ADR-0016).
   Past their Last Date of Support: 16.9.x, 16.12.x, 17.1.x, 17.2.x, 17.4.x, 17.5.x, 17.6.x, 17.10.x, 17.11.x. Cisco recommends
   17.18.4 and 17.15.6 for C9300 (Recommended Releases page, updated
   2026-09-04), so no single recommended train is set.
@@ -91,8 +94,6 @@ software:
     - "17.16.x"
     - "17.17.x"
     - "17.18.x"
-    - "26.1.x"
-    - "26.2.x"
 features:
   unsupported:
     - vpn                      # IPsec: Catalyst 9300X only (Security Configuration Guide 17.15.x)

@@ -37,11 +37,12 @@ notes: >-
   (https://www.cisco.com/c/en/us/products/collateral/ios-nx-os-software/ios-xe-26/bulletin-c25-2378701.html)
   (updated 2026-04-10) gives every release from 26.1.1 a sustaining support
   lifetime of 48 months from GA and puts last date of support three years
-  after end of sale; it publishes no calendar date for 26.1 or 26.2. Each
+  after end of sale; it publishes no calendar date for 26.1 or 26.2, so
+  both are left out until one is published (ADR-0016). Each
   train has Catalyst 8300 release notes
   (https://www.cisco.com/c/en/us/support/routers/catalyst-8300-series-edge-platforms/products-release-notes-list.html);
-  17.17 has none there, so it is left out. 17.3.x also matches 17.3.1, below
-  the 17.3.2 minimum. End-of-life notice EOL15950
+  17.17 has none there, so it is left out. 17.3 is left out: a 17.3.x
+  train would also admit 17.3.1, below the 17.3.2 minimum. End-of-life notice EOL15950
   (https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/catalyst-8000-edge-platforms/catalyst-c8500l-8s4x-4t2x-c8300-1n1s-6t-eol.html):
   end of sale 2027-01-31, last supported train 28.2.x, last date of support
   2032-01-31, replacement C8375-E-G2.
@@ -50,7 +51,6 @@ ports:
   - pattern: "GigabitEthernet0"   # disputed between Cisco documents, see notes
 software:
   supported:
-    - "17.3.x"
     - "17.7.x"
     - "17.8.x"
     - "17.9.x"
@@ -60,8 +60,6 @@ software:
     - "17.15.x"
     - "17.16.x"
     - "17.18.x"
-    - "26.1.x"
-    - "26.2.x"
 features:
   unsupported:
     - layer2                    # datasheet: built-in ports are Layer 3; switching needs a NIM or SM switch module

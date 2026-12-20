@@ -6,6 +6,7 @@ models:
 platform: iosxr
 # Not verified: Cisco publishes the 9901 port numbering but no page found
 # gives the IOS XR interface names for those ports, so ports are left out.
+# The four features.unsupported entries have no Cisco source yet.
 verified: false
 source:
   url: "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/asr-9901-router-eol.html"
@@ -23,8 +24,9 @@ notes: >-
   24.4 2029-06-30, 25.1 2029-09-30, 25.2 2029-12-31, 25.3 2030-03-31), and
   ASR 9000 release notes (asr-9000 products-release-notes-list and the
   ios-xr-software-end-of-sale release notes list). 25.4 has no software EoL
-  bulletin yet; only 25.4.1 and 25.4.2 are listed because EOL15320 stops at
-  25.4.2. Not listed: 7.0 and 7.1 (support ended 2026-02-28 and 2026-07-31),
+  bulletin yet, so no Last Date of Support is published for it and 25.4.1
+  and 25.4.2 are left out (ADR-0016), although EOL15320 names 25.4.2 as the
+  last release for this hardware. Not listed: 7.0 and 7.1 (support ended 2026-02-28 and 2026-07-31),
   7.2 (no ASR 9000 release notes), 6.8 and 6.9 (no Cisco page found saying
   the 64-bit 9901 runs them), 26.x (after 25.4.2). Recommended 25.2.21 is the
   ASR 9000 64-bit row of Cisco's recommended-release page, updated
@@ -57,8 +59,6 @@ software:
     - "25.1.x"
     - "25.2.x"
     - "25.3.x"
-    - "25.4.1"
-    - "25.4.2"
   recommended: "25.2.21"
 features:
   unsupported:

@@ -410,15 +410,19 @@ func TestNexusVerifiedFindingsAreErrors(t *testing.T) {
 			t.Errorf("1000 VRFs is the limit, not over it: %v", summary(r))
 		}
 	})
-	t.Run("license essentials disallows segment routing", func(t *testing.T) {
-		sr := "routing: {segment_routing: {global_block: \"16000-23999\"}}"
-		r := ValidateBytes(ctx, []byte(nexus("10.4.3", sr, ", license: essentials")))
-		if !issueOn(r, CodeModelLicense, SeverityError, "intent.routing.segment_routing") {
-			t.Errorf("want CV5105 error: %v", summary(r))
-		}
-		r = ValidateBytes(ctx, []byte(nexus("10.4.3", sr, ", license: advantage")))
-		if r.HasCode(CodeModelLicense) {
-			t.Errorf("advantage includes segment routing: %v", summary(r))
+	t.Run("license essentials disallows segment routing and mpls", func(t *testing.T) {
+		for path, intent := range map[string]string{
+			"intent.routing.segment_routing": "routing: {segment_routing: {global_block: \"16000-23999\"}}",
+			"intent.routing.mpls":            "routing: {mpls: {}}",
+		} {
+			r := ValidateBytes(ctx, []byte(nexus("10.4.3", intent, ", license: essentials")))
+			if !issueOn(r, CodeModelLicense, SeverityError, path) {
+				t.Errorf("%s: want CV5105 error: %v", path, summary(r))
+			}
+			r = ValidateBytes(ctx, []byte(nexus("10.4.3", intent, ", license: advantage")))
+			if r.HasCode(CodeModelLicense) {
+				t.Errorf("%s: advantage includes it: %v", path, summary(r))
+			}
 		}
 	})
 	t.Run("unsupported feature poe", func(t *testing.T) {

@@ -14,33 +14,41 @@ notes: >-
   Data sheet: 48 x 1/10/25G SFP28 and 6 x 40/100G QSFP28, one RJ-45
   management port, PoE "NA" for this model, minimum NX-OS 9.3(7). No EoS/EoL
   bulletin for this model on the Nexus 9000 EoS/EoL listing, checked
-  2026-12-20 (products/switches/nexus-9000-series-switches/eos-eol-notice-listing.html).
+  2026-12-20 (https://www.cisco.com/c/en/us/products/switches/nexus-9000-series-switches/eos-eol-notice-listing.html).
   Port numbering 1-48 and 49-54: 10.4(8)M, 10.5(6)M and 10.6(4)M release
-  notes, Table 18, which also list this PID as supported hardware.
+  notes, Table 18, which also list this PID as supported hardware
+  (https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/release-notes/cisco-nexus-9000-nxos-release-notes-1064M.html).
   Interface names (ethernet slot/port, mgmt0) and breakout: NX-OS Interfaces
-  Configuration Guide 10.6(x), Table 3. The Nexus 9300-FX3 group, which
+  Configuration Guide 10.6(x), Table 3
+  (https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x.pdf). The Nexus 9300-FX3 group, which
   lists N9K-C93180YC-FX3, supports 4x10G and 4x25G breakout.
   Release trains: NX-OS Software Lifecycle Support Statement
-  (products/collateral/ios-nx-os-software/nx-os-software/guide_c07-658595.html,
+  (https://www.cisco.com/c/en/us/products/collateral/ios-nx-os-software/nx-os-software/guide_c07-658595.html,
   updated 2026-10-09). LDoS dates are 10.4(x) 2028-02-29, 10.5(x)
   2029-02-28 and 10.6(x) 2030-02-28. 10.3(x) is left out: its 2027-02-28
   extension covers EX platforms only, and no FX3 date is published. 10.7(x)
   is left out: 10.7(1)F shipped 2026-12-18, but the lifecycle page gives it
   no dates yet. 9.3(16) only: its own EoL bulletin
-  (nexus-3000-9000-releases-9-3-16-eol.html, announced 2026-04-07) gives
+  (https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/nexus-3000-9000-releases-9-3-16-eol.html, announced 2026-04-07) gives
   LDoS 2027-12-31 and supersedes, for 9.3(16), the earlier 9.3(x) bulletin
-  (nexus-3000-9000-releases-9-3x-eol.html), which ended other 9.3 releases
+  (https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/nexus-3000-9000-releases-9-3x-eol.html), which ended other 9.3 releases
   on 2025-10-31. Security fixes for 9.3(16) ended 2025-08-31. Its release
-  notes, Table 15, list this PID.
+  notes, Table 15, list this PID
+  (https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/93x/release/notes/cisco-nexus-9000-nxos-release-notes-9316.html).
   Recommended: Cisco's recommended-release page (updated 2026-10-01) lists
   both 10.5(6)M and 10.6(4)M for hardware supported on 10.5(x) and 10.6(x),
   so no single release is set here.
-  Licensing: NX-OS Licensing Options Guide (updated 2026-11-19; Japanese edition
+  Licensing: NX-OS Licensing Options Guide
+  (https://www.cisco.com/c/en/us/td/docs/switches/datacenter/licensing-options/cisco-nexus-licensing-options-guide.html, updated 2026-11-19; Japanese edition
   2026-10-07 agrees). SR-MPLS and L3 EVPN over SRv6 are Advantage, not
   Essentials; MPLS Layer 3 VPN is Advantage (Table 2), and Essentials lists
   no MPLS feature. OSPF, BGP, PIM, PBR and VXLAN BGP EVPN are Essentials.
   Scale: Verified Scalability Guides 9.3(16), 10.4(8)M, 10.5(6)M and
-  10.6(4)M give the same values for the Nexus 9300-FX3 rows.
+  10.6(4)M give these values for the Nexus 9300-FX3 rows
+  (https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/scalability/cisco-nexus-9000-series-nx-os-verified-scalability-guide-1064m.html
+  and https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/93x/scalability/guide-9313/cisco-nexus-9000-series-nx-os-verified-scalability-guide-9316.html).
+  The scale values are the scalability guides' verified limits for this
+  SKU and release, not the data sheet's hardware figures.
   VLANs are 3967 in RPVST mode, and in MST mode in the 10.x guides. VRFs 1000. BGP neighbors are 1024,
   IPv4 and IPv6 combined. SVIs 510. Static routes are left out: the guides
   give 8000 IPv4 and 8000 IPv6 as separate rows in 10.x and one 8000 row

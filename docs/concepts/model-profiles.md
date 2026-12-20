@@ -23,6 +23,7 @@ The built-in profiles live in `validate/models/` in the repo:
 | `c2960x.yaml` | WS-C2960X-24PS-L | ios |
 | `n9k-93180yc-fx3.yaml` | N9K-C93180YC-FX3 | nxos |
 | `asr9901.yaml` | ASR-9901 | iosxr |
+| `frr-10.yaml` | frr | frr |
 
 ## What a profile checks
 
