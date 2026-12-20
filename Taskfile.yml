@@ -114,7 +114,7 @@ tasks:
       - "go test -count=1 -run '^TestIssues$' ./test/issues -update"
 
   test:docs:
-    desc: Re-run every command and file shown on the docs site; check generated pages (ADR-0014)
+    desc: Re-run every command and file shown on the docs site; check generated pages and Markdown links (ADR-0014)
     cmds:
       - "go test -count=1 ./test/docs"
 

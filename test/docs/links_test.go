@@ -38,12 +38,6 @@ func TestLinks(t *testing.T) {
 		return a
 	}
 	checked := 0
-	defer func() {
-		t.Logf("checked %d links in %d pages", checked, len(pages))
-		if checked == 0 {
-			t.Error("no links found: the link scanner is broken")
-		}
-	}()
 	for _, page := range pages {
 		links, err := pageLinks(page)
 		if err != nil {
@@ -52,11 +46,23 @@ func TestLinks(t *testing.T) {
 		}
 		checked += len(links)
 		for _, l := range links {
-			if msg := checkLink(page, l.target, anchorsOf); msg != "" {
+			if msg := l.problem(page, anchorsOf); msg != "" {
 				t.Errorf("%s:%d: link %q: %s", rel(page), l.line, l.target, msg)
 			}
 		}
 	}
+	t.Logf("checked %d links in %d pages", checked, len(pages))
+	if checked == 0 {
+		t.Error("no links found: the link scanner is broken")
+	}
+}
+
+// problem returns why l, written in page, is broken, or "".
+func (l link) problem(page string, anchorsOf func(string) map[string]bool) string {
+	if l.err != "" {
+		return l.err
+	}
+	return checkLink(page, l.target, anchorsOf)
 }
 
 // checkLink returns why target, written in page, is broken, or "".
@@ -153,7 +159,8 @@ func refKey(label string) string {
 // pageLinks returns the link targets of a Markdown page, outside fenced code
 // blocks and code spans: inline links and images, reference definitions, and
 // href and src attributes of inline HTML. A [text][label] with no definition
-// is returned as a broken link.
+// is returned as a broken link. Footnotes ([^1] and [^1]: body) are not
+// links; links in a footnote's body are.
 func pageLinks(p string) ([]link, error) {
 	var out []link
 	defs := map[string]bool{}
@@ -164,7 +171,7 @@ func pageLinks(p string) ([]link, error) {
 	}
 	var uses []use
 	err := scanProse(p, func(n int, line string) {
-		if m := refDefRe.FindStringSubmatch(line); m != nil {
+		if m := refDefRe.FindStringSubmatch(line); m != nil && !strings.HasPrefix(m[1], "^") {
 			defs[refKey(m[1])] = true
 			t := m[2]
 			if t == "" {
@@ -182,6 +189,9 @@ func pageLinks(p string) ([]link, error) {
 			out = append(out, link{line: n, target: t})
 		}
 		for _, m := range refUseRe.FindAllStringSubmatch(line, -1) {
+			if strings.HasPrefix(m[1], "^") || strings.HasPrefix(m[2], "^") {
+				continue // footnote reference, such as [^1][^2] or [aside][^1]
+			}
 			label := m[2]
 			if label == "" {
 				label = m[1]
@@ -268,9 +278,10 @@ func headingAnchors(p string) (map[string]bool, error) {
 			return
 		}
 		text := m[1]
+		// kramdown (the site) uses an explicit {#id}; GitHub ignores it and
+		// slugs the whole text, braces dropped. Both anchors are valid.
 		if id := explicitIDRe.FindStringSubmatch(text); id != nil {
 			out[id[1]] = true
-			text = explicitIDRe.ReplaceAllString(text, "")
 		}
 		slug := slugify(text)
 		if k := seen[slug]; k > 0 {
