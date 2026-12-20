@@ -100,9 +100,15 @@ Environment facts when the plan was written:
 > - Changed by [ADR-0053](adr/0053-software-version-detected-not-declared.md):
 >   `target.software_version` is optional. The executor detects the version.
 > - Changed by [ADR-0036](adr/0036-yang-paths-and-version-tags-in-proto.md):
->   platform lists and minimum versions move onto proto field options.
+>   platform lists and minimum versions move onto proto field options. Not
+>   built yet.
 > - Changed by [ADR-0039](adr/0039-hardening-baseline-rules.md): a sixth rule
 >   range, CV6xxx hardening warnings. Not built yet.
+> - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md):
+>   `validate -f` and the model catalog can read storage URLs.
+>   `POST /v1/validate` returns 200 with `valid: false` for an invalid config,
+>   and errors use `application/problem+json`. Not built yet: the server
+>   returns 422 for an invalid config today.
 
 Public packages. Everything else stays in `internal/`. The API as built:
 
@@ -264,7 +270,9 @@ rejects a bundle whose schema version it does not know.
 >   proves live config equals the baseline, the run ends `no_change` with no
 >   backup.
 > - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): baselines live in any storage backend, not only
->   local folders or GCS.
+>   local folders or GCS. Its amendment 1 makes
+>   `POST /v1/devices/{name}/baseline/accept` take `If-Match`: a stale ETag
+>   gets 412, and a missing one gets 428.
 
 - **Baseline is the last known config.** After every successful apply (the
   post-check passed), the executor stores the device's full running config,
@@ -421,9 +429,10 @@ Shared behaviour:
   `table`. JSON logs go to stderr. `--results-file` writes the run's results
   JSON. A CLI run writes its metrics to `--metrics-file` (ADR-0054).
 - **Exit codes** ([ADR-0002](adr/0002-four-parts-one-binary.md)): 0 success
-  or no change, 1 partial failure (some devices failed), 2 total failure,
-  3 usage or validation error, 4 precondition failed (drift blocked, missing
-  baseline, unreachable source, unsupported version), 5 internal error.
+  or no change, 1 partial failure (some devices failed, or an invalid config
+  for `validate`), 2 total failure, 3 usage error or input that does not
+  parse, 4 precondition failed (drift blocked, missing baseline, unreachable
+  source, unsupported version), 5 internal error.
 - **Server.** `--listen :8443`. TLS is on by default (`--tls-cert`,
   `--tls-key`, optional `--client-ca` for mTLS). `/healthz`, `/readyz`,
   `/metrics` and `/version`. Graceful shutdown on SIGTERM: running device jobs
@@ -455,6 +464,7 @@ Shared behaviour:
 
 > - Changed by [ADR-0021](adr/0021-list-ownership-modes.md): lists can be `managed: merge`, `replace` or `full`,
 >   items can carry `absent: true`, and sections can carry `own: leaves|all`.
+>   `replace`, `absent` and `own` are not built yet.
 > - Changed by [ADR-0034](adr/0034-apply-actions.md): a bundle carries `apply_options` for the apply steps.
 > - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): the same layout is used on every storage backend.
 
@@ -479,7 +489,7 @@ ConfigSet (Appendix A) plus what the publisher adds:
   (CV2011).
 - **Lists** say how they are owned, so removals are explicit. The plan had
   only `managed: full|merge`. ADR-0021 adds `replace`, per-item `absent`, and
-  `own` for sections.
+  `own` for sections. They are not built yet.
 - **Secrets** only as references (`env://`, `file://`, `vault://`, `gsm://`).
   Never inline, never in previews.
 
@@ -623,8 +633,19 @@ import it.
 > - Changed by [ADR-0046](adr/0046-frr-platform.md): FRR is in the phase 1 validator. Its executor and
 >   poller come in a later phase.
 > - Changed by [ADR-0020](adr/0020-parity-with-terraform-and-ansible.md): each
->   resource area from ADRs 0021 to 0045 lands in the platform phase that
->   renders it.
+>   resource area from ADRs 0021 to 0037 lands in the platform phase that
+>   renders it: IOS XE in 3 or 5, NX-OS in 7, IOS XR in 8, classic IOS in 10.
+>   ADRs 0038 to 0045 name their phases the same way.
+> - Changed by ADR-0020, [ADR-0021](adr/0021-list-ownership-modes.md),
+>   [ADR-0036](adr/0036-yang-paths-and-version-tags-in-proto.md) and
+>   [ADR-0039](adr/0039-hardening-baseline-rules.md): they add phase 1 work
+>   that is not built yet. That work is the parity matrix, the `replace`,
+>   `absent` and `own` list modes, version options on proto fields, and the
+>   CV6xxx rules that need no new field.
+> - Changed by [ADR-0038](adr/0038-hardening-features.md) and
+>   [ADR-0045](adr/0045-platform-programmability-and-licensing.md): phase 9
+>   needs an image hash for every firmware apply and verifies the image on the
+>   device. License boot-level changes follow the same reload rules.
 > - Proposed in [ADR-0015](adr/0015-tester-part.md): a phase 3c for the tester.
 > - Proposed in [ADR-0019](adr/0019-multi-vendor-platform-roadmap.md): each new vendor gets its own phase after phase 10.
 
@@ -642,9 +663,9 @@ skeleton passes `task ci`. Done.
 
 ### Phase 1: Validator
 
-`spec`, `validate`, rule layers 1 to 5, the platform
-tables, `Resolve` and `Hash`, CLI `validate`, `validator serve` and the
-rule catalog page. Done.
+`spec`, `validate`, rule layers 1 to 5, the platform tables, `Resolve` and
+`Hash`, CLI `validate`, `validator serve` and the rule catalog page. Done, as
+the plan scoped it. Later ADRs add phase 1 work, listed in the notes above.
 
 Tests:
 
@@ -713,10 +734,11 @@ Tests:
 
 ### Phase 4: Bucket source and sink
 
-GCS in the plan. ADR-0054 adds S3 and Azure
-Blob behind one storage interface, with one conformance suite. Fakes for
-each; poll, index pointer and results write-back. Two executors in one
-region apply each device once.
+The plan named GCS only. ADR-0054 adds S3 and Azure Blob behind one storage
+interface, with one conformance suite and a fake for each backend. The phase
+builds the poll, the index pointer and the results write-back.
+
+Tests: two executors in one region apply each device once.
 
 ### Phase 5: IOS XE NETCONF
 
@@ -738,8 +760,8 @@ trip.
 
 ### Phase 9: Firmware upgrade
 
-in the executor: install workflow, pre-staging,
-reload wait, post-version check, rollback to the previous image.
+Firmware upgrades in the executor: install workflow, pre-staging, reload wait,
+post-version check, and rollback to the previous image.
 
 ### Phase 10: Classic IOS SSH CLI
 
@@ -763,10 +785,10 @@ release build.
 measured with `go test -covermode=atomic -coverpkg=./... ./...`.
 `task cover:check` fails below 95.0%. The plan also merged binary coverage
 from end-to-end runs (`go build -cover`, `GOCOVERDIR`, `go tool covdata`).
-That merge is not built yet; `task cover` uses the `go test` profile only. Only
-generated code and test helpers are left out, listed in `.coverignore`.
-`cmd/gleip/main.go` stays a 3-line main; `cli.Run` is fully tested. The gate
-applies from phase 1, every phase.
+That merge is not built yet; `task cover` uses the `go test` profile only.
+`.coverignore` leaves out only generated code, test helpers and
+`cmd/gleip/main.go`, a short main that calls `cli.Run`. `cli.Run` is fully
+tested. The gate applies from phase 1, every phase.
 
 Test types, each in its own place and Task target:
 
@@ -841,15 +863,16 @@ was not created. Acceptance and container tests do that job.
 ## Verification (each phase)
 
 - `task ci`: fmt, vet, lint, vuln, unit, acceptance, fuzz, race, at least
-  95% merged coverage, static build.
+  95% coverage, static build.
 - `task test:container` on a Docker host (ADR-0055).
 - End to end on fakes: `gleip validator serve`, `gleip publisher serve`,
   `gleip executor serve --source file://./out` and a fake XE. POST Appendix A
   to the publisher; the bundle appears; the executor applies only its
   region's devices; a second identical POST gives `no_change`.
 - Static: `CGO_ENABLED=0 go build -trimpath` for linux/amd64, linux/arm64
-  and windows/amd64. In WSL, `file` and `ldd` show "not a dynamic
-  executable".
+  and windows/amd64. `task build:check-static` checks each binary's build
+  info for `CGO_ENABLED=0`, then runs the Linux binary. The plan used `file`
+  and `ldd` in WSL.
 - Report: tested and not tested (real devices, real buckets and credentials,
   Vault and GSM, the AWX runtime).
 
@@ -906,10 +929,10 @@ Lint expectations for this fixture (phase 1 tests, all still true):
 >   area by area.
 > - Changed by [ADR-0035](adr/0035-scope-voice-wireless-san-platform.md):
 >   voice, embedded wireless and SAN are out of scope, `native` only.
-> - Changed by [ADR-0023](adr/0023-evpn-vxlan-and-l2vpn.md): EVPN and VXLAN
->   are to move from the NX-OS block to a shared `overlay` section. Not built
->   yet: the schema still has `intent.nxos.vxlan_evpn` (the plan called the
->   block `nxos_only`).
+> - Changed by [ADR-0023](adr/0023-evpn-vxlan-and-l2vpn.md): EVPN, VXLAN and
+>   L2VPN move to a shared `overlay` section, so IOS XE and IOS XR get them
+>   too. Not built yet: the schema still has `intent.nxos.vxlan_evpn` (the
+>   plan called the block `nxos_only`).
 > - Changed by [ADR-0046](adr/0046-frr-platform.md): FRR supports the routing areas only; other areas give
 >   CV3002 on `frr`.
 
