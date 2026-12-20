@@ -68,9 +68,9 @@ The settings API:
   addresses, TLS files, region, and the storage root.
 - `region` never changes at runtime (ADR-0004).
 - `PUT /v1/config` needs an authenticated caller, by one of the methods in
-  the amendment below. With no method configured, and always under the
-  lab-only `insecure_http`, it returns 403 and settings are read-only at
-  runtime. Who may call it is decided upstream (ADR-0001).
+  the amendment below. With no method enabled in `config_api.auth`, and
+  always under the lab-only `insecure_http`, it returns 403 and settings are
+  read-only at runtime. Who may call it is decided upstream (ADR-0001).
 - The gRPC API gets the same get and update calls (ADR-0013).
 - A runtime change lasts until restart. It is not written back to any file.
 
@@ -159,8 +159,9 @@ levels, from most to least detailed:
 ## Amendment 1 (owner, 2026-12-20): config-API authentication methods and region
 
 **Authentication.** `PUT /v1/config`, and the matching gRPC update call,
-accept any one of the methods the operator enables. Each is set by the
-`config_api.auth` key in all five settings forms; it is restart-only.
+accept any one of the methods the operator enables in the `config_api.auth`
+key. That key and every method's setting below are restart-only: they take
+the four start-up forms, never `PUT /v1/config`.
 
 | Method | Setting | The caller proves |
 | --- | --- | --- |
@@ -173,15 +174,17 @@ accept any one of the methods the operator enables. Each is set by the
 - None enabled means the update call is off: 403 on HTTP, `PERMISSION_DENIED`
   on gRPC, and nothing changes. `insecure_http` always forces this, whatever
   is enabled, because a bearer credential must never cross plain HTTP.
-- A failed check returns 401 on HTTP (`UNAUTHENTICATED` on gRPC). The
-  response and the log name the method tried, never the token or JWT.
+- A missing or failed credential returns 401 on HTTP (`UNAUTHENTICATED` on
+  gRPC). A client certificate the CA does not sign fails the TLS handshake
+  instead. The log names each method tried, never the token or JWT; the
+  response does not (see *401 responses* below).
 - This is authentication only. Authorization stays upstream (ADR-0001); any
   authenticated caller may update any reloadable key.
 - `GET /v1/config` follows the server's normal API transport rules and is not
   gated by these methods.
 - The OIDC JWKS is fetched over verified TLS and cached; when it cannot be
-  fetched, OIDC checks fail closed while the other methods keep working
-  (static stability).
+  fetched and the cached keys have expired, OIDC checks fail closed while
+  the other methods keep working (static stability).
 
 **Region.** Every part has a `region` key. It is required for the executor
 and the poller (ADR-0004). It is optional for the validator and the
@@ -197,7 +200,8 @@ the gRPC code set is smaller. No part invents its own. HTTP error bodies are `ap
 
 | Case | HTTP | gRPC |
 | --- | --- | --- |
-| Success, nothing to report | 200 / 204 | `OK` |
+| Success with a body | 200 | `OK` |
+| Success with no body | 204 | `OK` |
 | Async job accepted | 202 | `OK` with a job ID |
 | Body cannot be parsed | 400 | `INVALID_ARGUMENT` |
 | Parsed, but a value or key is invalid, incl. a literal for a secret key | 422 | `INVALID_ARGUMENT` |
@@ -235,7 +239,7 @@ exits 4. A test checks every handler's errors against this table.
   their GET); a mismatch is 412.
 - *Client certificates.* `tls.client_auth` is `none`, `optional` or
   `require`. It defaults to `require` when `client_ca` is set, so today's
-  server-wide mTLS is unchanged. `config_api.auth: mtls` needs `client_ca`
+  server-wide mTLS is unchanged. `mtls` in `config_api.auth` needs `client_ca`
   and `optional` or `require`. With `optional`, a client that presents a
   certificate the CA does not sign fails the TLS handshake; a client that
   presents none goes on to the other methods.
@@ -246,8 +250,9 @@ exits 4. A test checks every handler's errors against this table.
   `WWW-Authenticate` challenge per enabled bearer method. The log records
   each method tried and why it failed (missing, invalid, expired, wrong
   audience), never the credential.
-- *Check order* for an update: transport, authentication (401/403), then
-  parsing (400, 413, 415), then restart-only keys (409), then values (422).
+- *Check order* for an update: transport, then the update call being
+  disabled (403, before any credential is read), then authentication (401),
+  then parsing (400, 413, 415), then restart-only keys (409), then values (422).
   So a literal for `config_api_token`, which is restart-only, gets 409, and
   is never echoed.
 - *OIDC keys* are cached for the response's `Cache-Control` max-age, held
