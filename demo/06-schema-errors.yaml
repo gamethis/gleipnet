@@ -1,0 +1,15 @@
+# Demo 06: schema (layer 1) errors: a typo and a missing required field.
+# Run: gleip validate -f demo/06-schema-errors.yaml --output table
+apiVersion: gleipnet/v1
+kind: ConfigSet
+devices:
+  - target:
+      device: sw-lab-04
+      region: us-central1
+      platform: iosxe
+      model: C9300-48P
+      software_version: "17.12.4"
+      # mgmt_address is missing: CV1005
+    intent:
+      system:
+        hostnme: sw-lab-04                # CV1002: unknown field (typo of hostname)

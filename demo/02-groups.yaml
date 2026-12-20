@@ -1,0 +1,49 @@
+# Demo 02: shared settings in groups, merged into each device.
+# Run: gleip validate -f demo/02-groups.yaml --output table
+apiVersion: gleipnet/v1
+kind: ConfigSet
+groups:
+  baseline:                       # every device uses this
+    services:
+      ntp:
+        servers:
+          - {address: 10.255.0.10, prefer: true}
+          - {address: 10.255.0.11}
+      snmp:
+        contact: "netops@example.com"
+        location: "unknown"
+    aaa:
+      users:
+        managed: merge            # never delete accounts not listed
+        items:
+          - name: netadmin
+            privilege: 15
+            secret: "env://NETADMIN_SECRET"
+  site-dc1:                       # site-specific values
+    services:
+      snmp: {location: "DC1, Row 4"}
+devices:
+  - target:
+      device: sw-dc1-01
+      region: us-central1
+      site: dc1
+      platform: iosxe
+      model: C9300-48P
+      software_version: "17.12.4"
+      mgmt_address: 10.10.0.21
+    use: [baseline, site-dc1]     # baseline first, then site-dc1 wins
+    intent:
+      system: {hostname: sw-dc1-01}
+  - target:
+      device: sw-dc1-02
+      region: us-central1
+      site: dc1
+      platform: iosxe
+      model: C9300-48P
+      software_version: "17.12.4"
+      mgmt_address: 10.10.0.22
+    use: [baseline, site-dc1]
+    intent:
+      system: {hostname: sw-dc1-02}
+      services:
+        snmp: {location: "DC1, Row 5"}   # the device's own intent wins last

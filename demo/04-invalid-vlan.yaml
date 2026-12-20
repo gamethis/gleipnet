@@ -1,0 +1,31 @@
+# Demo 04: a config with mistakes the validator catches.
+# Run: gleip validate -f demo/04-invalid-vlan.yaml --output table
+apiVersion: gleipnet/v1
+kind: ConfigSet
+devices:
+  - target:
+      device: sw-lab-02
+      region: us-central1
+      platform: iosxe
+      model: C9300-48P
+      software_version: "17.12.4"
+      mgmt_address: 10.0.0.12
+    intent:
+      system:
+        hostname: sw-lab-02
+      layer2:
+        vlans:
+          - {id: 10, name: USERS}
+          - {id: 4095, name: BAD}         # CV2002: out of range 1-4094
+      interfaces:
+        - name: GigabitEthernet1/0/2
+          enabled: true
+          mode: access
+          access_vlan: 10
+      routing:
+        bgp:
+          asn: 65000
+          neighbors:
+            - address: 192.0.2.1
+              remote_as: 65001
+              password: "Sup3rSecret"     # CV2004: secrets must be references

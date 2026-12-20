@@ -1,0 +1,37 @@
+# Demo 03: one file, devices in two regions.
+# Run: gleip validate -f demo/03-multi-region.yaml --region us-east4 --output table
+apiVersion: gleipnet/v1
+kind: ConfigSet
+groups:
+  baseline:
+    services:
+      ntp:
+        servers:
+          - {address: 10.255.0.10}
+devices:
+  - target:
+      device: wan-chi-01
+      region: us-central1
+      site: chi
+      platform: iosxe
+      model: C8300-1N1S-6T
+      software_version: "17.12.4"
+      mgmt_address: 10.10.0.5
+    use: [baseline]
+    intent:
+      system: {hostname: wan-chi-01}
+      interfaces:
+        - {name: Loopback0, enabled: true, ipv4: {address: 10.254.0.5/32}}
+  - target:
+      device: core-ash-01
+      region: us-east4
+      site: ash
+      platform: iosxr
+      model: ASR-9901
+      software_version: "7.11.2"
+      mgmt_address: 10.30.0.1
+    use: [baseline]
+    intent:
+      system: {hostname: core-ash-01}
+      interfaces:
+        - {name: Loopback0, enabled: true, ipv4: {address: 10.254.1.1/32}}

@@ -92,11 +92,20 @@ tasks:
     desc: Regenerate docs/acceptance/catalog.md from test/acceptance/catalog.yaml
     cmds: ["go test -count=1 -run '^TestCatalogPage$' ./test/acceptance -update"]
 
+  test:docs:
+    desc: Re-run every command and file shown on the docs site; check generated pages (ADR-0014)
+    cmds: ["go test -count=1 ./test/docs"]
+
+  docs:update:
+    desc: Rewrite docs demo outputs and the rule catalog page from the current binary
+    cmds: ["go test -count=1 ./test/docs -update"]
+
   test:all:
     desc: Every test type that runs without lab devices
     cmds:
       - task: test
       - task: test:acceptance
+      - task: test:docs
       - task: test:importer
       - task: test:fuzz
 

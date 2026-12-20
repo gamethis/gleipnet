@@ -1,0 +1,22 @@
+# Demo 05: warnings pass by default and fail under --strict.
+# Run: gleip validate -f demo/05-warnings-strict.yaml --output table
+#      gleip validate -f demo/05-warnings-strict.yaml --strict --output table
+apiVersion: gleipnet/v1
+kind: ConfigSet
+devices:
+  - target:
+      device: sw-lab-03
+      region: us-central1
+      platform: iosxe
+      model: C9300-48P
+      software_version: "17.12.4"
+      mgmt_address: 10.0.0.13
+    intent:
+      system:
+        hostname: sw-lab-03
+      interfaces:
+        - name: GigabitEthernet1/0/52     # CV5103: the C9300-48P has ports 1-48
+          enabled: true
+      native:
+        cli:                              # CV2011: raw CLI is best-effort
+          - "ip dhcp snooping"

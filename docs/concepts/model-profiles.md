@@ -1,0 +1,77 @@
+---
+title: Model profiles and limits
+---
+
+# Model profiles and limits
+
+A config can be valid YAML and valid for its platform, but still ask for
+something the hardware cannot do. A model profile describes one hardware
+model. The validator uses it for layer 5 checks (CV5xxx).
+
+## Matching a profile
+
+The validator looks up a profile by `target.model` (case does not matter)
+and `target.platform`. Both must match. If no profile matches, it reports
+CV5107 as a warning and runs only the platform checks.
+
+The built-in profiles live in `validate/models/` in the repo:
+
+| File | Model | Platform |
+| --- | --- | --- |
+| `c9300.yaml` | C9300-48P | iosxe |
+| `c8300.yaml` | C8300-1N1S-6T | iosxe |
+| `c2960x.yaml` | WS-C2960X-24PS-L | ios |
+| `n9k-93180yc-fx3.yaml` | N9K-C93180YC-FX3 | nxos |
+| `asr9901.yaml` | ASR-9901 | iosxr |
+
+## What a profile checks
+
+| Check | Code | Example |
+| --- | --- | --- |
+| Unsupported feature | CV5101 | VLANs on an ASR 9901 |
+| Firmware | CV5102 | A release not in the supported list, or below a feature's minimum |
+| Port exists | CV5103 | `GigabitEthernet1/0/52` on a 48-port switch |
+| Scale | CV5104 | More VLANs than the model supports |
+| License | CV5105 | A feature the device's license tier does not include |
+| PoE budget | CV5106 | Requested PoE watts above the model's budget |
+
+Port patterns use numeric ranges, for example
+`GigabitEthernet{1-8}/0/{1-48}`. Logical interfaces such as `Vlan99`,
+`Loopback0` and `Port-channel1` are not checked against ports.
+
+A feature name covers everything under it. If a profile lists `vpn` as
+unsupported, `vpn.ipsec` is unsupported too.
+
+## Smart limits
+
+Scale checks count objects in the resolved intent: VLANs, interfaces, SVIs,
+port-channels, tunnels, VRFs, static routes, OSPF processes, BGP neighbors,
+ACLs, ACL entries, local users and stack members.
+
+- Above the limit: CV5104 at the profile's severity.
+- At 80% of the limit or more: CV5104 as a warning, so you see the edge
+  before you reach it.
+
+For a stack, the PoE budget is multiplied by the number of stack members.
+
+## Unverified profiles warn
+
+Every built-in profile has `verified: false`. Its numbers have not yet been
+checked against a cited Cisco datasheet. While a profile is unverified, all
+its CV5xxx findings are **warnings**, not errors
+([ADR-0007](../adr/0007-model-profiles-unverified-warn.md)). The table output
+marks the profile `(unverified)`.
+
+A profile becomes `verified: true` only with a `source.url` and a
+`source.checked` date. Shipping made-up limits as errors would reject valid
+configs.
+
+Use `--strict` if you want warnings to fail the run. See
+[Demo 05](../demos/05-warnings-strict.md).
+
+## Your own profiles
+
+Pass `--model-catalog DIR` to use the `*.yaml` files in `DIR` instead of the
+built-in profiles. A bad profile file is CV5108. Go callers use
+`validate.WithModelCatalog`. `GET /v1/models` on the validator server lists
+the profiles in use.
