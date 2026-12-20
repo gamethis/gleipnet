@@ -13,6 +13,7 @@ var builtinVRFs = map[string][]string{
 	"nxos":  {"management", "default"},
 	"iosxr": {"Mgmt-intf", "default"},
 	"ios":   {"default"},
+	"frr":   {"default"},
 }
 
 type names map[string]bool

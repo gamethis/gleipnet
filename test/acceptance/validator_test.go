@@ -24,12 +24,14 @@ type report struct {
 	Devices  []struct {
 		Device  string `json:"device"`
 		InScope bool   `json:"in_scope"`
+		Hash    string `json:"resolved_sha256"`
 	} `json:"devices"`
 	Issues []struct {
 		Code     string `json:"code"`
 		Severity string `json:"severity"`
 		Device   string `json:"device"`
 		Path     string `json:"path"`
+		Message  string `json:"message"`
 	} `json:"issues"`
 }
 
@@ -289,6 +291,33 @@ func markPresent(n *yaml.Node, t reflect.Type, set map[string]bool) {
 	case t.Kind() == reflect.Map && n.Kind == yaml.MappingNode:
 		for i := 0; i+1 < len(n.Content); i += 2 {
 			markPresent(n.Content[i+1], t.Elem(), set)
+		}
+	}
+}
+
+// TestACCVAL016: FRR is a platform for routing only (ADR-0046).
+func TestACCVAL016(t *testing.T) {
+	src := fixture("frr-router.yaml")
+	rep, _ := validateJSON(t, src)
+	if !rep.Valid || len(rep.Issues) != 0 {
+		t.Fatalf("frr-router.yaml: %+v", rep.Issues)
+	}
+	b, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, add := range map[string]string{
+		"ntp":   "      services: {ntp: {servers: [{address: 10.255.0.10}]}}\n",
+		"vlans": "      layer2: {vlans: [{id: 10, name: USERS}]}\n",
+	} {
+		dst := filepath.Join(t.TempDir(), name+".yaml")
+		doc := strings.Replace(string(b), "    intent:\n", "    intent:\n"+add, 1)
+		if err := os.WriteFile(dst, []byte(doc), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		rep, _ = validateJSON(t, dst)
+		if !hasIssue(rep, "CV3002", "") {
+			t.Errorf("%s on frr: no CV3002 in %+v", name, rep.Issues)
 		}
 	}
 }

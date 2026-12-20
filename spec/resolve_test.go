@@ -127,7 +127,7 @@ func TestJSONSchema(t *testing.T) {
 		t.Error("objects must be closed")
 	}
 	plat := target["properties"].(map[string]any)["platform"].(map[string]any)
-	if len(plat["enum"].([]any)) != 4 {
+	if len(plat["enum"].([]any)) != 5 {
 		t.Errorf("platform enum = %v", plat["enum"])
 	}
 	intent := defs["Intent"].(map[string]any)["properties"].(map[string]any)

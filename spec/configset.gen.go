@@ -64,7 +64,7 @@ type Target struct {
 	Role string `json:"role,omitempty"`
 	// Operating system family of the device. Required. Selects which rules, model
 	// profiles and transports apply.
-	Platform string `json:"platform" req:"true" enum:"iosxe|nxos|iosxr|ios"`
+	Platform string `json:"platform" req:"true" enum:"iosxe|nxos|iosxr|ios|frr"`
 	// How the device is managed. Optional. Autonomous means gleip configures it
 	// directly; controller is rejected by the validator (CV3001, ADR-0011).
 	Mode string `json:"mode,omitempty" enum:"autonomous|controller"`
@@ -89,7 +89,7 @@ type Target struct {
 	MgmtVRF string `json:"mgmt_vrf,omitempty"`
 	// Transports to try, in order, when connecting to the device. Optional. A transport
 	// the platform does not offer is rejected (CV3005).
-	TransportPreference []string `json:"transport_preference,omitempty" enum:"restconf|netconf|gnmi|nxapi-rest|nxapi-cli|sshcli"`
+	TransportPreference []string `json:"transport_preference,omitempty" enum:"restconf|netconf|gnmi|nxapi-rest|nxapi-cli|sshcli|vtysh"`
 	// Skips TLS certificate verification for this device. Lab use only. Default false, so
 	// certificates are verified. When true, a warning is logged on every connection.
 	TLSInsecure bool `json:"tls_insecure,omitempty"`

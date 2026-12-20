@@ -4081,7 +4081,8 @@
             "iosxe",
             "nxos",
             "iosxr",
-            "ios"
+            "ios",
+            "frr"
           ],
           "type": "string"
         },
@@ -4112,7 +4113,8 @@
               "gnmi",
               "nxapi-rest",
               "nxapi-cli",
-              "sshcli"
+              "sshcli",
+              "vtysh"
             ],
             "type": "string"
           },

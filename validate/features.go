@@ -19,7 +19,30 @@ func Features(d spec.ResolvedDevice) []FeatureUse {
 	use := func(f, p string) { out = append(out, FeatureUse{f, p}) }
 	in := d.Intent
 
+	if sys := in.System; sys != nil {
+		if sys.DomainName != "" || sys.DomainLookup != nil || len(sys.NameServers) > 0 {
+			use("host.dns", "intent.system")
+		}
+		if sys.Timezone != nil {
+			use("host.clock", "intent.system.timezone")
+		}
+		if sys.Archive != nil {
+			use("host.archive", "intent.system.archive")
+		}
+	}
+	if in.AAA != nil {
+		use("host.aaa", "intent.aaa")
+	}
 	if m := in.Management; m != nil {
+		if m.SSH != nil {
+			use("host.ssh", "intent.management.ssh")
+		}
+		if m.HTTP != nil {
+			use("host.http", "intent.management.http")
+		}
+		if m.Lines != nil {
+			use("host.lines", "intent.management.lines")
+		}
 		if m.RESTCONF != nil && *m.RESTCONF {
 			use("management.restconf", "intent.management.restconf")
 		}
@@ -51,6 +74,18 @@ func Features(d spec.ResolvedDevice) []FeatureUse {
 		}
 		if l.IPSourceGuard != nil {
 			use("layer2.ip_source_guard", "intent.layer2.ip_source_guard")
+		}
+		if l.LACP != nil {
+			use("host.lacp", "intent.layer2.lacp")
+		}
+		if l.LLDP != nil {
+			use("host.lldp", "intent.layer2.lldp")
+		}
+		if l.CDP != nil {
+			use("host.cdp", "intent.layer2.cdp")
+		}
+		if l.MACAddressTable != nil {
+			use("host.mac_table", "intent.layer2.mac_address_table")
 		}
 		for _, v := range l.VLANs.Items {
 			if v.PrivateVLAN != nil {
@@ -96,6 +131,33 @@ func Features(d spec.ResolvedDevice) []FeatureUse {
 		if ifc.Tunnel != nil {
 			use("tunnel."+ifc.Tunnel.Type, p+".tunnel")
 		}
+		if ifc.Speed != "" || ifc.Duplex != "" || ifc.MTU != 0 {
+			use("host.link", p)
+		}
+		if ifc.DHCPClient {
+			use("host.dhcp_client", p+".dhcp_client")
+		}
+		if ifc.ChannelGroup != nil {
+			use("host.channel_group", p+".channel_group")
+		}
+		if ifc.ACLIn != "" || ifc.ACLOut != "" {
+			use("host.interface_acl", p)
+		}
+		if ifc.QoS != nil {
+			use("host.interface_qos", p+".qos")
+		}
+		if ifc.StormControl != nil {
+			use("host.storm_control", p+".storm_control")
+		}
+		if ifc.UDLD != "" {
+			use("host.udld", p+".udld")
+		}
+		if ifc.SpanningTree != nil {
+			use("host.port_stp", p+".spanning_tree")
+		}
+		if len(ifc.HelperAddresses) > 0 {
+			use("host.dhcp_relay", p+".helper_addresses")
+		}
 	}
 	if r := in.Routing; r != nil {
 		if r.VRFs.Len() > 0 {
@@ -138,6 +200,18 @@ func Features(d spec.ResolvedDevice) []FeatureUse {
 		}
 	}
 	if s := in.Security; s != nil {
+		if len(s.ACLs) > 0 {
+			use("host.acls", "intent.security.acls")
+		}
+		if len(s.ObjectGroups) > 0 {
+			use("host.object_groups", "intent.security.object_groups")
+		}
+		if s.CoPP != nil {
+			use("host.copp", "intent.security.copp")
+		}
+		if len(s.PKITrustpoints) > 0 {
+			use("host.pki", "intent.security.pki_trustpoints")
+		}
 		if s.ZoneFirewall != nil {
 			use("security.zone_firewall", "intent.security.zone_firewall")
 		}
@@ -159,8 +233,22 @@ func Features(d spec.ResolvedDevice) []FeatureUse {
 	if n := in.NAT; n != nil && (len(n.Pools)+len(n.Dynamic)+len(n.Static) > 0) {
 		use("nat", "intent.nat")
 	}
-	if s := in.Services; s != nil && s.DHCPServer != nil {
-		use("services.dhcp_server", "intent.services.dhcp_server")
+	if s := in.Services; s != nil {
+		if s.DHCPServer != nil {
+			use("services.dhcp_server", "intent.services.dhcp_server")
+		}
+		if s.DHCPRelay != nil {
+			use("host.dhcp_relay", "intent.services.dhcp_relay")
+		}
+		if s.NTP != nil {
+			use("host.ntp", "intent.services.ntp")
+		}
+		if s.Syslog != nil {
+			use("host.syslog", "intent.services.syslog")
+		}
+		if s.SNMP != nil {
+			use("host.snmp", "intent.services.snmp")
+		}
 	}
 	if q := in.QoS; q != nil && len(q.PolicyMaps) > 0 {
 		use("qos", "intent.qos")

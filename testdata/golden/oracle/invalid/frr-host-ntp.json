@@ -1,0 +1,40 @@
+{
+  "report": {
+    "valid": false,
+    "strict": false,
+    "schema_version": "v1",
+    "validator_version": "v0.1.0-dev",
+    "errors": 1,
+    "warnings": 0,
+    "devices": [
+      {
+        "device": "frr-rt-02",
+        "region": "us-central1",
+        "platform": "frr",
+        "model": "frr",
+        "software_version": "10.2.1",
+        "model_profile": "frr-10",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "8be20b7dae72e1c72488399d5b1181cbae38a7f7f74d6cea7d47d0fdb478fb17",
+        "errors": 1,
+        "warnings": 0
+      }
+    ],
+    "issues": [
+      {
+        "code": "CV3002",
+        "severity": "error",
+        "device": "frr-rt-02",
+        "path": "devices[0].intent.services.ntp",
+        "message": "host.ntp is not available on frr (available on: iosxe, nxos, iosxr, ios)"
+      }
+    ]
+  },
+  "hashes": [
+    {
+      "device": "frr-rt-02",
+      "hash": "8be20b7dae72e1c72488399d5b1181cbae38a7f7f74d6cea7d47d0fdb478fb17"
+    }
+  ]
+}

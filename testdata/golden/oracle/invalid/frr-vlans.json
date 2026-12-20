@@ -1,0 +1,40 @@
+{
+  "report": {
+    "valid": false,
+    "strict": false,
+    "schema_version": "v1",
+    "validator_version": "v0.1.0-dev",
+    "errors": 1,
+    "warnings": 0,
+    "devices": [
+      {
+        "device": "frr-sw-01",
+        "region": "us-central1",
+        "platform": "frr",
+        "model": "frr",
+        "software_version": "10.2.1",
+        "model_profile": "frr-10",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "5f71df39a77609d833147c8a1c1d988ec8a54493e99dcb2492cda55c4d25858d",
+        "errors": 1,
+        "warnings": 0
+      }
+    ],
+    "issues": [
+      {
+        "code": "CV3002",
+        "severity": "error",
+        "device": "frr-sw-01",
+        "path": "devices[0].intent.layer2.vlans",
+        "message": "layer2.vlans is not available on frr (available on: iosxe, nxos, ios)"
+      }
+    ]
+  },
+  "hashes": [
+    {
+      "device": "frr-sw-01",
+      "hash": "5f71df39a77609d833147c8a1c1d988ec8a54493e99dcb2492cda55c4d25858d"
+    }
+  ]
+}

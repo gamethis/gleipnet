@@ -120,6 +120,9 @@ enum TargetPlatform {
   TARGET_PLATFORM_IOSXR = 3 [(gleipnet.options.v1.value).yaml = "iosxr"];
   // Classic Cisco IOS, the older monolithic software. Management is by CLI over SSH.
   TARGET_PLATFORM_IOS = 4 [(gleipnet.options.v1.value).yaml = "ios"];
+  // FRR, the routing suite on a Linux host (ADR-0046). Only its routing configuration is
+  // managed; the host owns interfaces, users, SSH, NTP and firewalling. Model: frr.
+  TARGET_PLATFORM_FRR = 5 [(gleipnet.options.v1.value).yaml = "frr"];
 }
 
 // Allowed values of Target.mode.
@@ -148,8 +151,11 @@ enum TargetTransportPreference {
   TARGET_TRANSPORT_PREFERENCE_NXAPI_REST = 4 [(gleipnet.options.v1.value).yaml = "nxapi-rest"];
   // Use the NX-API CLI interface of NX-OS, which sends CLI commands over HTTPS.
   TARGET_TRANSPORT_PREFERENCE_NXAPI_CLI = 5 [(gleipnet.options.v1.value).yaml = "nxapi-cli"];
-  // Use plain CLI over SSH. The fallback that works on every platform.
+  // Use plain CLI over SSH. The fallback that works on every Cisco platform.
   TARGET_TRANSPORT_PREFERENCE_SSHCLI = 6 [(gleipnet.options.v1.value).yaml = "sshcli"];
+  // Use vtysh over SSH on an FRR host: read the running config, apply frr.conf with
+  // frr-reload.py (ADR-0046). FRR only.
+  TARGET_TRANSPORT_PREFERENCE_VTYSH = 7 [(gleipnet.options.v1.value).yaml = "vtysh"];
 }
 
 // Facts are read from the device by the poller. They are compared, never pushed.

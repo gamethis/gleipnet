@@ -2248,7 +2248,7 @@ Target identifies the device and the hardware, license and firmware the
 | `region` | string | yes | Region the device belongs to, for example us-central1. Required. Only the executor  and poller bound to this region ever contact the device. |
 | `site` | string |  | Free-form site or location name, for example dc1 or a branch id. Optional. Used by  upstream filters and reports only; the device does not receive it. |
 | `role` | string |  | Free-form role label, for example distribution or edge. Optional. Used by upstream  filters and reports only; the device does not receive it. |
-| `platform` | one of `iosxe`, `nxos`, `iosxr`, `ios` | yes | Operating system family of the device. Required. Selects which rules, model  profiles and transports apply. |
+| `platform` | one of `iosxe`, `nxos`, `iosxr`, `ios`, `frr` | yes | Operating system family of the device. Required. Selects which rules, model  profiles and transports apply. |
 | `mode` | one of `autonomous`, `controller` |  | How the device is managed. Optional. Autonomous means gleip configures it  directly; controller is rejected by the validator (CV3001, ADR-0011). |
 | `model` | string | yes | Hardware model, for example C9300-48P. Required. Selects the model profile whose  port, feature and scale limits the validator enforces. |
 | `license` | string |  | License level the device runs, for example network-advantage. Optional. Features the  model profile disallows for this license are reported (CV5105; a warning while the  profile is unverified). |
@@ -2256,7 +2256,7 @@ Target identifies the device and the hardware, license and firmware the
 | `serial` | string |  | Chassis serial number the caller expects. Optional. Compared with the serial the  poller reads from the device to catch a wrong or swapped box. Cisco: show inventory |
 | `mgmt_address` | string (ip) | yes | IP address Gleipnet uses to reach the device management plane. Required. Must be a  valid IPv4 or IPv6 address. |
 | `mgmt_vrf` | string |  | VRF that carries management traffic to the device, for example Mgmt-vrf. Optional.  No validator rule reads it yet. |
-| `transport_preference` | list of one of `restconf`, `netconf`, `gnmi`, `nxapi-rest`, `nxapi-cli`, `sshcli` |  | Transports to try, in order, when connecting to the device. Optional. A transport  the platform does not offer is rejected (CV3005). |
+| `transport_preference` | list of one of `restconf`, `netconf`, `gnmi`, `nxapi-rest`, `nxapi-cli`, `sshcli`, `vtysh` |  | Transports to try, in order, when connecting to the device. Optional. A transport  the platform does not offer is rejected (CV3005). |
 | `tls_insecure` | bool |  | Skips TLS certificate verification for this device. Lab use only. Default false, so  certificates are verified. When true, a warning is logged on every connection. |
 
 Values of `platform`:
@@ -2265,6 +2265,7 @@ Values of `platform`:
 - `nxos` — Cisco NX-OS, such as Nexus data-center switches.
 - `iosxr` — Cisco IOS XR, such as ASR 9000 and NCS service-provider routers.
 - `ios` — Classic Cisco IOS, the older monolithic software. Management is by CLI over SSH.
+- `frr` — FRR, the routing suite on a Linux host (ADR-0046). Only its routing configuration is  managed; the host owns interfaces, users, SSH, NTP and firewalling. Model: frr.
 
 Values of `mode`:
 
@@ -2278,7 +2279,8 @@ Values of `transport_preference`:
 - `gnmi` — Use gNMI, the gRPC network management interface. Its support is still proposed  (ADR-0010), so it may not be available yet.
 - `nxapi-rest` — Use the NX-API REST interface of NX-OS, which works on the device object model.
 - `nxapi-cli` — Use the NX-API CLI interface of NX-OS, which sends CLI commands over HTTPS.
-- `sshcli` — Use plain CLI over SSH. The fallback that works on every platform.
+- `sshcli` — Use plain CLI over SSH. The fallback that works on every Cisco platform.
+- `vtysh` — Use vtysh over SSH on an FRR host: read the running config, apply frr.conf with  frr-reload.py (ADR-0046). FRR only.
 
 ## Telemetry
 

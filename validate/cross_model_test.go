@@ -161,7 +161,7 @@ management: {gnmi: {enabled: true}}`))
 
 func TestCatalogLoading(t *testing.T) {
 	cat, err := LoadCatalog(nil)
-	if err != nil || len(cat.Profiles()) != 5 {
+	if err != nil || len(cat.Profiles()) != 6 {
 		t.Fatalf("embedded catalog: %v", err)
 	}
 	if cat.Lookup("iosxe", "c9300-48p") == nil {

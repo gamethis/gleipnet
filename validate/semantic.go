@@ -94,7 +94,8 @@ func checkSemantic(c *Context, i int, emit emitter) {
 		checkBGP(r.BGP, emit)
 	}
 
-	if in.Scope == "full" {
+	// On FRR, scope full owns only frr.conf; SSH and users live on the host.
+	if in.Scope == "full" && d.Target.Platform != PlatformFRR {
 		var missing []string
 		if in.Management == nil || in.Management.SSH == nil {
 			missing = append(missing, "management.ssh")

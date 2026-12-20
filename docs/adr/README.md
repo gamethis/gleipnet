@@ -60,3 +60,4 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0043](./0043-service-provider-features.md) | Service-provider features named explicitly | Proposed |
 | [0044](./0044-aaa-radius-and-monitoring-depth.md) | RADIUS detail and monitoring sessions | Proposed |
 | [0045](./0045-platform-programmability-and-licensing.md) | Licensing, NX-OS features and programmability | Proposed |
+| [0046](./0046-frr-platform.md) | FRR is a supported platform, for its routing configuration only | Accepted |

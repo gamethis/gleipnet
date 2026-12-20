@@ -1,0 +1,14 @@
+apiVersion: gleipnet/v1
+kind: ModelProfile
+name: frr-10
+models: [frr]
+platform: frr
+# FRR is software on a Linux host (ADR-0046): no ports, licenses or PoE.
+# Not yet checked against the FRR 10.x release notes: findings are warnings.
+verified: false
+source:
+  url: ""   # TO DO: cite the FRR release notes and docs.frrouting.org pages used
+  checked: ""
+notes: "Supported releases and feature minimums need checking against each FRR 10.x release note."
+software:
+  supported: ["10.0.x", "10.1.x", "10.2.x", "10.3.x"]

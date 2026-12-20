@@ -13,6 +13,7 @@ const (
 	PlatformNXOS  = "nxos"
 	PlatformIOSXR = "iosxr"
 	PlatformIOS   = "ios"
+	PlatformFRR   = "frr"
 )
 
 const (
@@ -20,10 +21,12 @@ const (
 	nx
 	xr
 	ios
-	all = xe | nx | xr | ios
+	frr
+	cisco = xe | nx | xr | ios
+	all   = cisco | frr
 )
 
-var platformBit = map[string]int{PlatformIOSXE: xe, PlatformNXOS: nx, PlatformIOSXR: xr, PlatformIOS: ios}
+var platformBit = map[string]int{PlatformIOSXE: xe, PlatformNXOS: nx, PlatformIOSXR: xr, PlatformIOS: ios, PlatformFRR: frr}
 
 // featurePlatforms is the platform registry: which platforms can run each
 // feature at all. Model profiles narrow it further per SKU.
@@ -48,7 +51,7 @@ var featurePlatforms = map[string]int{
 	"interface.subinterface":     all,
 	"fhrp.hsrp":                  xe | nx | xr | ios,
 	"fhrp.vrrp":                  all,
-	"tunnel.gre":                 all,
+	"tunnel.gre":                 cisco,
 	"tunnel.ipsec-vti":           xe | xr | ios,
 	"tunnel.dmvpn":               xe | ios,
 	"routing.vrf":                all,
@@ -57,23 +60,23 @@ var featurePlatforms = map[string]int{
 	"routing.eigrp":              all,
 	"routing.isis":               all,
 	"routing.bgp":                all,
-	"routing.bgp.evpn":           xe | nx | xr,
+	"routing.bgp.evpn":           xe | nx | xr | frr,
 	"routing.pbr":                all,
 	"routing.ip_sla":             xe | nx | xr | ios,
 	"routing.mpls":               all,
-	"routing.segment_routing":    xe | nx | xr,
+	"routing.segment_routing":    xe | nx | xr | frr,
 	"routing.multicast":          all,
 	"security.zone_firewall":     xe | ios,
-	"security.urpf":              all,
+	"security.urpf":              cisco,
 	"vpn.ikev2":                  xe | xr | ios,
 	"vpn.ipsec":                  xe | xr | ios,
 	"vpn.flexvpn":                xe | ios,
-	"nat":                        all,
+	"nat":                        cisco,
 	"services.dhcp_server":       xe | nx | ios,
-	"qos":                        all,
-	"visibility.netflow":         all,
+	"qos":                        cisco,
+	"visibility.netflow":         cisco,
 	"visibility.sflow":           nx,
-	"visibility.span":            all,
+	"visibility.span":            cisco,
 	"visibility.telemetry":       xe | nx | xr,
 	"nxos.features":              nx,
 	"nxos.vpc":                   nx,
@@ -81,6 +84,36 @@ var featurePlatforms = map[string]int{
 	"native.yang":                xe | nx | xr,
 	"native.nxapi":               nx,
 	"native.cli":                 all,
+
+	// host.* are settings Cisco keeps in its own config but a Linux host owns
+	// outside FRR (ADR-0046). Model profiles never list them.
+	"host.aaa":           cisco,
+	"host.ssh":           cisco,
+	"host.http":          cisco,
+	"host.lines":         cisco,
+	"host.dns":           cisco,
+	"host.clock":         cisco,
+	"host.archive":       cisco,
+	"host.lacp":          cisco,
+	"host.lldp":          cisco,
+	"host.cdp":           cisco,
+	"host.mac_table":     cisco,
+	"host.link":          cisco,
+	"host.dhcp_client":   cisco,
+	"host.channel_group": cisco,
+	"host.interface_acl": cisco,
+	"host.interface_qos": cisco,
+	"host.storm_control": cisco,
+	"host.udld":          cisco,
+	"host.port_stp":      cisco,
+	"host.dhcp_relay":    cisco,
+	"host.ntp":           cisco,
+	"host.syslog":        cisco,
+	"host.snmp":          cisco,
+	"host.acls":          cisco,
+	"host.object_groups": cisco,
+	"host.copp":          cisco,
+	"host.pki":           cisco,
 }
 
 // FeatureNames lists every feature name the registry knows, sorted.
@@ -99,16 +132,19 @@ var transports = map[string]int{
 	"gnmi":       xe | nx | xr,
 	"nxapi-rest": nx,
 	"nxapi-cli":  nx,
-	"sshcli":     all,
+	"sshcli":     cisco,
+	"vtysh":      frr,
 }
 
 var (
 	ifXE = regexp.MustCompile(`^((GigabitEthernet|TenGigabitEthernet|TwentyFiveGigE|FortyGigabitEthernet|HundredGigE|FourHundredGigE|TwoGigabitEthernet|FiveGigabitEthernet|AppGigabitEthernet|FastEthernet|Ethernet)\d+(/\d+)*|(Vlan|Loopback|Tunnel|Port-channel|BDI|Dialer|Virtual-Template|Cellular|Null)\d+(/\d+)*)(\.\d+)?$`)
 	ifNX = regexp.MustCompile(`(?i)^(ethernet\d+(/\d+){1,2}|mgmt\d+|loopback\d+|vlan\d+|port-channel\d+|nve\d+|tunnel\d+)(\.\d+)?$`)
-	ifXR = regexp.MustCompile(`^((GigabitEthernet|TenGigE|TwentyFiveGigE|FortyGigE|FiftyGigE|HundredGigE|TwoHundredGigE|FourHundredGigE)\d+(/\d+){3}|MgmtEth\d+/(RS?P|RP)?\d+/CPU\d+/\d+|(Loopback|Bundle-Ether|BVI|tunnel-ip|tunnel-te|Null)\d+)(\.\d+)?$`)
+	// ifFRR is a Linux interface name: at most 15 characters, no "/" or spaces.
+	ifFRR = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.:-]{0,14}$`)
+	ifXR  = regexp.MustCompile(`^((GigabitEthernet|TenGigE|TwentyFiveGigE|FortyGigE|FiftyGigE|HundredGigE|TwoHundredGigE|FourHundredGigE)\d+(/\d+){3}|MgmtEth\d+/(RS?P|RP)?\d+/CPU\d+/\d+|(Loopback|Bundle-Ether|BVI|tunnel-ip|tunnel-te|Null)\d+)(\.\d+)?$`)
 )
 
-var ifPatterns = map[string]*regexp.Regexp{PlatformIOSXE: ifXE, PlatformIOS: ifXE, PlatformNXOS: ifNX, PlatformIOSXR: ifXR}
+var ifPatterns = map[string]*regexp.Regexp{PlatformIOSXE: ifXE, PlatformIOS: ifXE, PlatformNXOS: ifNX, PlatformIOSXR: ifXR, PlatformFRR: ifFRR}
 
 // ValidInterfaceName reports whether name is a valid interface name on platform.
 func ValidInterfaceName(platform, name string) bool {
@@ -152,7 +188,7 @@ func checkPlatform(c *Context, i int, emit emitter) {
 
 func platformList(mask int) string {
 	var out []string
-	for _, p := range []string{PlatformIOSXE, PlatformNXOS, PlatformIOSXR, PlatformIOS} {
+	for _, p := range []string{PlatformIOSXE, PlatformNXOS, PlatformIOSXR, PlatformIOS, PlatformFRR} {
 		if mask&platformBit[p] != 0 {
 			out = append(out, p)
 		}

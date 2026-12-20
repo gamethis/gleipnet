@@ -1,0 +1,44 @@
+# An FRR router on a Linux host: BGP, OSPF, BFD, VRRP and route policy (ADR-0046).
+apiVersion: gleipnet/v1
+kind: ConfigSet
+devices:
+  - target:
+      device: frr-edge-01
+      region: us-central1
+      site: lab
+      platform: frr
+      model: frr
+      software_version: "10.2.1"
+      mgmt_address: 10.50.0.1
+      transport_preference: [vtysh]
+    intent:
+      system:
+        hostname: frr-edge-01
+      interfaces:
+        - {name: lo, ipv4: {address: 10.255.50.1/32}}
+        - name: eth1
+          description: "Uplink to core"
+          ipv4: {address: 10.50.1.1/31}
+          ospf: {process: 1, area: 0, network_type: point-to-point, cost: 10}
+          bfd: {interval_ms: 300, min_rx_ms: 300, multiplier: 3}
+        - name: eth2.100
+          encapsulation_dot1q: 100
+          ipv4: {address: 10.50.100.2/24}
+          vrrp: [{group: 100, version: 3, vip: 10.50.100.1, priority: 110, preempt: true}]
+      routing:
+        static_routes:
+          - {prefix: 10.60.0.0/16, next_hop: 10.50.1.0, name: LAB}
+        ospf:
+          - {process: 1, router_id: 10.255.50.1, areas: [{id: 0}]}
+        bgp:
+          asn: 65050
+          router_id: 10.255.50.1
+          neighbors:
+            - {address: 10.50.1.0, remote_as: 65000, description: "core", bfd: true}
+          address_families:
+            - afi: ipv4-unicast
+              networks: [10.255.50.1/32]
+              neighbors: [{address: 10.50.1.0, activate: true, prefix_list_out: LOOPBACKS}]
+        policy:
+          prefix_lists:
+            - {name: LOOPBACKS, entries: [{seq: 10, action: permit, prefix: 10.255.0.0/16, ge: 32}]}

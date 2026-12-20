@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 69 cases: 9 implemented, 60 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 70 cases: 10 implemented, 60 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -43,7 +43,7 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL003`
 Phase 1 · level `fake` · **implemented** · `TestACCVAL004`
 
 - **Given:** missing file, syntax error, unknown command, warnings with --strict, stdin input
-- **When:** Gleipnet runs
+- **When:** gleip runs
 - **Then:** 3, 3, 3, 1, and 0 for a valid document on stdin
 - **Features:** `validator.cli.exit-codes`, `validator.strict`, `validator.cli.stdin`
 
@@ -82,6 +82,15 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL008`
 - **When:** validate
 - **Then:** C9300 reports CV5101 for VPN; C8300 reports layer 2 and port findings
 - **Features:** `validator.model-limits`
+
+### ACC-VAL-016: FRR routers validate; host and Cisco-only settings are rejected on FRR
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL016`
+
+- **Given:** testdata/configs/frr-router.yaml, then the same device with NTP and with VLANs added
+- **When:** gleip validate -f &lt;file&gt; --output json
+- **Then:** the router is valid with no findings; NTP and VLANs each fail with CV3002 (ADR-0046)
+- **Features:** `validator.platform.frr`
 
 ### ACC-VAL-009: Validator gRPC service answers the same as the CLI
 
@@ -609,6 +618,7 @@ Phase 10 · level `lab` · **planned**
 | `validator.controller-mode-rejected` | ACC-VAL-002 |
 | `validator.secret-literal-rejected` | ACC-VAL-002 |
 | `validator.model-limits` | ACC-VAL-008 |
+| `validator.platform.frr` | ACC-VAL-016 |
 | `validator.config-accepted` | ACC-CFG-000 |
 | `validator.grpc` | ACC-VAL-009 |
 | `publisher.invalid-never-published` | ACC-PUB-001 |

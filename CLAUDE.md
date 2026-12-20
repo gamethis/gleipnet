@@ -1,6 +1,7 @@
 # Gleipnet — agent guide
 
-Config layer for Cisco IOS XE, NX-OS, IOS XR and classic IOS: validator,
+Config layer for Cisco IOS XE, NX-OS, IOS XR, classic IOS and FRR (routing
+only, ADR-0046): validator,
 publisher, region-bound executors, region-bound read-only pollers. One Go
 module, one static binary, CLI and server mode for every part.
 

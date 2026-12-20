@@ -21,6 +21,7 @@ features:
   - validator.controller-mode-rejected
   - validator.secret-literal-rejected
   - validator.model-limits
+  - validator.platform.frr
   - validator.config-accepted
   - validator.grpc
   # publisher (phase 2)
@@ -158,6 +159,15 @@ cases:
     level: fake
     status: implemented
     features: [validator.model-limits]
+  - id: ACC-VAL-016
+    title: FRR routers validate; host and Cisco-only settings are rejected on FRR
+    given: testdata/configs/frr-router.yaml, then the same device with NTP and with VLANs added
+    when: gleip validate -f <file> --output json
+    then: the router is valid with no findings; NTP and VLANs each fail with CV3002 (ADR-0046)
+    phase: 1
+    level: fake
+    status: implemented
+    features: [validator.platform.frr]
   - id: ACC-CFG-000
     title: Every config field in the schema is accepted by the validator
     given: testdata/configs/device-all-options.yaml

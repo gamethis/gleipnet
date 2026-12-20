@@ -173,17 +173,20 @@ func TestPlatformRules(t *testing.T) {
 	if names := FeatureNames(); len(names) < 40 || names[0] > names[1] {
 		t.Fatalf("FeatureNames = %v", names)
 	}
-	if platformList(all) != "iosxe, nxos, iosxr, ios" {
+	if platformList(all) != "iosxe, nxos, iosxr, ios, frr" {
 		t.Fatal(platformList(all))
 	}
 }
 
 func TestFeaturesCoverage(t *testing.T) {
-	doc := onXE(`management: {restconf: true, netconf: true, nxapi: true, gnmi: {enabled: true}}
-layer2: {vlans: [{id: 5, private_vlan: {type: primary}}], vtp_mode: off, spanning_tree: {mode: mst}, dhcp_snooping: {}, arp_inspection: {}, ip_source_guard: {}}
+	doc := onXE(`management: {restconf: true, netconf: true, nxapi: true, gnmi: {enabled: true}, ssh: {}, http: {}, lines: {}}
+system: {domain_name: x.example, timezone: {name: UTC}, archive: {path: "flash:a"}}
+aaa: {}
+layer2: {vlans: [{id: 5, private_vlan: {type: primary}}], vtp_mode: off, spanning_tree: {mode: mst}, dhcp_snooping: {}, arp_inspection: {}, ip_source_guard: {}, lacp: {}, lldp: {}, cdp: {}, mac_address_table: {}}
 stacking: {members: [{number: 1}], stackwise_virtual: {domain: 1}}
 interfaces:
   - {name: GigabitEthernet1/0/1, mode: access, poe: {enabled: true}, dot1x: {enabled: true}, port_security: {enabled: true}}
+  - {name: GigabitEthernet1/0/3, mtu: 9000, dhcp_client: true, channel_group: {id: 1}, acl_in: A, qos: {}, storm_control: {}, udld: normal, spanning_tree: {}, helper_addresses: [10.0.0.9]}
   - {name: GigabitEthernet1/0/2.5, encapsulation_dot1q: 5, hsrp: [{group: 1, vip: 10.0.0.1}], vrrp: [{group: 2, vip: 10.0.0.2}], nat: inside}
 routing:
   vrfs: [{name: V}]
@@ -197,10 +200,10 @@ routing:
   mpls: {}
   segment_routing: {}
   multicast: {routing: true}
-security: {zone_firewall: {}, urpf: [{interface: Vlan1, mode: loose}]}
+security: {acls: [{name: A, type: ipv4-standard, entries: [{seq: 10, action: permit, source: any}]}], object_groups: [{name: O, type: network, members: [10.0.0.1]}], copp: {}, pki_trustpoints: [{name: T}], zone_firewall: {}, urpf: [{interface: Vlan1, mode: loose}]}
 vpn: {ikev2: {}, ipsec: {}, flexvpn: {role: client, ikev2_profile: X}}
 nat: {static: [{inside_local: 10.0.0.1, inside_global: 1.1.1.1}]}
-services: {dhcp_server: {}}
+services: {dhcp_server: {}, dhcp_relay: {}, ntp: {}, syslog: {}, snmp: {}}
 qos: {policy_maps: [{name: P, classes: [{class: class-default}]}]}
 visibility: {netflow: {}, sflow: {collector: 10.0.0.9}, span: [{session: 1, type: local, source: [{interface: Vlan1}], destination: Gi1}], telemetry: {subscriptions: [{id: 1, xpath: /x, period_cs: 1, receiver: {address: 10.0.0.9, port: 1, protocol: grpc-tcp}}]}}
 nxos: {features: [x], vpc: {domain: 1, peer_keepalive: 10.0.0.9, peer_link: Po1}, vxlan_evpn: {source_interface: nve1}}
