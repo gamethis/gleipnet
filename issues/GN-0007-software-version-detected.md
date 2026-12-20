@@ -2,7 +2,7 @@
 id: GN-7
 title: Software version is detected, not declared (ADR-0053)
 type: docs
-status: open
+status: done
 phase: 1
 adrs:
   - ADR-0053
