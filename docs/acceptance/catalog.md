@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 253 cases: 19 implemented, 234 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 251 cases: 19 implemented, 232 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -2189,26 +2189,6 @@ Phase 10 · level `lab` · **planned**
 - **Then:** empty plan and matching capture on each image
 - **Features:** `versions.lab`
 
-### ACC-VER-006: With no version set, a feature newer than every supported train is an error
-
-Phase 2 · level `fake` · **planned**
-
-- **Given:** a fixture with no target.software_version using a feature whose minimum is above every train in the model profile software.supported
-- **When:** validate
-- **Then:** CV5102 error on the feature path naming its minimum and the newest supported train; the config is invalid
-- **Notes:** ADR-0053 validator change; phase 1 in the ADR, planned here until the schema makes target.software_version optional
-- **Features:** `versions.offline-error`
-
-### ACC-VER-007: With no version set, a feature newer than only some supported trains is a warning
-
-Phase 2 · level `fake` · **planned**
-
-- **Given:** a fixture with no target.software_version using a feature whose minimum sits inside the supported trains (FRR srv6 static_sids, minimum 10.3)
-- **When:** validate, then validate with software_version set to a train below and to one at the minimum
-- **Then:** unset gives a CV5102 warning naming the oldest train that has the feature and stays valid; below gives an error; at the minimum gives no CV5102
-- **Notes:** as ACC-VER-006
-- **Features:** `versions.offline-warning`
-
 ### ACC-VER-104: A device on a release outside software.supported is refused at precheck
 
 Phase 3 · level `fake` · **planned**
@@ -2397,8 +2377,6 @@ Phase 3 · level `fake` · **planned**
 | `versions.no-supported-list` | ACC-VER-108 |
 | `versions.firmware-from-unlisted` | ACC-VER-109 |
 | `executor.precheck.feature-version` | ACC-VER-110 |
-| `versions.offline-error` | ACC-VER-006 |
-| `versions.offline-warning` | ACC-VER-007 |
 | `executor.precheck.unsupported-version` | ACC-VER-104 |
 | `executor.precheck.version-unparseable` | ACC-VER-105 |
 | `executor.precheck.version-recorded` | ACC-VER-106 |

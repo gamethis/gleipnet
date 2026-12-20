@@ -142,8 +142,6 @@ features:
   - versions.no-supported-list
   - versions.firmware-from-unlisted
   - executor.precheck.feature-version
-  - versions.offline-error
-  - versions.offline-warning
   - executor.precheck.unsupported-version
   - executor.precheck.version-unparseable
   - executor.precheck.version-recorded
@@ -3118,28 +3116,6 @@ cases:
     status: planned
     features:
       - versions.lab
-  - id: ACC-VER-006
-    title: With no version set, a feature newer than every supported train is an error
-    given: a fixture with no target.software_version using a feature whose minimum is above every train in the model profile software.supported
-    when: validate
-    then: CV5102 error on the feature path naming its minimum and the newest supported train; the config is invalid
-    phase: 2
-    level: fake
-    status: planned
-    notes: ADR-0053 validator change; phase 1 in the ADR, planned here until the schema makes target.software_version optional
-    features:
-      - versions.offline-error
-  - id: ACC-VER-007
-    title: With no version set, a feature newer than only some supported trains is a warning
-    given: a fixture with no target.software_version using a feature whose minimum sits inside the supported trains (FRR srv6 static_sids, minimum 10.3)
-    when: validate, then validate with software_version set to a train below and to one at the minimum
-    then: unset gives a CV5102 warning naming the oldest train that has the feature and stays valid; below gives an error; at the minimum gives no CV5102
-    phase: 2
-    level: fake
-    status: planned
-    notes: as ACC-VER-006
-    features:
-      - versions.offline-warning
   - id: ACC-VER-104
     title: A device on a release outside software.supported is refused at precheck
     given: a fixture with no target.software_version; a fake reporting a release not in the profile list
