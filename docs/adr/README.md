@@ -33,3 +33,4 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0015](./0015-tester-part.md) | Tester: fifth part, read-only operational-state checks | Proposed |
 | [0016](./0016-acceptance-tests.md) | Every feature and config item has an acceptance test; apply order is tested | Accepted |
 | [0017](./0017-product-name-gleipnet.md) | The product is named Gleipnet, with the CLI `gleip` | Accepted |
+| [0018](./0018-release-please.md) | Releases are cut by Release Please from conventional commits | Accepted |

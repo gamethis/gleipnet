@@ -50,6 +50,7 @@ race, coverage >= 95%, static build. Green means that one command passed.
 - Every feature and config item has an acceptance case in `test/acceptance/catalog.yaml` (ADR-0016). A new schema field also goes in `test/acceptance/testdata/all-fields/`. Executor work must keep the apply-order rules in ADR-0016 and their `ACC-ORD-*` cases.
 - Controller-managed platforms (ACI, Meraki, Catalyst Center, SD-WAN controller mode, NDFC) are out of scope (ADR-0011).
 - Authorization, tickets, approvals, change windows belong upstream (ADR-0001).
+- Commit subjects are conventional (`feat(scope): ...`); Release Please builds versions and the changelog from them (ADR-0018). Never tag by hand.
 - No git remote. Never commit or push unless the owner asks in the session.
 
 ## Agents and skills

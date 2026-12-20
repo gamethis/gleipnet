@@ -1,0 +1,6 @@
+#!/bin/sh
+# Release Please reads conventional commits (ADR-0018): type(scope)!: summary
+head -n1 "$1" | grep -Eq '^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+' && exit 0
+case "$(head -n1 "$1")" in Merge*|fixup!*|squash!*) exit 0;; esac
+echo "commit-msg: use a conventional commit, e.g. 'feat(validator): add CV2018' (ADR-0018)" >&2
+exit 1
