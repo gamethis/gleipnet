@@ -290,6 +290,12 @@ features:
   - security.secrets-never-logged
   - security.tls-verify-default
   - security.tls-insecure-warns
+  # container level (ADR-0055)
+  - container.validator.parity
+  - container.validator.rejects-invalid
+  - container.validator.tls-only
+  - container.logs.secret-scan
+  - chaos.server-killed
 
 cases:
   # ---------------- phase 1: validator ----------------
@@ -413,6 +419,26 @@ cases:
       - SRv6
       - SRv6Locator
       - SRv6StaticSID
+  - id: ACC-VER-006
+    title: With no software version declared, a feature no supported release has is an error
+    given: test/acceptance/testdata/version/frr-srv6-unset.yaml (no target.software_version) and the pinned catalog-old FRR profile, trains 10.0.x to 10.2.x
+    when: gleip validate -f <file> --model-catalog test/acceptance/testdata/version/catalog-old --output json
+    then: SRv6 static SIDs give a CV5102 error saying no supported release has them; exit 1 (ADR-0053 decision 3)
+    phase: 1
+    level: fake
+    status: implemented
+    features:
+      - validator.model-limits
+  - id: ACC-VER-007
+    title: With no software version declared, a feature only some supported releases have is a warning
+    given: test/acceptance/testdata/version/frr-srv6-unset.yaml (no target.software_version) and the pinned catalog-mixed FRR profile, trains 10.2.x to 10.4.x
+    when: gleip validate -f <file> --model-catalog test/acceptance/testdata/version/catalog-mixed --output json
+    then: SRv6 static SIDs and the uA behavior give CV5102 warnings naming 10.3.x and 10.4.x; no errors; exit 0 (ADR-0053 decision 3)
+    phase: 1
+    level: fake
+    status: implemented
+    features:
+      - validator.model-limits
   - id: ACC-CFG-000
     title: Every config field in the schema is accepted by the validator
     given: testdata/configs/device-all-options.yaml
@@ -3342,3 +3368,58 @@ cases:
     status: planned
     features:
       - poller.capture.software-version
+
+  # ---------------- container level (ADR-0055) ----------------
+  # Go tests in test/container (//go:build container), run by
+  # task test:container and the CI container job, never by task ci.
+  - id: ACC-CTR-001
+    title: Validator in a container gives the in-process report for every valid config
+    given: a per-run management network and gleip validator serve in a container, TLS from a per-run CA
+    when: each config under testdata/configs, test/acceptance/testdata/all-fields and demo is POSTed to /v1/validate over verified TLS
+    then: status and body equal the in-process validator service on the same bytes
+    phase: 1
+    level: container
+    status: implemented
+    notes: demo holds two intentionally invalid files; they are compared the same way
+    features:
+      - container.validator.parity
+  - id: ACC-CTR-002
+    title: Validator in a container rejects every invalid fixture with its expected code
+    given: the validator container from ACC-CTR-001
+    when: each testdata/configs/invalid file is POSTed to /v1/validate
+    then: 422, valid false, and the issue named in the file's expect header
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.validator.rejects-invalid
+  - id: ACC-CTR-003
+    title: Validator container refuses plain HTTP
+    given: the validator container from ACC-CTR-001
+    when: a plain HTTP request is sent to its TLS port
+    then: no 200 response; the server answers only over TLS
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.validator.tls-only
+  - id: ACC-CTR-004
+    title: Container responses and logs hold no run secret
+    given: the validator container after ACC-CTR-001 to 003
+    when: a config with a run-unique plaintext password is POSTed, then the response and docker logs are scanned for it and for the run's private keys
+    then: the config is rejected with CV2004, no secret or key material appears, and only then are the logs written to the evidence folder
+    phase: 1
+    level: container
+    status: implemented
+    features:
+      - container.logs.secret-scan
+  - id: ACC-CHAOS-001
+    title: Executor container killed mid-apply leaves no device half-applied
+    given: a config topology with executor and device containers
+    when: docker kill of the executor while it applies
+    then: no device left mid-apply; per-device lock released; restart resumes or reports failed
+    phase: 3
+    level: container
+    status: planned
+    features:
+      - chaos.server-killed

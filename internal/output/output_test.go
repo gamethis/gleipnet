@@ -95,3 +95,24 @@ func TestTableOtherRegionAndNoProfile(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+// TestVersionUnsetRendering: a device with no declared version renders in
+// every format, and the data formats leave the key out.
+func TestVersionUnsetRendering(t *testing.T) {
+	doc := "apiVersion: gleipnet/v1\nkind: ConfigSet\ndevices:\n" +
+		"  - target: {device: r1, region: r, platform: iosxe, model: C9300-48P, mgmt_address: 10.0.0.1}\n"
+	rep := validate.ValidateBytes(context.Background(), []byte(doc))
+	for _, f := range Formats {
+		var buf bytes.Buffer
+		if err := Render(&buf, rep, f); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, "r1") && f != "sarif" {
+			t.Errorf("%s: device missing: %s", f, out)
+		}
+		if strings.Contains(out, "software_version") {
+			t.Errorf("%s: unset version is written out: %s", f, out)
+		}
+	}
+}

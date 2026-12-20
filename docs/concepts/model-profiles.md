@@ -29,7 +29,7 @@ The built-in profiles live in `validate/models/` in the repo:
 | Check | Code | Example |
 | --- | --- | --- |
 | Unsupported feature | CV5101 | VLANs on an ASR 9901 |
-| Firmware | CV5102 | A release not in the supported list, or below a feature's minimum |
+| Firmware | CV5102 | A release not in the supported list, or below a feature's minimum. With no `software_version`, a feature no supported train has is an error; one only some trains have is a warning |
 | Port exists | CV5103 | `GigabitEthernet1/0/52` on a 48-port switch |
 | Scale | CV5104 | More VLANs than the model supports |
 | License | CV5105 | A feature the device's license tier does not include |

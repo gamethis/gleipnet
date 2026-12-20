@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 265 cases: 19 implemented, 246 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 284 cases: 25 implemented, 259 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -164,6 +164,168 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL015`
 - **When:** start, then send SIGTERM
 - **Then:** a "without TLS" warning is logged; the process exits 0 within 15 s and the gRPC port closes
 - **Features:** `validator.grpc.shutdown`, `security.tls-insecure-warns`
+
+## Vendor version matrix
+
+### ACC-VER-006: With no software version declared, a feature no supported release has is an error
+
+Phase 1 · level `fake` · **implemented** · `TestACCVER006`
+
+- **Given:** test/acceptance/testdata/version/frr-srv6-unset.yaml (no target.software_version) and the pinned catalog-old FRR profile, trains 10.0.x to 10.2.x
+- **When:** gleip validate -f &lt;file&gt; --model-catalog test/acceptance/testdata/version/catalog-old --output json
+- **Then:** SRv6 static SIDs give a CV5102 error saying no supported release has them; exit 1 (ADR-0053 decision 3)
+- **Features:** `validator.model-limits`
+
+### ACC-VER-007: With no software version declared, a feature only some supported releases have is a warning
+
+Phase 1 · level `fake` · **implemented** · `TestACCVER007`
+
+- **Given:** test/acceptance/testdata/version/frr-srv6-unset.yaml (no target.software_version) and the pinned catalog-mixed FRR profile, trains 10.2.x to 10.4.x
+- **When:** gleip validate -f &lt;file&gt; --model-catalog test/acceptance/testdata/version/catalog-mixed --output json
+- **Then:** SRv6 static SIDs and the uA behavior give CV5102 warnings naming 10.3.x and 10.4.x; no errors; exit 0 (ADR-0053 decision 3)
+- **Features:** `validator.model-limits`
+
+### ACC-VER-001: IOS XE validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each IOS XE model profile with its software.supported trains, and a valid fixture holding that model
+- **When:** validate the fixture at each train, at 0.0.1, and with an NX-API block added
+- **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102; the NX-API block gives CV3002; a profile with no trains or no fixture fails
+- **Notes:** blocked until the Cisco profiles carry software.supported trains with a cited Last Date of Support, and the fixtures use those trains (ADR-0016 vendor version matrix)
+- **Features:** `versions.validator.iosxe`
+
+### ACC-VER-002: NX-OS validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each NX-OS model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001
+- **Features:** `versions.validator.nxos`
+
+### ACC-VER-003: IOS XR validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each IOS XR model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001
+- **Features:** `versions.validator.iosxr`
+
+### ACC-VER-004: Classic IOS validates at every supported train
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** each classic IOS model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** as ACC-VER-001; restconf gives CV3002
+- **Notes:** blocked as ACC-VER-001; rebuild suffixes such as 15.2(7)E9 already match train 15.2(7)E (GN-5)
+- **Features:** `versions.validator.ios`
+
+### ACC-VER-005: FRR validates at every supported train
+
+Phase 1 · level `fake` · **implemented** · `TestACCVER005`
+
+- **Given:** each FRR model profile with its trains, and a valid fixture holding that model
+- **When:** validate at each train, at 0.0.1, and with restconf turned on
+- **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102 and makes the config invalid (verified profile); restconf gives CV3002
+- **Features:** `versions.validator.frr`
+
+### ACC-VER-101: Every platform applies and round trips at every supported train, with the version detected
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** for each platform and train, a fake of that platform reporting that version, and the platform full fixture with no target.software_version (ADR-0053)
+- **When:** apply, plan, capture
+- **Then:** precheck accepts the detected train; version-gated features at or above their minimum apply, ones below it are refused at precheck with zero writes; the second plan is empty and the capture equals the resolved intent at every train
+- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR and ADR-0047..0051 vendors in their own executor phase
+- **Features:** `versions.apply`, `versions.detected`
+
+### ACC-VER-102: Config types are gated by their minimum version per platform
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** the ADR-0036 platforms and min_version options on every config type
+- **When:** validate each type at the train just below and at its min_version on each platform
+- **Then:** below gives CV5102 naming the type and the minimum; at the minimum passes; a type with no platforms tag fails the catalog check
+- **Notes:** needs the ADR-0036 proto options, which do not exist yet
+- **Features:** `versions.min-version`
+
+### ACC-VER-103: Real devices at each lab-available train apply and round trip
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab images of each train available for Cat8000v, XRd, Nexus 9000v and FRR
+- **When:** apply the platform full fixture, plan, capture
+- **Then:** empty plan and matching capture on each image
+- **Features:** `versions.lab`
+
+### ACC-VER-104: A device on a release outside software.supported is refused at precheck
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fixture with no target.software_version; a fake reporting a release not in the profile list
+- **When:** apply, and gleip plan
+- **Then:** status blocked_unsupported_version naming the detected release and the supported list; exit 4; zero writes
+- **Features:** `executor.precheck.unsupported-version`
+
+### ACC-VER-105: An unreadable version is refused, never assumed
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes whose version output is empty, garbled, or in an unknown format; and a profile with no software.supported list
+- **When:** apply
+- **Then:** each is refused at precheck with blocked_unsupported_version and the cause; exit 4; zero writes
+- **Features:** `executor.precheck.version-unparseable`
+
+### ACC-VER-106: The detected version is recorded
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fixture with no target.software_version
+- **When:** apply, then read results and GET /v1/jobs/{id}
+- **Then:** both show the detected version and the supported train it matched
+- **Features:** `executor.precheck.version-recorded`
+
+### ACC-VER-107: Version formats parse per platform
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** fakes reporting 17.12.4 (IOS XE), 10.4(3) (NX-OS), 24.4.2 (IOS XR), 15.2(7)E9 (classic IOS) and 10.7.1 (FRR)
+- **When:** apply against profiles listing the matching trains
+- **Then:** each is matched to its train and accepted; a release one train outside each list is refused
+- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR in its executor phase
+- **Features:** `versions.detected`
+
+### ACC-VER-108: A profile with no supported list skips the offline train check and precheck refuses the device
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a model profile with no software.supported list, and a config for that model with no software_version
+- **When:** validate, then apply against a fake
+- **Then:** the validator runs no per-train check for that model; precheck refuses the device with blocked_unsupported_version, exit 4, zero writes
+- **Features:** `versions.no-supported-list`
+
+### ACC-VER-109: A device on an unlisted release may take a firmware-only upgrade to a supported release
+
+Phase 9 · level `fake` · **planned**
+
+- **Given:** a fake reporting a release outside software.supported; one bundle changing only firmware to a supported target_version, another also changing other intent
+- **When:** apply each
+- **Then:** the firmware-only bundle passes precheck and upgrades; the rest of the intent applies only after the reload, once the detected version is listed; the mixed bundle is refused before any write with blocked_unsupported_version
+- **Features:** `versions.firmware-from-unlisted`
+
+### ACC-VER-110: A supported release too old for a version-gated feature is refused before any write
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake on a supported release below a feature's feature_min_version, and intent that uses that feature
+- **When:** apply
+- **Then:** status blocked_feature_version, exit 4, zero writes, naming the feature, its minimum and the detected version; the same intent on a release at or above the minimum applies
+- **Features:** `executor.precheck.feature-version`
 
 ## Config items
 
@@ -2349,149 +2511,55 @@ Phase 10 · level `lab` · **planned**
 - **Then:** all derived checks pass; shutting a BGP peer fails CT2001
 - **Features:** `tester.run`
 
-## Vendor version matrix
+## CTR
 
-### ACC-VER-001: IOS XE validates at every supported train
+### ACC-CTR-001: Validator in a container gives the in-process report for every valid config
 
-Phase 2 · level `fake` · **planned**
+Phase 1 · level `container` · **implemented** · `TestACCCTR001`
 
-- **Given:** each IOS XE model profile with its software.supported trains, and a valid fixture holding that model
-- **When:** validate the fixture at each train, at 0.0.1, and with an NX-API block added
-- **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102; the NX-API block gives CV3002; a profile with no trains or no fixture fails
-- **Notes:** blocked until the Cisco profiles carry software.supported trains with a cited Last Date of Support, and the fixtures use those trains (ADR-0016 vendor version matrix)
-- **Features:** `versions.validator.iosxe`
+- **Given:** a per-run management network and gleip validator serve in a container, TLS from a per-run CA
+- **When:** each config under testdata/configs, test/acceptance/testdata/all-fields and demo is POSTed to /v1/validate over verified TLS
+- **Then:** status and body equal the in-process validator service on the same bytes
+- **Notes:** demo holds two intentionally invalid files; they are compared the same way
+- **Features:** `container.validator.parity`
 
-### ACC-VER-002: NX-OS validates at every supported train
+### ACC-CTR-002: Validator in a container rejects every invalid fixture with its expected code
 
-Phase 2 · level `fake` · **planned**
+Phase 1 · level `container` · **implemented** · `TestACCCTR002`
 
-- **Given:** each NX-OS model profile with its trains, and a valid fixture holding that model
-- **When:** validate at each train, at 0.0.1, and with restconf turned on
-- **Then:** as ACC-VER-001; restconf gives CV3002
-- **Notes:** blocked as ACC-VER-001
-- **Features:** `versions.validator.nxos`
+- **Given:** the validator container from ACC-CTR-001
+- **When:** each testdata/configs/invalid file is POSTed to /v1/validate
+- **Then:** 422, valid false, and the issue named in the file's expect header
+- **Features:** `container.validator.rejects-invalid`
 
-### ACC-VER-003: IOS XR validates at every supported train
+### ACC-CTR-003: Validator container refuses plain HTTP
 
-Phase 2 · level `fake` · **planned**
+Phase 1 · level `container` · **implemented** · `TestACCCTR003`
 
-- **Given:** each IOS XR model profile with its trains, and a valid fixture holding that model
-- **When:** validate at each train, at 0.0.1, and with restconf turned on
-- **Then:** as ACC-VER-001; restconf gives CV3002
-- **Notes:** blocked as ACC-VER-001
-- **Features:** `versions.validator.iosxr`
+- **Given:** the validator container from ACC-CTR-001
+- **When:** a plain HTTP request is sent to its TLS port
+- **Then:** no 200 response; the server answers only over TLS
+- **Features:** `container.validator.tls-only`
 
-### ACC-VER-004: Classic IOS validates at every supported train
+### ACC-CTR-004: Container responses and logs hold no run secret
 
-Phase 2 · level `fake` · **planned**
+Phase 1 · level `container` · **implemented** · `TestACCCTR004`
 
-- **Given:** each classic IOS model profile with its trains, and a valid fixture holding that model
-- **When:** validate at each train, at 0.0.1, and with restconf turned on
-- **Then:** as ACC-VER-001; restconf gives CV3002
-- **Notes:** blocked as ACC-VER-001; rebuild suffixes such as 15.2(7)E9 already match train 15.2(7)E (GN-5)
-- **Features:** `versions.validator.ios`
+- **Given:** the validator container after ACC-CTR-001 to 003
+- **When:** a config with a run-unique plaintext password is POSTed, then the response and docker logs are scanned for it and for the run's private keys
+- **Then:** the config is rejected with CV2004, no secret or key material appears, and only then are the logs written to the evidence folder
+- **Features:** `container.logs.secret-scan`
 
-### ACC-VER-005: FRR validates at every supported train
+## CHAOS
 
-Phase 1 · level `fake` · **implemented** · `TestACCVER005`
+### ACC-CHAOS-001: Executor container killed mid-apply leaves no device half-applied
 
-- **Given:** each FRR model profile with its trains, and a valid fixture holding that model
-- **When:** validate at each train, at 0.0.1, and with restconf turned on
-- **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102 and makes the config invalid (verified profile); restconf gives CV3002
-- **Features:** `versions.validator.frr`
+Phase 3 · level `container` · **planned**
 
-### ACC-VER-101: Every platform applies and round trips at every supported train, with the version detected
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** for each platform and train, a fake of that platform reporting that version, and the platform full fixture with no target.software_version (ADR-0053)
-- **When:** apply, plan, capture
-- **Then:** precheck accepts the detected train; version-gated features at or above their minimum apply, ones below it are refused at precheck with zero writes; the second plan is empty and the capture equals the resolved intent at every train
-- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR and ADR-0047..0051 vendors in their own executor phase
-- **Features:** `versions.apply`, `versions.detected`
-
-### ACC-VER-102: Config types are gated by their minimum version per platform
-
-Phase 2 · level `fake` · **planned**
-
-- **Given:** the ADR-0036 platforms and min_version options on every config type
-- **When:** validate each type at the train just below and at its min_version on each platform
-- **Then:** below gives CV5102 naming the type and the minimum; at the minimum passes; a type with no platforms tag fails the catalog check
-- **Notes:** needs the ADR-0036 proto options, which do not exist yet
-- **Features:** `versions.min-version`
-
-### ACC-VER-103: Real devices at each lab-available train apply and round trip
-
-Phase 10 · level `lab` · **planned**
-
-- **Given:** containerlab images of each train available for Cat8000v, XRd, Nexus 9000v and FRR
-- **When:** apply the platform full fixture, plan, capture
-- **Then:** empty plan and matching capture on each image
-- **Features:** `versions.lab`
-
-### ACC-VER-104: A device on a release outside software.supported is refused at precheck
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a fixture with no target.software_version; a fake reporting a release not in the profile list
-- **When:** apply, and gleip plan
-- **Then:** status blocked_unsupported_version naming the detected release and the supported list; exit 4; zero writes
-- **Features:** `executor.precheck.unsupported-version`
-
-### ACC-VER-105: An unreadable version is refused, never assumed
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** fakes whose version output is empty, garbled, or in an unknown format; and a profile with no software.supported list
-- **When:** apply
-- **Then:** each is refused at precheck with blocked_unsupported_version and the cause; exit 4; zero writes
-- **Features:** `executor.precheck.version-unparseable`
-
-### ACC-VER-106: The detected version is recorded
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a fixture with no target.software_version
-- **When:** apply, then read results and GET /v1/jobs/{id}
-- **Then:** both show the detected version and the supported train it matched
-- **Features:** `executor.precheck.version-recorded`
-
-### ACC-VER-107: Version formats parse per platform
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** fakes reporting 17.12.4 (IOS XE), 10.4(3) (NX-OS), 24.4.2 (IOS XR), 15.2(7)E9 (classic IOS) and 10.7.1 (FRR)
-- **When:** apply against profiles listing the matching trains
-- **Then:** each is matched to its train and accepted; a release one train outside each list is refused
-- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10; FRR in its executor phase
-- **Features:** `versions.detected`
-
-### ACC-VER-108: A profile with no supported list skips the offline train check and precheck refuses the device
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a model profile with no software.supported list, and a config for that model with no software_version
-- **When:** validate, then apply against a fake
-- **Then:** the validator runs no per-train check for that model; precheck refuses the device with blocked_unsupported_version, exit 4, zero writes
-- **Features:** `versions.no-supported-list`
-
-### ACC-VER-109: A device on an unlisted release may take a firmware-only upgrade to a supported release
-
-Phase 9 · level `fake` · **planned**
-
-- **Given:** a fake reporting a release outside software.supported; one bundle changing only firmware to a supported target_version, another also changing other intent
-- **When:** apply each
-- **Then:** the firmware-only bundle passes precheck and upgrades; the rest of the intent applies only after the reload, once the detected version is listed; the mixed bundle is refused before any write with blocked_unsupported_version
-- **Features:** `versions.firmware-from-unlisted`
-
-### ACC-VER-110: A supported release too old for a version-gated feature is refused before any write
-
-Phase 3 · level `fake` · **planned**
-
-- **Given:** a fake on a supported release below a feature's feature_min_version, and intent that uses that feature
-- **When:** apply
-- **Then:** status blocked_feature_version, exit 4, zero writes, naming the feature, its minimum and the detected version; the same intent on a release at or above the minimum applies
-- **Features:** `executor.precheck.feature-version`
+- **Given:** a config topology with executor and device containers
+- **When:** docker kill of the executor while it applies
+- **Then:** no device left mid-apply; per-device lock released; restart resumes or reports failed
+- **Features:** `chaos.server-killed`
 
 ## Feature index
 
@@ -2511,7 +2579,7 @@ Phase 3 · level `fake` · **planned**
 | `validator.rejects-invalid` | ACC-VAL-002 |
 | `validator.controller-mode-rejected` | ACC-VAL-002 |
 | `validator.secret-literal-rejected` | ACC-VAL-002 |
-| `validator.model-limits` | ACC-VAL-008 |
+| `validator.model-limits` | ACC-VAL-008, ACC-VER-006, ACC-VER-007 |
 | `validator.platform.frr` | ACC-VAL-016 |
 | `validator.srv6` | ACC-VAL-017 |
 | `validator.config-accepted` | ACC-CFG-000 |
@@ -2773,6 +2841,11 @@ Phase 3 · level `fake` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-EXE-114, ACC-POL-008 |
-| `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013, ACC-EXE-098 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-PUB-023, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-EXE-114, ACC-POL-008 |
+| `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013, ACC-PUB-019, ACC-EXE-098 |
 | `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007, ACC-EXE-098 |
+| `container.validator.parity` | ACC-CTR-001 |
+| `container.validator.rejects-invalid` | ACC-CTR-002 |
+| `container.validator.tls-only` | ACC-CTR-003 |
+| `container.logs.secret-scan` | ACC-CTR-004 |
+| `chaos.server-killed` | ACC-CHAOS-001 |

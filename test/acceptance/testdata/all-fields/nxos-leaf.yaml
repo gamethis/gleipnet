@@ -6,7 +6,6 @@ devices:
       region: us-central1
       platform: nxos
       model: N9K-C93180YC-FX3
-      software_version: 10.3.4
       mgmt_address: 10.90.0.3
     intent:
       management:

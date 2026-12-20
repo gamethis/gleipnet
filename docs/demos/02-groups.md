@@ -46,7 +46,6 @@ devices:
       site: dc1
       platform: iosxe
       model: C9300-48P
-      software_version: "17.12.4"
       mgmt_address: 10.10.0.21
     use:     # baseline first, then site-dc1 wins
       - baseline
@@ -60,7 +59,6 @@ devices:
       site: dc1
       platform: iosxe
       model: C9300-48P
-      software_version: "17.12.4"
       mgmt_address: 10.10.0.22
     use:
       - baseline

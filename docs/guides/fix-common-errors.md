@@ -34,8 +34,8 @@ the right name. Check the field in the [glossary](../reference/glossary.md).
 error     CV1005  -       devices[0].target.region (line 6)  required field "region" is missing
 ```
 
-Every `target` needs `device`, `region`, `platform`, `model`,
-`software_version` and `mgmt_address`. Add the missing one.
+Every `target` needs `device`, `region`, `platform`, `model` and
+`mgmt_address`. Add the missing one.
 
 ## CV2002: VLAN out of range
 

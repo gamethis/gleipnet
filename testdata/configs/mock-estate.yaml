@@ -74,7 +74,6 @@ devices:
       platform: iosxe
       model: C9300-48P
       license: network-advantage
-      software_version: "17.12.4"
       mgmt_address: 10.10.0.21
     use:
       - global-baseline
@@ -143,7 +142,6 @@ devices:
       platform: iosxe
       model: C8300-1N1S-6T
       license: network-advantage
-      software_version: "17.12.4"
       mgmt_address: 10.10.0.5
     use:
       - global-baseline
@@ -199,7 +197,6 @@ devices:
       role: dc-leaf
       platform: nxos
       model: N9K-C93180YC-FX3
-      software_version: "10.4.3"
       mgmt_address: 10.20.0.11
     use:
       - global-baseline
@@ -267,7 +264,6 @@ devices:
       role: core
       platform: iosxr
       model: ASR-9901
-      software_version: "7.11.2"
       mgmt_address: 10.30.0.1
     use:
       - global-baseline
@@ -315,7 +311,6 @@ devices:
       platform: ios
       model: WS-C2960X-24PS-L
       license: lanbase
-      software_version: "15.2(7)E9"
       mgmt_address: 10.40.17.2
     use:
       - global-baseline

@@ -12,11 +12,10 @@
         "region": "us-central1",
         "platform": "iosxe",
         "model": "C9300-48P",
-        "software_version": "17.12.4",
         "model_profile": "catalyst-9300-48p",
         "profile_verified": false,
         "in_scope": true,
-        "resolved_sha256": "15205cfa404963a4d71f22853e27167b8d158329c4d43e0caf0fb0effe0ce3b3",
+        "resolved_sha256": "bb7e257b11d54b22c15bc6243813c53b0597f49726317a017edb32242563266f",
         "errors": 1,
         "warnings": 0
       }
@@ -34,7 +33,7 @@
   "hashes": [
     {
       "device": "r1",
-      "hash": "15205cfa404963a4d71f22853e27167b8d158329c4d43e0caf0fb0effe0ce3b3"
+      "hash": "bb7e257b11d54b22c15bc6243813c53b0597f49726317a017edb32242563266f"
     }
   ]
 }

@@ -15,7 +15,6 @@ devices:
       site: chi
       platform: iosxe
       model: C8300-1N1S-6T
-      software_version: "17.12.4"
       mgmt_address: 10.10.0.5
     use:
       - baseline
@@ -33,7 +32,6 @@ devices:
       site: ash
       platform: iosxr
       model: ASR-9901
-      software_version: "7.11.2"
       mgmt_address: 10.30.0.1
     use:
       - baseline
