@@ -1,0 +1,43 @@
+# CI (GN-16): the same gate as a local `task ci`, on Linux. Every pull
+# request to main must pass it before merging. Locally Go runs in WSL Debian
+# (ADR-0008); here it runs on GitHub's Ubuntu runner, so nothing in the
+# Taskfile may depend on WSL or Windows.
+name: ci
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GOTOOLCHAIN: local   # as scripts/wsl.sh: never fetch another Go
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags, for apidiff and buf breaking
+      - uses: actions/setup-go@v5
+        with:
+          # The same Go release as WSL (~/sdk/go, ADR-0008); move both
+          # together. Not go-version-file: it installs the go directive's
+          # exact 1.27.0, whose standard library fails govulncheck.
+          go-version: "1.27.5"
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: Gate
+        run: go tool -modfile=tools/go.mod task ci

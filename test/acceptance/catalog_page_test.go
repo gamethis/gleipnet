@@ -55,7 +55,7 @@ func renderCatalog(c catalog) []byte {
 	// Group by area (ACC-<AREA>-NNN), in catalog order.
 	areas := map[string]string{
 		"VAL": "Validator", "CFG": "Config items", "PUB": "Publisher", "EXE": "Executor",
-		"ORD": "Apply order", "POL": "Poller", "TST": "Tester", "TRN": "Transports and platforms",
+		"ORD": "Apply order", "POL": "Poller", "TST": "Tester", "TRN": "Transports and platforms", "VER": "Vendor version matrix",
 	}
 	var order []string
 	byArea := map[string][]acase{}
