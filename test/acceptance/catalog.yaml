@@ -1840,7 +1840,7 @@ cases:
     phase: 3
     level: fake
     status: planned
-    notes: several devices with only some blocked by drift follow ACC-EXE-014 (exit 1); the code when every device of a multi-device bundle is blocked is not yet defined
+    notes: several devices with only some blocked by drift follow ACC-EXE-014 (exit 1); several devices all blocked follow ACC-EXE-008 (exit 4)
     features:
       - executor.plan.exit-codes
   - id: ACC-EXE-116
@@ -1877,7 +1877,7 @@ cases:
     title: Plan runs the drift check and says what apply would do
     given: a drifted device under on_drift block, warn and overwrite; a device with no baseline under on_missing_baseline block and adopt
     when: plan
-    then: the plan shows the drift diff and the outcome apply would have (blocked_drift; apply with a drift warning; apply over the drift); with no baseline it shows blocked, or the live config that would be adopted; zero write requests and no baseline stored
+    then: the plan shows the drift diff and the outcome apply would have (blocked_drift; apply with a drift warning; apply over the drift); with no baseline it shows blocked_no_baseline, or the live config that would be adopted; zero write requests and no baseline stored
     phase: 3
     level: fake
     status: planned

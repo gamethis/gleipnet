@@ -1469,7 +1469,7 @@ Phase 3 · level `fake` · **planned**
 - **Given:** a one-device bundle with no changes; one with changes; a 3-device bundle where one device fails precheck; a 3-device bundle where all three fail precheck; a one-device bundle blocked by drift
 - **When:** gleip plan on each
 - **Then:** no changes and changes both give 0, and the JSON summary says has_changes false or true; one device failing precheck gives 1; all failing gives 2; the drift-blocked device gives 4; zero write requests in every run
-- **Notes:** several devices with only some blocked by drift follow ACC-EXE-014 (exit 1); the code when every device of a multi-device bundle is blocked is not yet defined
+- **Notes:** several devices with only some blocked by drift follow ACC-EXE-014 (exit 1); several devices all blocked follow ACC-EXE-008 (exit 4)
 - **Features:** `executor.plan.exit-codes`
 
 ### ACC-EXE-116: Plan output formats
@@ -1505,7 +1505,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** a drifted device under on_drift block, warn and overwrite; a device with no baseline under on_missing_baseline block and adopt
 - **When:** plan
-- **Then:** the plan shows the drift diff and the outcome apply would have (blocked_drift; apply with a drift warning; apply over the drift); with no baseline it shows blocked, or the live config that would be adopted; zero write requests and no baseline stored
+- **Then:** the plan shows the drift diff and the outcome apply would have (blocked_drift; apply with a drift warning; apply over the drift); with no baseline it shows blocked_no_baseline, or the live config that would be adopted; zero write requests and no baseline stored
 - **Notes:** extends ACC-EXE-016, which covers the read-only guarantee for one drifted device
 - **Features:** `executor.plan.drift`, `executor.drift.plan-read-only`
 
