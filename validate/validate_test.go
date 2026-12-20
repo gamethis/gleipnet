@@ -45,8 +45,10 @@ func TestMockEstate(t *testing.T) {
 	if len(r.Devices) != 5 {
 		t.Fatalf("devices = %d", len(r.Devices))
 	}
+	// Only the Nexus profile is verified against cited Cisco sources (ADR-0007).
+	verified := map[string]bool{"N9K-C93180YC-FX3": true}
 	for _, d := range r.Devices {
-		if d.ModelProfile == "" || d.ProfileVerified || len(d.ResolvedSHA256) != 64 || !d.InScope {
+		if d.ModelProfile == "" || d.ProfileVerified != verified[d.Model] || len(d.ResolvedSHA256) != 64 || !d.InScope {
 			t.Errorf("device result %+v", d)
 		}
 	}

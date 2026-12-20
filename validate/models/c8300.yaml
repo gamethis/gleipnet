@@ -4,20 +4,72 @@ name: catalyst-8300-1n1s-6t
 models:
   - C8300-1N1S-6T
 platform: iosxe
+# Ports, scale and releases are sourced (2026-12-20). Still unverified: the
+# GigabitEthernet0 port is disputed, and the stacking, interface.dot1x and
+# interface.port_security entries and the license tiers have no Cisco source
+# yet, so findings stay warnings.
 verified: false
 source:
-  url: ""   # TO DO: cite the Cisco datasheet page used to verify this profile
-  checked: ""
-notes: "Switchport features apply only with an optional switch module; not modelled yet."
+  url: "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html"
+  checked: "2026-12-20"
+notes: >-
+  Datasheet (updated 2026-10-06): 6 built-in Layer 3 1-Gigabit Ethernet
+  ports, no 10G ports, 1 SM, 1 NIM and 1 PIM slot; autonomous-mode scale
+  Table 6 gives 4000 VRFs and 4000 ACLs per system; minimum release 17.3.2.
+  Switching and PoE ports come only from NIM or SM modules, not modelled
+  yet. Port names: hardware installation guide overview
+  (https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/hardware_installation/b-catalyst-8300-series-edge-platforms-hig/m-overview.html),
+  built-in ports sit in slot 0 bay 0 as GigabitEthernet0/0/0-0/0/5.
+  GigabitEthernet0 is kept but disputed: the Catalyst 8300 FAQ
+  (https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/cat-8300-series-edge-qa.html)
+  says the platform has no out-of-band management interface, while the
+  Catalyst 8200 and 8300 software configuration guide
+  (https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/software_config/cat8300-edge-software-config.pdf)
+  shows GigabitEthernet0 up in a show interface example. Releases:
+  IOS XE 17 series page
+  (https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/series.html)
+  end-of-support dates 17.3 2027-03-31, 17.7 2027-07-31, 17.8 2027-11-30,
+  17.9 2027-03-31, 17.12 2028-03-31, 17.13 2027-07-31, 17.14 2027-11-30,
+  17.15 2029-03-31, 17.16 2028-06-30, 17.18 2030-03-30; IOS XE 26 series page
+  (https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-26/series.html)
+  lists 26.1.1 (GA 2026-06-03) and 26.2.1 (2026-08-31) as available with no
+  dated end of support; the IOS XE 26 lifecycle statement
+  (https://www.cisco.com/c/en/us/products/collateral/ios-nx-os-software/ios-xe-26/bulletin-c25-2378701.html)
+  (updated 2026-04-10) gives every release from 26.1.1 a sustaining support
+  lifetime of 48 months from GA and puts last date of support three years
+  after end of sale; it publishes no calendar date for 26.1 or 26.2. Each
+  train has Catalyst 8300 release notes
+  (https://www.cisco.com/c/en/us/support/routers/catalyst-8300-series-edge-platforms/products-release-notes-list.html);
+  17.17 has none there, so it is left out. 17.3.x also matches 17.3.1, below
+  the 17.3.2 minimum. End-of-life notice EOL15950
+  (https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/catalyst-8000-edge-platforms/catalyst-c8500l-8s4x-4t2x-c8300-1n1s-6t-eol.html):
+  end of sale 2027-01-31, last supported train 28.2.x, last date of support
+  2032-01-31, replacement C8375-E-G2.
 ports:
   - pattern: "GigabitEthernet0/0/{0-5}"
-  - pattern: "TenGigabitEthernet0/0/{4-5}"
-  - pattern: "GigabitEthernet0"
+  - pattern: "GigabitEthernet0"   # disputed between Cisco documents, see notes
+software:
+  supported:
+    - "17.3.x"
+    - "17.7.x"
+    - "17.8.x"
+    - "17.9.x"
+    - "17.12.x"
+    - "17.13.x"
+    - "17.14.x"
+    - "17.15.x"
+    - "17.16.x"
+    - "17.18.x"
+    - "26.1.x"
+    - "26.2.x"
 features:
   unsupported:
-    - layer2
-    - stacking
-    - interface.switchport
-    - interface.poe
-    - interface.dot1x
-    - interface.port_security
+    - layer2                    # datasheet: built-in ports are Layer 3; switching needs a NIM or SM switch module
+    - stacking                  # no Cisco source yet; the datasheet and FAQ do not mention stacking
+    - interface.switchport      # datasheet: built-in ports are Layer 3
+    - interface.poe             # FAQ PoE table: onboard ports are not PoE-capable
+    - interface.dot1x           # no Cisco source yet; the FAQ lists 802.1x for the platform
+    - interface.port_security   # no Cisco source yet
+scale:
+  vrfs: 4000                    # datasheet Table 6, C8300-1N1S-6T column
+  acls: 4000                    # datasheet Table 6, ACLs per system

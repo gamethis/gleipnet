@@ -4,30 +4,47 @@ name: catalyst-2960x-24ps-l
 models:
   - WS-C2960X-24PS-L
 platform: ios
+# Ports, PoE budget, stack limit and the uRPF and EIGRP gates come from the
+# datasheet. Other sources are named one per line in notes.
+# Still unverified: Cisco documents OSPF, OSPFv3, PIM and PBR on LAN Base both
+# ways, and several license gates rest only on features the guide leaves out.
 verified: false
 source:
-  url: ""   # TO DO: cite the Cisco datasheet page used to verify this profile
-  checked: ""
-notes: "LAN Base image: static routing only. Confirm the routed-feature list before marking verified."
+  url: "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-2960-x-series-switches/data_sheet_c78-728232.html"
+  checked: "2026-12-20"
+notes: |
+  Datasheet: 24 x 10/100/1000 PoE+ ports, 4 x 1G SFP uplinks, one 10/100 management port, 370 W PoE budget, FlexStack-Plus stack limit 8 (LAN Base). uRPF is IP Lite only; EIGRP stub is 2960-XR (IP Lite) only.
+  EoL bulletin https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-2960-x-series-switches/eos-eol-notice-c51-744432.html (checked 2026-12-20): end of sale 2022-10-31, end of SW maintenance releases 2023-10-31, end of vulnerability/security support 2027-10-31, last date of support 2027-10-31. The model support page https://www.cisco.com/c/en/us/support/switches/catalyst-2960x-24ps-l-switch/model.html shows the same end-of-support date. Remove 15.2(7)E from supported after 2027-10-31.
+  Recommended release 15.2(7)E13: https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/214946-recommended-releases-for-catalyst-2960-3.html (updated 2026-03-05, checked 2026-12-20). Older trains are left out: no Cisco page found that still supports them.
+  Interface names: stack members 1-8, module 0, SFP ports numbered after the copper ports (15.2(6)E guide, https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960x/software/15_2_6_e/configuration_guide/b_1526e_consolidated_2960x_cg/m_int_inter_cg.html); management port is fastethernet0 (15.2(7)E guide, https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960x/software/15-2_7_e/configuration_guide/b_1527e_consolidated_2960x_cg/m_int_emp_cg.html). Both checked 2026-12-20.
+  LAN Base routing: the 15.2(6)E release notes (https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960x/software/15_2_6_e/release_notes/rn-1526e-2960x-xr.html) put OSPF, OSPFv3, PIM and PBR on the LAN Base license, and the 15.2(7)E guide for the 2960-X has OSPF, OSPFv3, RIP, PBR and PIM chapters. Its IP unicast routing chapter still says the switch does not support routing protocols, the 15.2(2)E release notes list OSPF, PBR and PIM under the IP Lite image, and its LAN Base SDM templates give 0 PBR ACEs. The two sides are not reconciled, so these four stay disallowed and marked disputed.
+  The 15.2(7)E 2960-X guide (https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960x/software/15-2_7_e/configuration_guide/b_1527e_consolidated_2960x_cg.html, checked 2026-12-20) has no VRF, BGP, IS-IS, MPLS, NAT, IPsec/VPN, zone firewall or EIGRP chapter, and the datasheet names none of them.
+  Scale is left out: Cisco states VLANs (1023 vs 255 active), static routes (16 vs 80 vs 1000) and ACL entries (600 vs 625 or 375) differently in the datasheet and the 15.2(7)E SDM and routing chapters.
 ports:
   - pattern: "GigabitEthernet{1-8}/0/{1-24}"
     poe: true
   - pattern: "GigabitEthernet{1-8}/0/{25-28}"
   - pattern: "FastEthernet0"
+poe_budget_watts: 370
 stack:
   max_members: 8
 licenses:
   lanbase:
     disallow:
-      - routing.ospf
-      - routing.ospfv3
-      - routing.eigrp
-      - routing.isis
-      - routing.bgp
-      - routing.vrf
-      - routing.pbr
-      - routing.mpls
-      - routing.multicast
-      - vpn
-      - nat
-      - security.zone_firewall
+      - routing.ospf             # disputed between Cisco documents, see notes
+      - routing.ospfv3           # disputed between Cisco documents, see notes
+      - routing.eigrp            # datasheet: EIGRP stub only on 2960-XR (IP Lite)
+      - routing.isis             # no chapter in the 15.2(7)E guide; no direct Cisco statement
+      - routing.bgp              # no chapter in the 15.2(7)E guide; no direct Cisco statement
+      - routing.vrf              # no chapter in the 15.2(7)E guide; no direct Cisco statement
+      - routing.pbr              # disputed between Cisco documents, see notes
+      - routing.mpls             # no chapter in the 15.2(7)E guide; no direct Cisco statement
+      - routing.multicast        # disputed between Cisco documents (PIM), see notes
+      - vpn                      # no chapter in the 15.2(7)E guide; no direct Cisco statement
+      - nat                      # no chapter in the 15.2(7)E guide; no direct Cisco statement
+      - security.zone_firewall   # no chapter in the 15.2(7)E guide; no direct Cisco statement
+      - security.urpf            # datasheet: uRPF is IP Lite only
+software:
+  supported:
+    - "15.2(7)E"
+  recommended: "15.2(7)E13"

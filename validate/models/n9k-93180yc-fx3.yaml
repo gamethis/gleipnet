@@ -4,14 +4,65 @@ name: nexus-93180yc-fx3
 models:
   - N9K-C93180YC-FX3
 platform: nxos
-verified: false
+# Checked 2026-12-20. Ports, PoE and minimum release: the N9300-FX3 data sheet.
+# Other values: the Cisco pages listed in notes.
+verified: true
 source:
-  url: ""   # TO DO: cite the Cisco datasheet page used to verify this profile
-  checked: ""
+  url: "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html"
+  checked: "2026-12-20"
+notes: >-
+  Data sheet: 48 x 1/10/25G SFP28 and 6 x 40/100G QSFP28, one RJ-45
+  management port, PoE "NA" for this model, minimum NX-OS 9.3(7). No EoS/EoL
+  bulletin for this model on the Nexus 9000 EoS/EoL listing, checked
+  2026-12-20 (products/switches/nexus-9000-series-switches/eos-eol-notice-listing.html).
+  Port numbering 1-48 and 49-54: 10.4(8)M, 10.5(6)M and 10.6(4)M release
+  notes, Table 18, which also list this PID as supported hardware.
+  Interface names (ethernet slot/port, mgmt0) and breakout: NX-OS Interfaces
+  Configuration Guide 10.6(x), Table 3. The Nexus 9300-FX3 group, which
+  lists N9K-C93180YC-FX3, supports 4x10G and 4x25G breakout.
+  Release trains: NX-OS Software Lifecycle Support Statement
+  (products/collateral/ios-nx-os-software/nx-os-software/guide_c07-658595.html,
+  updated 2026-10-09). LDoS dates are 10.4(x) 2028-02-29, 10.5(x)
+  2029-02-28 and 10.6(x) 2030-02-28. 10.3(x) is left out: its 2027-02-28
+  extension covers EX platforms only, and no FX3 date is published. 10.7(x)
+  is left out: 10.7(1)F shipped 2026-12-18, but the lifecycle page gives it
+  no dates yet. 9.3(16) only, and disputed: its own EoL bulletin
+  (nexus-3000-9000-releases-9-3-16-eol.html) gives LDoS 2027-12-31, but
+  its security support ended 2025-08-31, and the 9.3(x) bulletin gives
+  LDoS 2025-10-31 for 9.3(x) generally. Kept on the 9.3(16) bulletin, which
+  is the more specific page. Its release notes, Table 15, list
+  this PID. The 9.3(x) bulletin ended other 9.3 releases on 2025-10-31.
+  Recommended: Cisco's recommended-release page (updated 2026-10-01) lists
+  both 10.5(6)M and 10.6(4)M for hardware supported on 10.5(x) and 10.6(x),
+  so no single release is set here.
+  Licensing: NX-OS Licensing Options Guide (updated 2026-11-19; Japanese edition
+  2026-10-07 agrees). SR-MPLS and L3 EVPN over SRv6 are Advantage, not
+  Essentials. OSPF, BGP, PIM, PBR and VXLAN BGP EVPN are Essentials.
+  Scale: Verified Scalability Guides 9.3(16), 10.4(8)M, 10.5(6)M and
+  10.6(4)M give the same values for the Nexus 9300-FX3 rows.
+  VLANs are 3967 in RPVST mode, and in MST mode in the 10.x guides. VRFs 1000. BGP neighbors are 1024,
+  IPv4 and IPv6 combined. SVIs 510. Static routes are left out: the guides
+  give 8000 for IPv4 only, and the checker counts IPv4 and IPv6 together.
+  The data sheet's hardware figures differ: 4096 VLANs and 16,000 VRFs.
 ports:
   - pattern: "Ethernet1/{1-54}"
+  - pattern: "Ethernet1/{49-54}/{1-4}"
   - pattern: "mgmt0"
+licenses:
+  essentials:
+    disallow:
+      - routing.segment_routing
+software:
+  supported:
+    - "9.3(16)"
+    - "10.4.x"
+    - "10.5.x"
+    - "10.6.x"
 features:
   unsupported:
     - interface.poe
-    - stacking
+scale:
+  vlans: 3967
+  vrfs: 1000
+  bgp_neighbors: 1024
+  svis: 510

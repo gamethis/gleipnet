@@ -37,7 +37,7 @@
       "platform": "nxos",
       "model": "N9K-C93180YC-FX3",
       "model_profile": "nexus-93180yc-fx3",
-      "profile_verified": false,
+      "profile_verified": true,
       "in_scope": false,
       "resolved_sha256": "156c9493c8d7fad729d8d2cca84dd0eb2cbdf614452f22b22417ee1f0e0e06ef",
       "errors": 0,

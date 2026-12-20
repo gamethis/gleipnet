@@ -56,8 +56,11 @@ For a stack, the PoE budget is multiplied by the number of stack members.
 
 ## Unverified profiles warn
 
-Every built-in profile has `verified: false`. Its numbers have not yet been
-checked against a cited Cisco datasheet. While a profile is unverified, all
+A profile with `verified: false` has numbers that are not all checked
+against a cited vendor source. Of the built-in profiles, `frr-10.yaml` and
+`n9k-93180yc-fx3.yaml` are verified. The other Cisco profiles cite their
+sources but stay unverified: each says in its file what is still unsourced
+or disputed between Cisco documents. While a profile is unverified, all
 its CV5xxx findings are **warnings**, not errors
 ([ADR-0007](../adr/0007-model-profiles-unverified-warn.md)). The table output
 marks the profile `(unverified)`.
