@@ -3,7 +3,7 @@
 Generated from the files in this folder by `task issues:index`; do not edit.
 How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 
-15 issue(s): 8 open, 0 in progress, 7 done, 0 won't fix.
+15 issue(s): 7 open, 0 in progress, 8 done, 0 won't fix.
 
 | Issue | Title | Type | Status | Phase |
 | --- | --- | --- | --- | --- |
