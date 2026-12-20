@@ -100,8 +100,8 @@ func TestCatalogComplete(t *testing.T) {
 		if k.Title == "" || k.Phase < 1 {
 			t.Errorf("%s: needs a title and a phase", k.ID)
 		}
-		if k.Level != "fake" && k.Level != "lab" {
-			t.Errorf("%s: level %q, want fake or lab", k.ID, k.Level)
+		if k.Level != "fake" && k.Level != "lab" && k.Level != "container" {
+			t.Errorf("%s: level %q, want fake, lab or container", k.ID, k.Level)
 		}
 		if k.Status != "implemented" && k.Status != "planned" {
 			t.Errorf("%s: status %q, want implemented or planned", k.ID, k.Status)
@@ -143,7 +143,10 @@ func TestCatalogComplete(t *testing.T) {
 
 	// Test functions and implemented cases must match one to one.
 	funcs := map[string]bool{}
+	// Container-level cases (ADR-0055) live in test/container.
 	files, _ := filepath.Glob(filepath.Join(repoRoot(), "test", "acceptance", "*_test.go"))
+	ctr, _ := filepath.Glob(filepath.Join(repoRoot(), "test", "container", "*_test.go"))
+	files = append(files, ctr...)
 	for _, f := range files {
 		b, err := os.ReadFile(f)
 		if err != nil {

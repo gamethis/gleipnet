@@ -2,6 +2,8 @@ version: "2"
 
 run:
   timeout: 5m
+  build-tags:
+    - container   # lint test/container too (ADR-0055)
 
 linters:
   default: standard        # errcheck, govet, ineffassign, staticcheck, unused

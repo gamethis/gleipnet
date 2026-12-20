@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 265 cases: 19 implemented, 246 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 270 cases: 23 implemented, 247 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -2384,6 +2384,56 @@ Phase 3 · level `fake` · **planned**
 - **Then:** status blocked_feature_version, exit 4, zero writes, naming the feature, its minimum and the detected version; the same intent on a release at or above the minimum applies
 - **Features:** `executor.precheck.feature-version`
 
+## CTR
+
+### ACC-CTR-001: Validator in a container gives the in-process report for every valid config
+
+Phase 1 · level `container` · **implemented** · `TestACCCTR001`
+
+- **Given:** a per-run management network and gleip validator serve in a container, TLS from a per-run CA
+- **When:** each config under testdata/configs, test/acceptance/testdata/all-fields and demo is POSTed to /v1/validate over verified TLS
+- **Then:** status and body equal the in-process validator service on the same bytes
+- **Notes:** demo holds two intentionally invalid files; they are compared the same way
+- **Features:** `container.validator.parity`
+
+### ACC-CTR-002: Validator in a container rejects every invalid fixture with its expected code
+
+Phase 1 · level `container` · **implemented** · `TestACCCTR002`
+
+- **Given:** the validator container from ACC-CTR-001
+- **When:** each testdata/configs/invalid file is POSTed to /v1/validate
+- **Then:** 422, valid false, and the issue named in the file's expect header
+- **Features:** `container.validator.rejects-invalid`
+
+### ACC-CTR-003: Validator container refuses plain HTTP
+
+Phase 1 · level `container` · **implemented** · `TestACCCTR003`
+
+- **Given:** the validator container from ACC-CTR-001
+- **When:** a plain HTTP request is sent to its TLS port
+- **Then:** no 200 response; the server answers only over TLS
+- **Features:** `container.validator.tls-only`
+
+### ACC-CTR-004: Container logs hold no run secret
+
+Phase 1 · level `container` · **implemented** · `TestACCCTR004`
+
+- **Given:** the validator container after ACC-CTR-001 to 003
+- **When:** docker logs is scanned for the run's private keys
+- **Then:** no key material appears; only then are the logs written to the evidence folder
+- **Features:** `container.logs.secret-scan`
+
+## CHAOS
+
+### ACC-CHAOS-001: Executor container killed mid-apply leaves no device half-applied
+
+Phase 3 · level `container` · **planned**
+
+- **Given:** a config topology with executor and device containers
+- **When:** docker kill of the executor while it applies
+- **Then:** no device left mid-apply; per-device lock released; restart resumes or reports failed
+- **Features:** `chaos.server-killed`
+
 ## Feature index
 
 | Feature | Cases |
@@ -2653,3 +2703,8 @@ Phase 3 · level `fake` · **planned**
 | `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-EXE-114, ACC-POL-008 |
 | `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013, ACC-EXE-098 |
 | `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007, ACC-EXE-098 |
+| `container.validator.parity` | ACC-CTR-001 |
+| `container.validator.rejects-invalid` | ACC-CTR-002 |
+| `container.validator.tls-only` | ACC-CTR-003 |
+| `container.logs.secret-scan` | ACC-CTR-004 |
+| `chaos.server-killed` | ACC-CHAOS-001 |
