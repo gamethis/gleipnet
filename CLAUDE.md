@@ -14,6 +14,11 @@ imported here, so it is always loaded:
 
 @docs/CONTRIBUTING.md
 
+Response style for every agent (Claude, Cline, Cursor, Windsurf, Copilot,
+opencode) lives in `AGENTS.md`:
+
+@AGENTS.md
+
 ## Agent-only notes
 
 - Read `docs/adr/` before changing anything a decision covers, and the build
