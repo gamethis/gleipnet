@@ -80,3 +80,12 @@ Add an **acceptance** test type.
 - Treating E2E as acceptance: E2E proves the pipeline runs, not that each
   promise and each config item holds.
 - A spreadsheet of manual checks: not repeatable, not enforced.
+
+## Amendment (2026-12-19, ADR-0055)
+
+A third level, `container`, runs acceptance cases against a generated Docker
+network per config, with every server in its own container. Its tests live in
+`test/container/` behind `//go:build container`, run by
+`task test:container`, outside `task ci`. Cases `ACC-CTR-*` and
+`ACC-CHAOS-*` use it. The `lab` level may run on the owner's Linux hosts
+(ADR-0055 section 9).
