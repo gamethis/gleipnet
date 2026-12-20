@@ -1,8 +1,8 @@
 # 0035. Scope decision: voice, embedded wireless, SAN, and hardware/platform settings
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-19)
 - Date: 2026-12-19
-- Phase: decision needed now
+- Phase: decided
 - Goals served (ADR-0012): simplicity
 - Source: parity review of Cisco Terraform providers and Ansible collections, 2026-12-19
 

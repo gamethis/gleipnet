@@ -50,7 +50,7 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0032](./0032-datacenter-fabric-and-timing.md) | Data-center fabric and timing | Proposed |
 | [0033](./0033-oam.md) | OAM | Proposed |
 | [0034](./0034-apply-actions.md) | Save, commit, checkpoint and maintenance mode are explicit apply steps | Proposed |
-| [0035](./0035-scope-voice-wireless-san-platform.md) | Scope decision: voice, embedded wireless, SAN, and hardware/platform settings | Proposed |
+| [0035](./0035-scope-voice-wireless-san-platform.md) | Scope decision: voice, embedded wireless, SAN, and hardware/platform settings | Accepted |
 | [0036](./0036-yang-paths-and-version-tags-in-proto.md) | YANG paths, CLI and version gates live on the proto fields | Proposed |
 | [0037](./0037-testing-lessons-from-terraform-and-ansible.md) | Test tiers adopted from Cisco's Terraform and Ansible projects | Proposed |
 | [0038](./0038-hardening-features.md) | Device hardening settings are typed config | Proposed |
