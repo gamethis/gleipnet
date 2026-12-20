@@ -2,7 +2,7 @@
 id: GN-9
 title: Executor, publisher and poller server acceptance cases
 type: test
-status: open
+status: done
 phase: 1
 adrs:
   - ADR-0016
