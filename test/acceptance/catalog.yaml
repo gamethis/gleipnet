@@ -3239,10 +3239,10 @@ cases:
     features:
       - container.validator.tls-only
   - id: ACC-CTR-004
-    title: Container logs hold no run secret
+    title: Container responses and logs hold no run secret
     given: the validator container after ACC-CTR-001 to 003
-    when: docker logs is scanned for the run's private keys
-    then: no key material appears; only then are the logs written to the evidence folder
+    when: a config with a run-unique plaintext password is POSTed, then the response and docker logs are scanned for it and for the run's private keys
+    then: the config is rejected with CV2004, no secret or key material appears, and only then are the logs written to the evidence folder
     phase: 1
     level: container
     status: implemented

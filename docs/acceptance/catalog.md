@@ -2414,13 +2414,13 @@ Phase 1 · level `container` · **implemented** · `TestACCCTR003`
 - **Then:** no 200 response; the server answers only over TLS
 - **Features:** `container.validator.tls-only`
 
-### ACC-CTR-004: Container logs hold no run secret
+### ACC-CTR-004: Container responses and logs hold no run secret
 
 Phase 1 · level `container` · **implemented** · `TestACCCTR004`
 
 - **Given:** the validator container after ACC-CTR-001 to 003
-- **When:** docker logs is scanned for the run's private keys
-- **Then:** no key material appears; only then are the logs written to the evidence folder
+- **When:** a config with a run-unique plaintext password is POSTed, then the response and docker logs are scanned for it and for the run's private keys
+- **Then:** the config is rejected with CV2004, no secret or key material appears, and only then are the logs written to the evidence folder
 - **Features:** `container.logs.secret-scan`
 
 ## CHAOS

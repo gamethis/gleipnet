@@ -23,9 +23,12 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"testing"
@@ -80,31 +83,146 @@ func engineRunning(dockerInfo string) bool {
 	return strings.Contains(dockerInfo, "Server Version:")
 }
 
+// needEngine skips a test that needs the run's containers. It only skips in
+// GLEIP_CONTAINER=skip mode, where TestMain starts none; the pure tests in
+// this package still run there.
+func needEngine(t *testing.T) {
+	t.Helper()
+	if env.validator == "" {
+		t.Skip("no Docker engine and GLEIP_CONTAINER=skip")
+	}
+}
+
+const (
+	// setupTimeout bounds build, network and container start, so a hung
+	// docker command ends the run through cleanup, not through go test's
+	// own timeout panic, which skips cleanup.
+	setupTimeout = 10 * time.Minute
+	// staleAfter is how old a run's objects must be before a later run
+	// removes them. Longer than the 20 minute go test timeout, so a run
+	// that is still going is never swept.
+	staleAfter = time.Hour
+)
+
+// newRunID returns a run id that carries its start time: 8 hex digits of
+// Unix seconds, then 4 random hex digits.
+func newRunID(now time.Time) string {
+	b := make([]byte, 2)
+	_, _ = rand.Read(b)
+	return fmt.Sprintf("%08x%s", uint32(now.Unix()), hex.EncodeToString(b))
+}
+
+// runStarted reads the start time out of a run id; ok is false for anything
+// that is not a run id from newRunID.
+func runStarted(id string) (time.Time, bool) {
+	if len(id) != 12 {
+		return time.Time{}, false
+	}
+	n, err := strconv.ParseUint(id[:8], 16, 32)
+	if err != nil {
+		return time.Time{}, false
+	}
+	if _, err := hex.DecodeString(id[8:]); err != nil {
+		return time.Time{}, false
+	}
+	return time.Unix(int64(n), 0), true
+}
+
+// staleRuns takes "<object id> <run id>" lines and returns the object ids
+// whose run started more than staleAfter before now. A line it cannot read
+// is left alone, so the sweep never removes what it does not understand.
+func staleRuns(listing string, now time.Time) []string {
+	var ids []string
+	for _, line := range strings.Split(listing, "\n") {
+		f := strings.Fields(line)
+		if len(f) != 2 {
+			continue
+		}
+		if started, ok := runStarted(f[1]); ok && now.Sub(started) > staleAfter {
+			ids = append(ids, f[0])
+		}
+	}
+	return ids
+}
+
+// runIDFromImage reads the run id out of "gleip-acc-<run id>-gleip".
+func runIDFromImage(repo string) string {
+	rest, ok := strings.CutPrefix(repo, "gleip-acc-")
+	if !ok {
+		return ""
+	}
+	id, _, _ := strings.Cut(rest, "-")
+	return id
+}
+
+// sweepStale removes what an earlier run left behind because it was killed
+// (SIGKILL, a go test timeout panic, a lost runner): objects with the label
+// key whose run id is more than staleAfter old. It never touches another
+// run that is still young, and it is best effort: errors are ignored.
+func sweepStale(ctx context.Context, now time.Time) {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	byLabel := `{{.ID}} {{.Label "` + labelKey + `"}}`
+	if out, err := docker(ctx, "ps", "-a", "--filter", "label="+labelKey, "--format", byLabel); err == nil {
+		if ids := staleRuns(out, now); len(ids) > 0 {
+			_, _ = docker(ctx, append([]string{"rm", "-f"}, ids...)...)
+		}
+	}
+	if out, err := docker(ctx, "network", "ls", "--filter", "label="+labelKey, "--format", byLabel); err == nil {
+		if ids := staleRuns(out, now); len(ids) > 0 {
+			_, _ = docker(ctx, append([]string{"network", "rm"}, ids...)...)
+		}
+	}
+	// docker image ls cannot print a label; the run id is in the tag.
+	if out, err := docker(ctx, "image", "ls", "--filter", "label="+labelKey, "--format", "{{.ID}} {{.Repository}}"); err == nil {
+		var lines []string
+		for _, line := range strings.Split(out, "\n") {
+			if f := strings.Fields(line); len(f) == 2 {
+				lines = append(lines, f[0]+" "+runIDFromImage(f[1]))
+			}
+		}
+		if ids := staleRuns(strings.Join(lines, "\n"), now); len(ids) > 0 {
+			_, _ = docker(ctx, append([]string{"image", "rm", "-f"}, ids...)...)
+		}
+	}
+}
+
 func TestMain(m *testing.M) {
 	ctx := context.Background()
 	if ok, out := probe(ctx); !ok {
 		if os.Getenv("GLEIP_CONTAINER") == "skip" {
 			fmt.Println("container tests SKIPPED: GLEIP_CONTAINER=skip and no Docker engine")
-			os.Exit(0)
+			os.Exit(m.Run()) // only the tests that need no engine run
 		}
 		fmt.Fprintf(os.Stderr, "container tests NOT RUN: no Docker engine.\n%s\ndocker info said:\n%s\n", setupHelp, out)
 		os.Exit(1)
 	}
-	b := make([]byte, 4)
-	_, _ = rand.Read(b)
-	env.runID = hex.EncodeToString(b)
+	sweepStale(ctx, time.Now())
+	env.runID = newRunID(time.Now())
 	env.prefix = "gleip-acc-" + env.runID
 	tmp, err := os.MkdirTemp("", env.prefix+"-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+	// Ctrl-C and SIGTERM clean up too. SIGKILL and a go test timeout panic
+	// cannot be caught; the next run's sweepStale removes what they leave.
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-sigs
+		cleanup(context.Background())
+		_ = os.RemoveAll(tmp)
+		os.Exit(130)
+	}()
 	code := 2
-	if err := setup(ctx, tmp); err != nil {
+	sctx, cancel := context.WithTimeout(ctx, setupTimeout)
+	if err := setup(sctx, tmp); err != nil {
 		fmt.Fprintf(os.Stderr, "container setup: %v\n", err)
 	} else {
 		code = m.Run()
 	}
+	cancel()
 	cleanup(ctx)
 	_ = os.RemoveAll(tmp)
 	os.Exit(code)
@@ -178,7 +296,9 @@ func setup(ctx context.Context, tmp string) error {
 	}
 	out, err := docker(ctx, "port", env.validator, containerPort+"/tcp")
 	if err != nil {
-		return err
+		// No published port usually means the container already exited.
+		logs, _ := docker(ctx, "logs", env.validator)
+		return fmt.Errorf("%w\nvalidator logs:\n%s", err, logs)
 	}
 	hostPort := ""
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
@@ -198,20 +318,43 @@ func waitReady(ctx context.Context) error {
 	deadline := time.Now().Add(60 * time.Second)
 	var last error
 	for time.Now().Before(deadline) {
-		resp, err := env.client.Get(env.baseURL + "/readyz")
-		if err == nil {
-			resp.Body.Close()
-			if resp.StatusCode == http.StatusOK {
-				return nil
-			}
-			last = fmt.Errorf("readyz: %d", resp.StatusCode)
-		} else {
-			last = err
+		// A container that has exited will never become ready: say why now.
+		if state, err := docker(ctx, "inspect", "-f", "{{.State.Running}}", env.validator); err == nil && strings.TrimSpace(state) != "true" {
+			logs, _ := docker(ctx, "logs", env.validator)
+			return fmt.Errorf("validator container exited before it was ready\nlogs:\n%s", logs)
 		}
-		time.Sleep(250 * time.Millisecond)
+		last = readyOnce(ctx)
+		if last == nil {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
 	}
 	logs, _ := docker(ctx, "logs", env.validator)
 	return fmt.Errorf("validator not ready after 60s: %w\nlogs:\n%s", last, logs)
+}
+
+// readyOnce makes one /readyz request, bounded to 5 seconds so a hung
+// connection cannot eat the whole readiness window.
+func readyOnce(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.baseURL+"/readyz", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := env.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("readyz: %d", resp.StatusCode)
+	}
+	return nil
 }
 
 // writeCerts makes a CA for this run and a server certificate for
