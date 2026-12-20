@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 221 cases: 17 implemented, 204 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 234 cases: 17 implemented, 217 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -1277,6 +1277,125 @@ Phase 10 · level `lab` · **planned**
 - **Then:** each device hash equals its backup hash
 - **Features:** `executor.backup.lab`
 
+### ACC-EXE-096: An unreachable device fails precheck with no writes
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a mgmt address that refuses connections, one that times out, one whose DNS name does not resolve
+- **When:** apply with connect_timeout 3s
+- **Then:** each fails precheck within the timeout with a distinct cause; zero writes; status failed; other devices continue
+- **Features:** `executor.precheck.reachability`
+
+### ACC-EXE-097: Authentication failure stops the device, and is not retried into a lockout
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake that rejects the executor credentials and locks the account after 3 failed logins
+- **When:** apply
+- **Then:** precheck fails on auth after at most one attempt per transport; the account is never locked; the cause says auth, without the username password or key
+- **Features:** `executor.precheck.auth`, `security.secrets-never-logged`
+
+### ACC-EXE-098: TLS is verified, and the lab opt-out warns
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a fake with a self-signed certificate; then the same device with tls_insecure true
+- **When:** apply
+- **Then:** the first fails precheck on certificate verification; the second proceeds and logs a warning on every connection naming the device
+- **Features:** `executor.precheck.tls`, `security.tls-verify-default`, `security.tls-insecure-warns`
+
+### ACC-EXE-099: The device must be the platform the bundle says
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a target platform iosxe pointing at a fake that reports NX-OS
+- **When:** apply
+- **Then:** precheck fails naming declared and actual platform; zero writes
+- **Features:** `executor.precheck.platform`
+
+### ACC-EXE-100: The device must be the model the bundle was validated for
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** target.model C9300-48P on a fake reporting C9300-24T
+- **When:** apply
+- **Then:** precheck fails naming both models, because the model limits were checked against the wrong hardware; zero writes
+- **Features:** `executor.precheck.model`
+
+### ACC-EXE-101: The running software must match target.software_version
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** target.software_version 17.12.4 on a fake running 17.9.5; then one running 17.12.4
+- **When:** apply
+- **Then:** the first fails precheck naming both versions; the second passes; a firmware upgrade bundle checks the version before the upgrade against software_version, not target_version
+- **Features:** `executor.precheck.software`
+
+### ACC-EXE-102: Serial is checked when set
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** target.serial set and wrong; set and right; unset
+- **When:** apply
+- **Then:** wrong fails precheck naming both serials; right and unset pass; a stack checks the active member serial
+- **Features:** `executor.precheck.serial`, `executor.region.mismatch-guard`
+
+### ACC-EXE-103: The license tier must match the one validated
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** target.license network-advantage on a fake reporting network-essentials
+- **When:** apply
+- **Then:** precheck fails naming both tiers; zero writes
+- **Features:** `executor.precheck.license`
+
+### ACC-EXE-104: The transport must be available, with fallback logged
+
+Phase 5 · level `fake` · **planned**
+
+- **Given:** IOS XE fakes with RESTCONF off; with RESTCONF and NETCONF off; with all off
+- **When:** apply
+- **Then:** the selector falls back in preference order and logs the chosen transport and why; with none usable precheck fails listing each transport and its reason
+- **Notes:** SSH CLI fallback in phase 10
+- **Features:** `executor.precheck.transport`
+
+### ACC-EXE-105: Resources the chosen driver cannot apply fail before device contact
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a bundle using a resource the chosen driver does not implement yet
+- **When:** apply
+- **Then:** the device fails with not_implemented naming the resource paths before any connection; other devices continue
+- **Features:** `executor.precheck.not-implemented`
+
+### ACC-EXE-106: Every secret ref must resolve before device contact
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a bundle whose vault ref is missing, and one whose env var is unset
+- **When:** apply
+- **Then:** the device fails precheck naming the ref, not its value, before any connection; zero writes
+- **Features:** `executor.precheck.secrets`, `security.secrets-never-logged`
+
+### ACC-EXE-107: A device mid-commit or mid-reload is not touched
+
+Phase 7 · level `fake` · **planned**
+
+- **Given:** fakes reporting an uncommitted candidate by another user (IOS XR), a configuration session open (NX-OS), and a reload in progress
+- **When:** apply
+- **Then:** precheck fails with device_busy and the reason; zero writes; the other user changes are left alone
+- **Notes:** IOS XE reload case in phase 3
+- **Features:** `executor.precheck.device-busy`
+
+### ACC-EXE-108: Precheck results are reported per check
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** one passing and one failing device
+- **When:** read results and GET /v1/jobs/{id}
+- **Then:** each check (reachability, auth, TLS, platform, model, software, serial, license, transport, secrets) is listed with pass or fail and cause; a failed precheck reports status failed with phase precheck and exit 1 or 2 by count
+- **Features:** `executor.precheck.report`
+
 ## Apply order
 
 ### ACC-ORD-001: Referenced objects are created before their users
@@ -2022,7 +2141,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.region.reported` | ACC-EXE-036 |
 | `executor.region.exact-match` | ACC-EXE-037 |
 | `executor.region.no-devices` | ACC-EXE-038 |
-| `executor.region.mismatch-guard` | ACC-EXE-039 |
+| `executor.region.mismatch-guard` | ACC-EXE-039, ACC-EXE-102 |
 | `executor.region.endpoints` | ACC-EXE-040 |
 | `executor.region.parity` | ACC-EXE-041 |
 | `executor.region.config-source` | ACC-EXE-042 |
@@ -2069,6 +2188,19 @@ Phase 10 · level `lab` · **planned**
 | `executor.backup.per-platform` | ACC-EXE-093 |
 | `executor.backup.lookup` | ACC-EXE-094 |
 | `executor.backup.lab` | ACC-EXE-095 |
+| `executor.precheck.reachability` | ACC-EXE-096 |
+| `executor.precheck.auth` | ACC-EXE-097 |
+| `executor.precheck.tls` | ACC-EXE-098 |
+| `executor.precheck.platform` | ACC-EXE-099 |
+| `executor.precheck.model` | ACC-EXE-100 |
+| `executor.precheck.software` | ACC-EXE-101 |
+| `executor.precheck.serial` | ACC-EXE-102 |
+| `executor.precheck.license` | ACC-EXE-103 |
+| `executor.precheck.transport` | ACC-EXE-104 |
+| `executor.precheck.not-implemented` | ACC-EXE-105 |
+| `executor.precheck.secrets` | ACC-EXE-106 |
+| `executor.precheck.device-busy` | ACC-EXE-107 |
+| `executor.precheck.report` | ACC-EXE-108 |
 | `executor.drift.block` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-061 |
 | `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
@@ -2193,6 +2325,6 @@ Phase 10 · level `lab` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-POL-008 |
-| `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013 |
-| `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-EXE-082, ACC-EXE-090, ACC-EXE-097, ACC-EXE-106, ACC-POL-008 |
+| `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013, ACC-EXE-098 |
+| `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007, ACC-EXE-098 |

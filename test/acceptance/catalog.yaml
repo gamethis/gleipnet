@@ -102,6 +102,19 @@ features:
   - executor.backup.per-platform
   - executor.backup.lookup
   - executor.backup.lab
+  - executor.precheck.reachability
+  - executor.precheck.auth
+  - executor.precheck.tls
+  - executor.precheck.platform
+  - executor.precheck.model
+  - executor.precheck.software
+  - executor.precheck.serial
+  - executor.precheck.license
+  - executor.precheck.transport
+  - executor.precheck.not-implemented
+  - executor.precheck.secrets
+  - executor.precheck.device-busy
+  - executor.precheck.report
   - executor.drift.block
   - executor.drift.warn
   - executor.drift.overwrite
@@ -1400,6 +1413,126 @@ cases:
     level: lab
     status: planned
     features: [executor.backup.lab]
+
+  - id: ACC-EXE-096
+    title: An unreachable device fails precheck with no writes
+    given: a mgmt address that refuses connections, one that times out, one whose DNS name does not resolve
+    when: apply with connect_timeout 3s
+    then: each fails precheck within the timeout with a distinct cause; zero writes; status failed; other devices continue
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.reachability]
+  - id: ACC-EXE-097
+    title: Authentication failure stops the device, and is not retried into a lockout
+    given: a fake that rejects the executor credentials and locks the account after 3 failed logins
+    when: apply
+    then: exactly one login attempt per apply; precheck fails (status failed, phase precheck, cause auth) and no other transport is tried; the account is never locked; the cause carries no username, password or key
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.auth, security.secrets-never-logged]
+  - id: ACC-EXE-098
+    title: TLS is verified, and the lab opt-out warns
+    given: a fake with a self-signed certificate; then the same device with tls_insecure true
+    when: apply
+    then: the first fails precheck on certificate verification; the second proceeds and logs a warning on every connection naming the device
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.tls, security.tls-verify-default, security.tls-insecure-warns]
+  - id: ACC-EXE-099
+    title: The device must be the platform the bundle says
+    given: a target platform iosxe pointing at a fake that reports NX-OS
+    when: apply
+    then: precheck fails naming declared and actual platform; zero writes
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.platform]
+  - id: ACC-EXE-100
+    title: The device must be the model the bundle was validated for
+    given: target.model C9300-48P on a fake reporting C9300-24T
+    when: apply
+    then: precheck fails naming both models, because the model limits were checked against the wrong hardware; zero writes
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.model]
+  - id: ACC-EXE-101
+    title: The running software must match target.software_version
+    given: target.software_version 17.12.4 on a fake running 17.9.5; then one running 17.12.4
+    when: apply
+    then: the first fails precheck naming both versions; the second passes; a firmware upgrade bundle checks the version before the upgrade against software_version, not target_version
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.software]
+  - id: ACC-EXE-102
+    title: Serial is checked when set
+    given: target.serial set and wrong; set and right; unset
+    when: apply
+    then: wrong fails precheck naming both serials; right and unset pass; a stack checks the active member serial
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.serial, executor.region.mismatch-guard]
+  - id: ACC-EXE-103
+    title: The license tier must match the one validated
+    given: target.license network-advantage on a fake reporting network-essentials
+    when: apply
+    then: precheck fails naming both tiers; zero writes
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.license]
+  - id: ACC-EXE-104
+    title: The transport must be available, with fallback logged
+    given: IOS XE fakes with RESTCONF off; with RESTCONF and NETCONF off; with all off
+    when: apply
+    then: the selector falls back in preference order only on connection-level failures (refused, timeout, DNS, TLS, transport not enabled) and logs the chosen transport and why; an auth failure stops fallback for that device; with none usable precheck fails listing each transport and its reason
+    phase: 5
+    level: fake
+    status: planned
+    notes: SSH CLI fallback in phase 10
+    features: [executor.precheck.transport]
+  - id: ACC-EXE-105
+    title: Resources the chosen driver cannot apply fail before device contact
+    given: a bundle using a resource the chosen driver does not implement yet
+    when: apply
+    then: the device fails with not_implemented naming the resource paths before any connection; other devices continue
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.not-implemented]
+  - id: ACC-EXE-106
+    title: Every secret ref must resolve before device contact
+    given: a bundle whose vault ref is missing, and one whose env var is unset
+    when: apply
+    then: the device fails precheck naming the ref, not its value, before any connection; zero writes
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.secrets, security.secrets-never-logged]
+  - id: ACC-EXE-107
+    title: A device mid-commit or mid-reload is not touched
+    given: fakes reporting an uncommitted candidate by another user (IOS XR), a configuration session open (NX-OS), and a reload in progress
+    when: apply
+    then: precheck fails with device_busy and the reason; zero writes; the other user changes are left alone
+    phase: 7
+    level: fake
+    status: planned
+    notes: IOS XE reload case in phase 3
+    features: [executor.precheck.device-busy]
+  - id: ACC-EXE-108
+    title: Precheck results are reported per check
+    given: one passing and one failing device
+    when: read results and GET /v1/jobs/{id}
+    then: each check (reachability, auth, TLS, platform, model, software, serial, license, transport, secrets) is listed with pass or fail and cause; a failed precheck reports status failed with phase precheck and exit 1 or 2 by count
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.precheck.report]
 
   # ---------------- apply order (phase 3) ----------------
   - id: ACC-ORD-001
