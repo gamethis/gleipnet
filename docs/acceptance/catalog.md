@@ -437,7 +437,7 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** the same document
 - **When:** POST /v1/validate on the publisher and on the validator server, and gleip validate
-- **Then:** identical reports and status codes
+- **Then:** report bodies byte-identical in all three (as in ACC-VAL-006); the two servers return the same HTTP status
 - **Features:** `publisher.server.validate-parity`, `validator.parity`
 
 ### ACC-PUB-030: Publisher API uses verified TLS and optional mTLS
@@ -471,9 +471,9 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a valid and an invalid publish
+- **Given:** a valid publish, an invalid publish, and a publish whose push sink answers 500
 - **When:** GET /metrics and read logs
-- **Then:** counts of published, rejected and failed-sink publishes; every log line of those two requests has request_id, and bundle_id once one exists; labels hold no device names, paths, config text or secrets
+- **Then:** counts of published, rejected and failed-sink publishes; every log line of those three requests has request_id, and bundle_id once one exists; labels hold no device names, paths, config text or secrets
 - **Features:** `publisher.server.metrics`
 
 ## Executor
@@ -1614,13 +1614,13 @@ Phase 3 · level `fake` · **planned**
 - **Then:** healthz stays 200; readyz stays 200 and its body names the degraded part (the source, then the queue); neither touches a device
 - **Features:** `executor.server.health`
 
-### ACC-EXE-140: Metrics cover applies, drift, rollbacks and locks
+### ACC-EXE-140: Metrics cover applies, drift and rollbacks
 
 Phase 3 · level `fake` · **planned**
 
 - **Given:** a run with one applied, one drifted, one rolled back device
 - **When:** GET /metrics
-- **Then:** counters and histograms for each outcome; no device names, paths, secrets or config text in labels (ADR-0054)
+- **Then:** counters and histograms for each outcome; no device names, paths, secrets or config text in labels (ADR-0054); lock metrics are ACC-EXE-056
 - **Features:** `executor.server.metrics`
 
 ### ACC-EXE-141: Results files are written per device and bundle
@@ -1636,7 +1636,7 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** runs ending in success, no change, some devices failing, every device failing, an unknown flag, a drift block, and an unwritable --results-file
+- **Given:** runs ending in success, no change, some devices failing, every device failing, an unknown flag, every device blocked by drift, and an unwritable --results-file
 - **When:** gleip apply and gleip plan
 - **Then:** 0, 0, 1, 2, 3, 4, 5 respectively; the table in docs/concepts/exit-codes.md matches
 - **Features:** `executor.results.exit-codes`
@@ -1656,7 +1656,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** every status seen in the results of the executor cases in this catalog
 - **When:** compare with the statuses table in the results reference
-- **Then:** each status seen (applied, no_change, failed, blocked_drift, blocked_no_baseline, blocked_stale_base, blocked_unsupported_version, blocked_feature_version, blocked_lock_unavailable, locked_by, out_of_region, rollback_failed, device_busy, not_implemented, superseded, stale_bundle, waiting_for_reload) is documented with its meaning, and no undocumented status appears
+- **Then:** each status seen (applied, no_change, failed, blocked_drift, blocked_no_baseline, blocked_stale_base, blocked_unsupported_version, blocked_feature_version, blocked_lock_unavailable, locked_by, lock_lost, out_of_region, rollback_failed, rolled_back_by_device, device_busy, not_implemented, superseded, stale_bundle, waiting_for_reload) is documented with its meaning, and no undocumented status appears
 - **Features:** `executor.results.statuses`
 
 ### ACC-EXE-145: Results are written back to the bucket
@@ -1682,8 +1682,8 @@ Phase 3 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** real secret values registered for every ref in a bundle; apply with drift, a failure and a rollback
-- **When:** scan logs, results, job responses, metrics, backups metadata, plan output and error messages
-- **Then:** no registered value appears anywhere except the backup file content, which is 0600 locally and encrypted at rest in a bucket (ACC-EXE-090)
+- **When:** scan logs, results, job responses, metrics, backup metadata, plan output and error messages
+- **Then:** no registered value appears in any of them; only the backup file content (ACC-EXE-090) and the full baseline copy (ACC-EXE-019) hold secret values, and both stay protected as those cases say
 - **Features:** `executor.logging.secret-scan`, `security.secrets-never-logged`
 
 ### ACC-EXE-148: Device error text is redacted before logging
@@ -1708,7 +1708,7 @@ Phase 3 · level `fake` · **planned**
 
 Phase 9 · level `fake` · **planned**
 
-- **Given:** a bundle with firmware.target_version on a supported train, image ref and sha512
+- **Given:** a bundle with firmware.target_version on a supported train, image ref, sha512, install_mode install and reload immediate
 - **When:** apply on an IOS XE fake
 - **Then:** image staged, sha512 verified, install add, activate, reload, commit; each step recorded; the device reports the target version
 - **Features:** `executor.firmware.sequence`, `executor.firmware`
@@ -1737,16 +1737,16 @@ Phase 9 · level `fake` · **planned**
 
 - **Given:** reload immediate; reload scheduled with a reload_window time; reload manual
 - **When:** apply each, with a fake clock for the scheduled one
-- **Then:** immediate reloads once the image is staged; scheduled stages and activates now and reloads at reload_window, never before; manual stages and activates, then reports waiting_for_reload with zero reloads
+- **Then:** immediate reloads once the image is staged; scheduled stages now and reloads at reload_window, never before; manual stages the image, then reports waiting_for_reload with zero reloads
 - **Features:** `executor.firmware.reload-policy`
 
-### ACC-EXE-154: Firmware and config are never applied in the same job
+### ACC-EXE-154: Firmware runs first and alone, before any config change
 
 Phase 9 · level `fake` · **planned**
 
 - **Given:** a bundle that changes firmware and config for one device
 - **When:** apply
-- **Then:** firmware runs alone first; config applies in a later job after the post-version check (ACC-ORD-005)
+- **Then:** firmware runs alone first; config applies only after the reload and the post-version check, as a separate step never interleaved with firmware (ACC-ORD-005)
 - **Features:** `executor.firmware.alone`, `executor.order.firmware`
 
 ### ACC-EXE-155: A target version outside the supported list is refused
@@ -1758,7 +1758,7 @@ Phase 9 · level `fake` · **planned**
 - **Then:** the validator gives CV5102; the executor refuses before staging; zero changes
 - **Features:** `executor.firmware.supported-target`
 
-### ACC-EXE-156: Firmware upgrades on every platform
+### ACC-EXE-156: Firmware upgrades on every Cisco platform
 
 Phase 9 · level `fake` · **planned**
 
@@ -1781,9 +1781,9 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** 20 devices at one site, rate limit 2 per second
+- **Given:** 20 devices at one site and 20 at another; site rate limit 2 sessions per second
 - **When:** apply
-- **Then:** no more than 2 sessions begin at that site in any 1-second window; devices at other sites start without delay
+- **Then:** no more than 2 sessions begin at either site in any 1-second window; the second site is not slowed by the first
 - **Features:** `executor.concurrency.site-rate`
 
 ### ACC-EXE-159: Per-device timeout ends a stuck apply with rollback
@@ -2592,12 +2592,6 @@ Phase 10 · level `lab` · **planned**
 | `publisher.server.limits` | ACC-PUB-031 |
 | `publisher.server.shutdown` | ACC-PUB-032 |
 | `publisher.server.metrics` | ACC-PUB-033 |
-| `poller.server.endpoints` | ACC-POL-041 |
-| `poller.server.tls` | ACC-POL-042 |
-| `poller.server.limits` | ACC-POL-043 |
-| `poller.server.region` | ACC-POL-044 |
-| `poller.server.secret-scan` | ACC-POL-045 |
-| `poller.server.no-writes` | ACC-POL-046 |
 | `publisher.previews-no-secrets` | ACC-PUB-003 |
 | `publisher.bundle.contents` | ACC-PUB-005 |
 | `publisher.bundle.resolved` | ACC-PUB-006 |
@@ -2823,6 +2817,12 @@ Phase 10 · level `lab` · **planned**
 | `poller.drift.unknown` | ACC-POL-011 |
 | `poller.drift.native` | ACC-POL-012 |
 | `poller.drift.feeds-executor` | ACC-POL-013 |
+| `poller.server.endpoints` | ACC-POL-041 |
+| `poller.server.tls` | ACC-POL-042 |
+| `poller.server.limits` | ACC-POL-043 |
+| `poller.server.region` | ACC-POL-044 |
+| `poller.server.secret-scan` | ACC-POL-045 |
+| `poller.server.no-writes` | ACC-POL-046 |
 | `tester.plan` | ACC-TST-001 |
 | `tester.derive` | ACC-TST-001 |
 | `tester.checks-block` | ACC-EXE-080, ACC-TST-002 |

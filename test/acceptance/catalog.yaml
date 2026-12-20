@@ -43,12 +43,6 @@ features:
   - publisher.server.limits
   - publisher.server.shutdown
   - publisher.server.metrics
-  - poller.server.endpoints
-  - poller.server.tls
-  - poller.server.limits
-  - poller.server.region
-  - poller.server.secret-scan
-  - poller.server.no-writes
   - publisher.previews-no-secrets
   - publisher.bundle.contents
   - publisher.bundle.resolved
@@ -276,6 +270,12 @@ features:
   - poller.drift.unknown
   - poller.drift.native
   - poller.drift.feeds-executor
+  - poller.server.endpoints
+  - poller.server.tls
+  - poller.server.limits
+  - poller.server.region
+  - poller.server.secret-scan
+  - poller.server.no-writes
   # tester (phase 3c, ADR-0015 proposed)
   - tester.plan
   - tester.derive
@@ -677,7 +677,7 @@ cases:
     title: Publisher validate endpoint equals the validator
     given: the same document
     when: POST /v1/validate on the publisher and on the validator server, and gleip validate
-    then: identical reports and status codes
+    then: report bodies byte-identical in all three (as in ACC-VAL-006); the two servers return the same HTTP status
     phase: 2
     level: fake
     status: planned
@@ -718,9 +718,9 @@ cases:
       - publisher.bundle.sink-failure
   - id: ACC-PUB-033
     title: Publisher metrics and request ids
-    given: a valid and an invalid publish
+    given: a valid publish, an invalid publish, and a publish whose push sink answers 500
     when: GET /metrics and read logs
-    then: counts of published, rejected and failed-sink publishes; every log line of those two requests has request_id, and bundle_id once one exists; labels hold no device names, paths, config text or secrets
+    then: counts of published, rejected and failed-sink publishes; every log line of those three requests has request_id, and bundle_id once one exists; labels hold no device names, paths, config text or secrets
     phase: 2
     level: fake
     status: planned
@@ -2043,10 +2043,10 @@ cases:
     features:
       - executor.server.health
   - id: ACC-EXE-140
-    title: Metrics cover applies, drift, rollbacks and locks
+    title: Metrics cover applies, drift and rollbacks
     given: a run with one applied, one drifted, one rolled back device
     when: GET /metrics
-    then: counters and histograms for each outcome; no device names, paths, secrets or config text in labels (ADR-0054)
+    then: counters and histograms for each outcome; no device names, paths, secrets or config text in labels (ADR-0054); lock metrics are ACC-EXE-056
     phase: 3
     level: fake
     status: planned
@@ -2064,7 +2064,7 @@ cases:
       - executor.results.files
   - id: ACC-EXE-142
     title: Exit codes mean the same thing everywhere
-    given: runs ending in success, no change, some devices failing, every device failing, an unknown flag, a drift block, and an unwritable --results-file
+    given: runs ending in success, no change, some devices failing, every device failing, an unknown flag, every device blocked by drift, and an unwritable --results-file
     when: gleip apply and gleip plan
     then: 0, 0, 1, 2, 3, 4, 5 respectively; the table in docs/concepts/exit-codes.md matches
     phase: 3
@@ -2086,7 +2086,7 @@ cases:
     title: Every status has a documented meaning
     given: every status seen in the results of the executor cases in this catalog
     when: compare with the statuses table in the results reference
-    then: each status seen (applied, no_change, failed, blocked_drift, blocked_no_baseline, blocked_stale_base, blocked_unsupported_version, blocked_feature_version, blocked_lock_unavailable, locked_by, out_of_region, rollback_failed, device_busy, not_implemented, superseded, stale_bundle, waiting_for_reload) is documented with its meaning, and no undocumented status appears
+    then: each status seen (applied, no_change, failed, blocked_drift, blocked_no_baseline, blocked_stale_base, blocked_unsupported_version, blocked_feature_version, blocked_lock_unavailable, locked_by, lock_lost, out_of_region, rollback_failed, rolled_back_by_device, device_busy, not_implemented, superseded, stale_bundle, waiting_for_reload) is documented with its meaning, and no undocumented status appears
     phase: 3
     level: fake
     status: planned
@@ -2115,8 +2115,8 @@ cases:
   - id: ACC-EXE-147
     title: A registered secret never appears in any output
     given: real secret values registered for every ref in a bundle; apply with drift, a failure and a rollback
-    when: scan logs, results, job responses, metrics, backups metadata, plan output and error messages
-    then: no registered value appears anywhere except the backup file content, which is 0600 locally and encrypted at rest in a bucket (ACC-EXE-090)
+    when: scan logs, results, job responses, metrics, backup metadata, plan output and error messages
+    then: no registered value appears in any of them; only the backup file content (ACC-EXE-090) and the full baseline copy (ACC-EXE-019) hold secret values, and both stay protected as those cases say
     phase: 3
     level: fake
     status: planned
@@ -2145,7 +2145,7 @@ cases:
       - executor.logging.debug
   - id: ACC-EXE-150
     title: Firmware upgrade runs the full install sequence
-    given: a bundle with firmware.target_version on a supported train, image ref and sha512
+    given: a bundle with firmware.target_version on a supported train, image ref, sha512, install_mode install and reload immediate
     when: apply on an IOS XE fake
     then: image staged, sha512 verified, install add, activate, reload, commit; each step recorded; the device reports the target version
     phase: 9
@@ -2178,17 +2178,17 @@ cases:
     title: Reload policy is obeyed
     given: reload immediate; reload scheduled with a reload_window time; reload manual
     when: apply each, with a fake clock for the scheduled one
-    then: immediate reloads once the image is staged; scheduled stages and activates now and reloads at reload_window, never before; manual stages and activates, then reports waiting_for_reload with zero reloads
+    then: immediate reloads once the image is staged; scheduled stages now and reloads at reload_window, never before; manual stages the image, then reports waiting_for_reload with zero reloads
     phase: 9
     level: fake
     status: planned
     features:
       - executor.firmware.reload-policy
   - id: ACC-EXE-154
-    title: Firmware and config are never applied in the same job
+    title: Firmware runs first and alone, before any config change
     given: a bundle that changes firmware and config for one device
     when: apply
-    then: firmware runs alone first; config applies in a later job after the post-version check (ACC-ORD-005)
+    then: firmware runs alone first; config applies only after the reload and the post-version check, as a separate step never interleaved with firmware (ACC-ORD-005)
     phase: 9
     level: fake
     status: planned
@@ -2206,7 +2206,7 @@ cases:
     features:
       - executor.firmware.supported-target
   - id: ACC-EXE-156
-    title: Firmware upgrades on every platform
+    title: Firmware upgrades on every Cisco platform
     given: fakes for IOS XE, NX-OS, IOS XR and classic IOS
     when: apply an upgrade
     then: each records its own platform install steps in its result and ends on the target version with config unchanged
@@ -2228,9 +2228,9 @@ cases:
       - executor.concurrency.workers
   - id: ACC-EXE-158
     title: Per-site rate limit holds during apply
-    given: 20 devices at one site, rate limit 2 per second
+    given: 20 devices at one site and 20 at another; site rate limit 2 sessions per second
     when: apply
-    then: no more than 2 sessions begin at that site in any 1-second window; devices at other sites start without delay
+    then: no more than 2 sessions begin at either site in any 1-second window; the second site is not slowed by the first
     phase: 3
     level: fake
     status: planned
