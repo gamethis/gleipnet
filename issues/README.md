@@ -3,7 +3,7 @@
 Generated from the files in this folder by `task issues:index`; do not edit.
 How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 
-12 issue(s): 11 open, 0 in progress, 1 done, 0 won't fix.
+12 issue(s): 10 open, 0 in progress, 2 done, 0 won't fix.
 
 | Issue | Title | Type | Status | Phase |
 | --- | --- | --- | --- | --- |
@@ -18,4 +18,4 @@ How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 | [GN-9](./GN-0009-server-source-firmware-cases.md) | Executor, publisher and poller server acceptance cases | test | open | 1 |
 | [GN-10](./GN-0010-config-storage-metrics-adr.md) | Settings, storage, metrics and logging for every server (ADR-0054) | docs | open | 1 |
 | [GN-11](./GN-0011-server-config-storage-cases.md) | ADR-0054 acceptance cases ACC-SRV-001..056 | test | open | 1 |
-| [GN-12](./GN-0012-issue-tests-escape-scratch-repo.md) | test/issues git commands escape their scratch repo inside a hook | fix | open | 1 |
+| [GN-12](./GN-0012-issue-tests-escape-scratch-repo.md) | test/issues git commands escape their scratch repo inside a hook | fix | done | 1 |

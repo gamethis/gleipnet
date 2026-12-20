@@ -2,7 +2,7 @@
 id: GN-12
 title: test/issues git commands escape their scratch repo inside a hook
 type: fix
-status: open
+status: done
 phase: 1
 created: 2026-12-19
 ---

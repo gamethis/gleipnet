@@ -469,6 +469,19 @@ func TestRender(t *testing.T) {
 	}
 }
 
+// isolatedEnv is the process environment without GIT_* variables. A git hook
+// (pre-commit runs these tests) exports GIT_DIR, GIT_INDEX_FILE and others;
+// inherited, they point the scratch repo's git commands at the real repo.
+func isolatedEnv() []string {
+	var env []string
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "GIT_") {
+			env = append(env, kv)
+		}
+	}
+	return env
+}
+
 // hookRepo is a scratch git repository holding a copy of the commit-msg hook
 // and risky-paths list, with one committed base state.
 type hookRepo struct {
@@ -507,6 +520,7 @@ func (r *hookRepo) git(args ...string) {
 	r.t.Helper()
 	cmd := exec.Command("git", args...)
 	cmd.Dir = r.dir
+	cmd.Env = isolatedEnv()
 	if out, err := cmd.CombinedOutput(); err != nil {
 		r.t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
@@ -546,6 +560,7 @@ func (r *hookRepo) hook(msg string) error {
 	r.write(".msg", msg)
 	cmd := exec.Command("sh", ".githooks/commit-msg", ".msg")
 	cmd.Dir = r.dir
+	cmd.Env = isolatedEnv()
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%w: %s", err, out)
 	}
@@ -830,6 +845,7 @@ func TestCommitMsgHookAmend(t *testing.T) {
 		cmd := exec.Command("git", append([]string{"-c", "core.hooksPath=.githooks",
 			"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q"}, args...)...)
 		cmd.Dir = r.dir
+		cmd.Env = isolatedEnv()
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("%w: %s", err, out)
 		}
