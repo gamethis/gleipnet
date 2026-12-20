@@ -276,7 +276,7 @@ exits 4. A test checks every handler's errors against this table.
   `https` URL. An empty bearer value never matches.
 - *JWT rules.* `exp` is required and checked with at most 60 seconds of
   clock skew; `nbf` is checked when present. Only asymmetric algorithms from
-  an allow-list (`RS256`, `PS256`, `ES256`, `EdDSA`) are accepted, and the
+  an allow-list (`RS256`, `PS256`, `ES256`, `ES384`, `EdDSA`) are accepted, and the
   key's type must match the algorithm, so `none` and HMAC never pass. The
   JWT and JWKS library is a new dependency: it needs its own Proposed ADR and
   owner approval before `oidc` is built. Until then `oidc` is specified but
@@ -328,9 +328,9 @@ that issuer only.
 3. Its `aud` is a string equal to the entry's `audience`, or an array of
    strings with one element equal to it, else `wrong_audience`.
 4. Its `sub` is present and a string, else `not_allowed`.
-5. The entry has `subjects` and the token's `sub` is in it, or the entry has
-   `claims` and every listed claim equals one of its allowed values, else
-   `not_allowed`. When an entry has both, either one passing is enough.
+5. When the entry has `subjects`, the token's `sub` is in it; and when it
+   has `claims`, every listed claim equals one of its allowed values. An
+   entry with both needs both to pass. Else `not_allowed`.
 
 A listed claim that is missing, or is an array, number, boolean, object or
 null, never matches. Values compare byte for byte: no case folding,
@@ -347,7 +347,10 @@ two entries with the same `url`; or an unknown key in an entry.
 **Settings forms.** `config_api.oidc.issuers` is one key (section 1). The
 `--config` YAML holds the list inline. Its flag, variable and env-file forms
 take the path of a YAML file that holds only the list:
-`--config-api-oidc-file` and `GLEIP_CONFIG_API_OIDC_FILE`.
+`--config-api-oidc-file` and `GLEIP_CONFIG_API_OIDC_FILE`. A file path is
+the flag, variable and env-file form of this one structured key, which
+meets section 1's rule that every key has every form; the settings-page
+test treats it as such.
 The form with the highest precedence replaces the whole list; lists from two
 forms are never merged. A file that cannot be read or parsed stops start-up
 with exit 3. The key is restart-only, so an update that names it gets 409.
@@ -361,13 +364,17 @@ tokens, whose `sub` is the account's unique ID), Azure (managed identity),
 Kubernetes (projected service-account tokens, whose `sub` is
 `system:serviceaccount:<namespace>:<name>`), GitHub Actions, AWS and any
 other OIDC issuer. An AWS caller gets a JWT from STS `GetWebIdentityToken`
-(IAM outbound identity federation), with the principal's ARN as `sub`. It
-must request `RS256`, as `ES384` is not on Amendment 1's allow-list. No
+(IAM outbound identity federation), with the principal's ARN as `sub`;
+its default `ES384` is on Amendment 1's allow-list. No
 separate `wif` method is added.
 
 Outbound storage access is to support WIF through each cloud's default
 credential chain (section 2): GCP `external_account` credential files, AWS
-web identity, and Azure workload identity. None of it is built yet.
+web identity, and Azure workload identity. None of it is built yet. The
+AWS and Azure SDKs do this themselves. The hand-written GCS client must
+implement the `external_account` flow: read the subject token, exchange it
+at Google STS, then impersonate the service account if configured, over
+verified TLS. That is security code: `internal/gcs/` is a risky path.
 
 ## Consequences
 
