@@ -6,7 +6,7 @@ devices:
       region: us-central1
       platform: frr
       model: frr
-      software_version: "10.7.1"
+      software_version: "10.7.1"   # kept on purpose: ACC-VAL-017 swaps it for 10.2.1
       mgmt_address: 10.90.5.1
       transport_preference:
         - vtysh

@@ -23,7 +23,6 @@ devices:
       region: us-central1
       platform: iosxe
       model: C9300-48P
-      software_version: "17.12.4"
       # mgmt_address is missing: CV1005
     intent:
       system:
@@ -41,7 +40,7 @@ gleip validate -f demo/06-schema-errors.yaml --output table
 DEVICE  REGION  PLATFORM  MODEL  PROFILE  ERRORS  WARNINGS
 
 SEVERITY  CODE    DEVICE  PATH                                        MESSAGE
-error     CV1002  -       devices[0].intent.system.hostnme (line 15)  unknown field "hostnme"; did you mean "hostname"?
+error     CV1002  -       devices[0].intent.system.hostnme (line 14)  unknown field "hostnme"; did you mean "hostname"?
 error     CV1005  -       devices[0].target.mgmt_address (line 7)     required field "mgmt_address" is missing
 
 INVALID: 0 device(s), 2 error(s), 0 warning(s)

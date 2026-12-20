@@ -6,7 +6,6 @@ devices:
       region: us-central1
       platform: iosxe
       model: C9300-48P
-      software_version: 17.12.4
       mgmt_address: 10.90.0.2
     intent:
       layer2:

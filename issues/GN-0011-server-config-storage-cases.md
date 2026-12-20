@@ -1,8 +1,8 @@
 ---
 id: GN-11
-title: ADR-0054 acceptance cases ACC-SRV-001..112
+title: ADR-0054 acceptance cases ACC-SRV-001..056
 type: test
-status: done
+status: open
 phase: 1
 adrs:
   - ADR-0054
@@ -17,5 +17,5 @@ acceptance cases.
 
 ## Done when
 
-- ACC-SRV-001..112 are in `test/acceptance/catalog.yaml`, 28 per part, and
+- ACC-SRV-001..056 are in `test/acceptance/catalog.yaml`, 14 per part, and
   `docs/acceptance/catalog.md` is regenerated.

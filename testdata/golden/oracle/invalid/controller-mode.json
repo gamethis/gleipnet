@@ -12,11 +12,10 @@
         "region": "us-central1",
         "platform": "iosxe",
         "model": "C8300-1N1S-6T",
-        "software_version": "17.12.4",
         "model_profile": "catalyst-8300-1n1s-6t",
         "profile_verified": false,
         "in_scope": true,
-        "resolved_sha256": "e96b065286f04dde1391f21c6999dfc9f98e13225944e4ba1306633d105fe703",
+        "resolved_sha256": "f55b6c40d35181ea7ac5c1489b3eaf80ea5edddfc55d02f7b95a80cb6f817406",
         "errors": 1,
         "warnings": 0
       }
@@ -34,7 +33,7 @@
   "hashes": [
     {
       "device": "r1",
-      "hash": "e96b065286f04dde1391f21c6999dfc9f98e13225944e4ba1306633d105fe703"
+      "hash": "f55b6c40d35181ea7ac5c1489b3eaf80ea5edddfc55d02f7b95a80cb6f817406"
     }
   ]
 }

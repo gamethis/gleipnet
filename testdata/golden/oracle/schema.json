@@ -4218,7 +4218,6 @@
         "region",
         "platform",
         "model",
-        "software_version",
         "mgmt_address"
       ],
       "type": "object"
