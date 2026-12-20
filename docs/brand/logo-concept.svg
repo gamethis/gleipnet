@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="320" viewBox="0 0 680 320" role="img"><title>Gleipnet logo concept</title><desc>A muted wolf paw print sits behind a single woven ribbon that loops through six network nodes, binding the paw, beside the wordmark gleipnet and an app icon with the same paw and knot.</desc>
+<style>
+.rb-o{stroke:#0F4C5C;fill:none;stroke-linecap:round}
+.rb-i{stroke:#5FD0C8;fill:none;stroke-linecap:round}
+.nd{fill:#0F4C5C;stroke:#5FD0C8;stroke-width:3}
+.pw{fill:#C9D3D8}
+.ic{fill:#0F4C5C}
+.pwi{fill:#1E6676}
+.wm{fill:#0F4C5C;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:500;font-size:47.6px;letter-spacing:1.7px}
+.tg{fill:#3E7C86;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px}
+@media (prefers-color-scheme: dark){.rb-o{stroke:#0B2E36}.pw{fill:#3A4A52}.wm{fill:#CFF3EF}.tg{fill:#8FC9C6}}
+</style>
+<g transform="translate(150 160)">
+<ellipse class="pw" cx="0" cy="22" rx="58" ry="48"/>
+<ellipse class="pw" cx="-64" cy="-40" rx="19" ry="25" transform="rotate(-22 -64 -40)"/>
+<ellipse class="pw" cx="-24" cy="-78" rx="19" ry="26"/>
+<ellipse class="pw" cx="24" cy="-78" rx="19" ry="26"/>
+<ellipse class="pw" cx="64" cy="-40" rx="19" ry="25" transform="rotate(22 64 -40)"/>
+<path class="rb-o" stroke-width="16" d="M0 -95 C 70 -95, 95 -40, 82 48 C 70 110, -70 110, -82 48 C -95 -40, -70 -95, 0 -95 Z"/>
+<path class="rb-i" stroke-width="8" d="M0 -95 C 70 -95, 95 -40, 82 48 C 70 110, -70 110, -82 48 C -95 -40, -70 -95, 0 -95 Z"/>
+<path class="rb-o" stroke-width="16" d="M-82 -48 C -20 -60, 60 20, 82 48 M82 -48 C 20 -60, -60 20, -82 48 M0 95 L 0 -95"/>
+<path class="rb-i" stroke-width="8" d="M-82 -48 C -20 -60, 60 20, 82 48 M82 -48 C 20 -60, -60 20, -82 48 M0 95 L 0 -95"/>
+<circle class="nd" cx="0" cy="-95" r="13"/>
+<circle class="nd" cx="82" cy="-48" r="13"/>
+<circle class="nd" cx="82" cy="48" r="13"/>
+<circle class="nd" cx="0" cy="95" r="13"/>
+<circle class="nd" cx="-82" cy="48" r="13"/>
+<circle class="nd" cx="-82" cy="-48" r="13"/>
+</g>
+<text class="wm" x="280" y="150">gleipnet</text>
+<text class="tg" x="282" y="196">bound to intent. unbreakable.</text>
+<g transform="translate(560 252)">
+<rect class="ic" x="-40" y="-40" width="80" height="80" rx="18"/>
+<ellipse class="pwi" cx="0" cy="8" rx="17" ry="14"/>
+<ellipse class="pwi" cx="-19" cy="-12" rx="6" ry="8"/>
+<ellipse class="pwi" cx="-7" cy="-24" rx="6" ry="8"/>
+<ellipse class="pwi" cx="7" cy="-24" rx="6" ry="8"/>
+<ellipse class="pwi" cx="19" cy="-12" rx="6" ry="8"/>
+<path class="rb-i" stroke-width="5" d="M0 -26 C 20 -26, 26 -12, 22 13 C 19 30, -19 30, -22 13 C -26 -12, -20 -26, 0 -26 Z M-22 -13 C -6 -16, 16 6, 22 13 M22 -13 C 6 -16, -16 6, -22 13"/>
+</g>
+<text class="tg" x="560" y="306" text-anchor="middle">app icon</text>
+</svg>
