@@ -422,112 +422,112 @@ Phase 2 · level `fake` · **planned**
 - **Then:** succeeds within the time and memory budget recorded in the bench baseline; each region index lists only its devices
 - **Features:** `publisher.bundle.scale`
 
-### ACC-PUB-016: Every sink stores the same layout
+### ACC-PUB-016: Local and push sinks store the same layout
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** local folder, push to a fake executor, and a fake GCS bucket
+- **Given:** a local folder sink and a push sink to a fake executor
 - **When:** publish the mock estate
-- **Then:** bundles/&lt;id&gt;.json, devices/&lt;region&gt;/&lt;device&gt;/current and the bundle bytes are identical in the folder and the bucket, and equal to the pushed body
+- **Then:** the folder holds bundles/&lt;id&gt;.json and devices/&lt;region&gt;/&lt;device&gt;/current for every device; the pushed body is byte-identical to bundles/&lt;id&gt;.json; ACC-PUB-024 holds the GCS sink to the same keys and bytes
 - **Features:** `publisher.sink.layout`
 
 ### ACC-PUB-017: Local sink writes atomically
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a local sink directory watched by a reader that reads every file as it appears
-- **When:** publish, and kill the publisher mid-write once
-- **Then:** the reader never sees a partial bundle or an index pointing at a missing bundle; a killed write leaves only a temp file, which the next publish removes
+- **Given:** a local sink folder holding an earlier bundle, and a test fault point that kills the publisher after the bundle temp file is written, then another after the bundle rename and before the index rename
+- **When:** publish once with each fault, then once with no fault
+- **Then:** after each kill every file at a final name is complete and the index still points at an existing bundle; the first kill leaves only a temp file; the clean publish removes stale temp files, writes the bundle before its index and succeeds
 - **Features:** `publisher.sink.local-atomic`, `publisher.sink.local`
 
-### ACC-PUB-018: Local sink files are private
+### ACC-PUB-018: Local sink files are private, and a bad sink path fails only that sink
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a local sink directory
+- **Given:** a local sink folder under umask 022; a sink path that does not exist; a sink path that is a regular file
 - **When:** publish
-- **Then:** bundle and index files have mode 0600 and directories 0700; a sink path that does not exist or is not writable fails the publish before any bundle is reported published
+- **Then:** bundle and index files have mode 0600 and folders 0700; each bad path fails only its sink, naming the path and the cause, exit 1 as in ACC-PUB-025, and creates nothing at that path
 - **Features:** `publisher.sink.local-permissions`
 
 ### ACC-PUB-019: Push verifies the executor TLS certificate
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** push sinks to an executor with a trusted cert, an untrusted cert, and plain HTTP
-- **When:** publish
-- **Then:** trusted succeeds; untrusted fails that sink naming certificate verification; plain HTTP is refused unless the sink sets insecure, which logs a warning per push
+- **Given:** push sinks to fake executors serving a trusted certificate, a certificate from an untrusted CA, a trusted certificate for another host name, an expired certificate, and plain HTTP
+- **When:** publish to each on its own, then to the plain HTTP one again with the sink option insecure
+- **Then:** the trusted sink succeeds; each bad certificate fails that sink naming certificate verification, exit 1, and the executor receives no request; plain HTTP is refused before any request with exit 3 naming the insecure option; with insecure it is sent and one warning is logged per push; insecure never skips certificate verification
 - **Features:** `publisher.sink.push-tls`, `security.tls-verify-default`
 
 ### ACC-PUB-020: Push retries transient failures, not rejections
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a fake executor that returns 503 twice then 202; another that returns 422
-- **When:** publish
-- **Then:** the first gets the bundle after bounded retries with backoff, recorded in the result; the 422 is not retried and the sink is reported failed with the executor message
+- **Given:** a retry policy of 3 attempts with a 10 ms first delay; fake executors that answer 503 twice then 202, always 503, and 422
+- **When:** publish to each
+- **Then:** the first receives the same bundle id on all three attempts, stores it once, and the result records 3 attempts; the always-503 sink is reported failed after exactly 3 attempts, exit 1; the 422 gets one attempt and is reported failed with the executor message, exit 1
 - **Features:** `publisher.sink.push-retry`
 
-### ACC-PUB-021: Push sends each executor only its region
+### ACC-PUB-021: Push reaches every executor of each region in the bundle, and no other
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a region map with two executors per region and one unmapped region
-- **When:** publish the mock estate
-- **Then:** each executor of a region receives the bundle; no executor receives a bundle for a region it does not serve; the unmapped region is reported
+- **Given:** a region map with two executors each for r1 and r2, one for r4 and none for r3; a bundle with devices in r1, r2 and r3 and none in r4
+- **When:** publish
+- **Then:** each of the four r1 and r2 executors receives exactly one push, all with identical bytes; the r4 executor receives nothing; r3 is reported unmapped and the publish exits 1; ACC-EXE-044 covers one executor per region
 - **Features:** `publisher.sink.push-routing`, `executor.region.publisher-routing`
 
 ### ACC-PUB-022: GCS writes use generation match
 
 Phase 4 · level `fake` · **planned**
 
-- **Given:** a fake GCS honouring ifGenerationMatch; two publishers writing the same device index at once
+- **Given:** a fake GCS that enforces ifGenerationMatch and holds the first index write until both publishers have read the index generation; two publishers publishing different bundles to the same device index
 - **When:** publish from both
-- **Then:** bundle objects are created with ifGenerationMatch=0 (write-once); index updates use the generation read; the loser re-reads and retries, and the index ends pointing at the newer bundle
+- **Then:** every bundle object is created with ifGenerationMatch=0 and an existing name is never overwritten; no write is unconditional and every index write carries the generation it read; the second index write fails with 412, re-reads and retries; the final index points at the bundle with the later created time and never moves back
 - **Features:** `publisher.sink.gcs-generation`, `publisher.bundle.write-once`
 
 ### ACC-PUB-023: GCS authentication failures are clear and never logged with secrets
 
 Phase 4 · level `fake` · **planned**
 
-- **Given:** a fake GCS rejecting the token; ADC missing
-- **When:** publish
-- **Then:** the GCS sink fails with an auth cause; no token or key material appears in logs or results
+- **Given:** a fake GCS sink with no ADC credentials at all; the same with a registered token the fake rejects with 401; and with one it rejects with 403; each token and key is a registered secret
+- **When:** publish at log level trace
+- **Then:** each case fails only the GCS sink with its own cause (credentials not found, unauthenticated, permission denied), exit 1; no registered token, key or Authorization header value appears in any log line, result or error output
 - **Features:** `publisher.sink.gcs-auth`, `security.secrets-never-logged`
 
 ### ACC-PUB-024: The GCS index is what executors read
 
 Phase 4 · level `fake` · **planned**
 
-- **Given:** a publish to a fake GCS, then an executor sourcing from it
-- **When:** executor polls
-- **Then:** the executor finds each device of its region through devices/&lt;region&gt;/&lt;device&gt;/current and loads the bundle it names
+- **Given:** the same publish to a fake GCS and to a local sink; an executor for one region sourcing from the fake GCS
+- **When:** the executor polls
+- **Then:** keys and bytes under bundles/ and devices/ equal those of the local sink; the fake request log shows the executor listing devices/&lt;region&gt;/, then reading each current and the bundle it names, and nothing under other regions; its results name that bundle id for each device
 - **Features:** `publisher.sink.gcs-index`, `publisher.bundle.index`
 
 ### ACC-PUB-025: Several sinks in one publish report per sink
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** local, push and GCS sinks; one of them failing
-- **When:** publish
-- **Then:** the result lists each sink with ok or failed and cause; the others complete; exit 1; a retried publish of the same bundle does not duplicate it in the sinks that already have it
+- **Given:** a local sink, a working push sink and a push sink to an executor that answers 500 (the GCS sink joins in phase 4)
+- **When:** publish, then publish again after the executor recovers
+- **Then:** the first result lists each sink with ok or failed and cause, the working sinks complete, exit 1; after the second every sink holds each bundle id once and unchanged (ACC-PUB-012), every index points at an existing bundle, the recovered sink holds the new bundle, exit 0
 - **Features:** `publisher.sink.multi`, `publisher.sink.status`, `publisher.sink.idempotent`
 
-### ACC-PUB-026: Sinks are configured by flag, environment or file
+### ACC-PUB-026: Sinks are configured by flag, environment, env file or config file
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** the same sink list given by --sink flags, GLEIP_PUBLISHER_SINKS and the config file; then an unknown scheme
-- **When:** start the publisher, and gleip publish
-- **Then:** precedence is flag, then environment, then file; an unknown scheme or malformed URL exits 3 before anything is published
+- **Given:** four different file:// folders, A by --sink, B by GLEIP_PUBLISHER_SINKS, D by an --env-file line GLEIP_PUBLISHER_SINKS, C by the config file
+- **When:** gleip publish with all four, then with each higher source removed in turn; then ftp://x, https:// with no host, gs:// with no bucket, and no sink at all, each at start-up of the publisher server and in gleip publish
+- **Then:** the bundle lands only in A, then only in B, then only in D, then only in C, and the result lists the effective sinks; each bad value exits 3 naming the cause before anything is written to any sink, and no sink at all names the three ways to set one
 - **Features:** `publisher.sink.config`
 
 ### ACC-PUB-027: Nothing a sink writes holds a secret value
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a config with secret refs and registered real secret values
-- **When:** publish to every sink and scan every written object, push body and log line
-- **Then:** only ref strings appear; no registered secret value appears anywhere
+- **Given:** a config with secret refs whose values are registered, and a registered push credential
+- **When:** publish to the local and push sinks at log level trace, and scan every written object, push request (body and headers), log line, result and error (the GCS sink joins through ACC-PUB-023)
+- **Then:** only ref strings appear; no registered value appears anywhere
 - **Features:** `publisher.sink.no-secrets`, `publisher.previews-no-secrets`
 
 ## Executor
