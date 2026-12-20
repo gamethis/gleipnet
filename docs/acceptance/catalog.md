@@ -2148,7 +2148,7 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** a running validator serve with client_ca set and a CA-signed client cert for the PUTs
 - **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
-- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and HTTP and gRPC give identical results
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.settings-runtime`
 
@@ -2284,7 +2284,7 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** a running publisher serve with client_ca set and a CA-signed client cert for the PUTs
 - **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
-- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and HTTP and gRPC give identical results
 - **Features:** `servers.publisher.settings-runtime`
 
 ### ACC-SRV-020: Publisher: GET /v1/config shows sources and never a resolved secret
@@ -2410,7 +2410,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** a running executor serve --region r with client_ca set and a CA-signed client cert for the PUTs
 - **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
-- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and HTTP and gRPC give identical results
 - **Features:** `servers.executor.settings-runtime`
 
 ### ACC-SRV-034: Executor: GET /v1/config shows sources and never a resolved secret
@@ -2536,7 +2536,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** a running poller serve --region r with client_ca set and a CA-signed client cert for the PUTs
 - **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
-- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and CLI, HTTP and gRPC give identical results
+- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and HTTP and gRPC give identical results
 - **Features:** `servers.poller.settings-runtime`
 
 ### ACC-SRV-048: Poller: GET /v1/config shows sources and never a resolved secret
