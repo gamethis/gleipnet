@@ -435,9 +435,10 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a local sink folder holding an earlier bundle, and a test fault point that kills the publisher after the bundle temp file is written, then another after the bundle rename and before the index rename
-- **When:** publish once with each fault, then once with no fault
+- **Given:** a local sink folder holding an earlier bundle
+- **When:** publish and kill the publisher after the bundle temp file is written; publish and kill it after the bundle rename and before the index rename; then publish once with no kill
 - **Then:** after each kill every file at a final name is complete and the index still points at an existing bundle; the first kill leaves only a temp file; the clean publish removes stale temp files, writes the bundle before its index and succeeds
+- **Notes:** no doc defines how a black-box test (ADR-0016) kills at those two points, or how the clean publish treats a lock file the second kill leaves (ADR-0054 file:// locking)
 - **Features:** `publisher.sink.local-atomic`, `publisher.sink.local`
 
 ### ACC-PUB-018: Local sink files are private, and a bad sink path fails only that sink
@@ -454,17 +455,17 @@ Phase 2 · level `fake` · **planned**
 Phase 2 · level `fake` · **planned**
 
 - **Given:** push sinks to fake executors serving a trusted certificate, a certificate from an untrusted CA, a trusted certificate for another host name, an expired certificate, and plain HTTP
-- **When:** publish to each on its own, then to the plain HTTP one again with the sink option insecure
-- **Then:** the trusted sink succeeds; each bad certificate fails that sink naming certificate verification, exit 1, and the executor receives no request; plain HTTP is refused before any request with exit 3 naming the insecure option; with insecure it is sent and one warning is logged per push; insecure never skips certificate verification
+- **When:** publish to the trusted sink together with each other sink in turn, then to the plain HTTP one again with the sink's explicit lab-only plain-HTTP opt-in
+- **Then:** the trusted sink succeeds; each bad certificate fails that sink naming certificate verification, exit 1 as in ACC-PUB-014, and its executor receives no request; plain HTTP is refused before any request to any sink with exit 3 naming the opt-in; with the opt-in it is sent and one warning is logged per push; the opt-in never skips certificate verification
 - **Features:** `publisher.sink.push-tls`, `security.tls-verify-default`
 
 ### ACC-PUB-020: Push retries transient failures, not rejections
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a retry policy of 3 attempts with a 10 ms first delay; fake executors that answer 503 twice then 202, always 503, and 422
-- **When:** publish to each
-- **Then:** the first receives the same bundle id on all three attempts, stores it once, and the result records 3 attempts; the always-503 sink is reported failed after exactly 3 attempts, exit 1; the 422 gets one attempt and is reported failed with the executor message, exit 1
+- **Given:** a retry policy of 3 attempts with a short backoff; push sinks to fake executors that answer 503 twice then 202, always 503, and 422
+- **When:** publish once to all three
+- **Then:** the first receives the same bundle id on all three attempts, stores it once, and the result records 3 attempts; the always-503 sink is reported failed after exactly 3 attempts; the 422 gets one attempt and is reported failed with the executor message; the publish exits 1
 - **Features:** `publisher.sink.push-retry`
 
 ### ACC-PUB-021: Push reaches every executor of each region in the bundle, and no other
@@ -491,7 +492,7 @@ Phase 4 · level `fake` · **planned**
 
 - **Given:** a fake GCS sink with no ADC credentials at all; the same with a registered token the fake rejects with 401; and with one it rejects with 403; each token and key is a registered secret
 - **When:** publish at log level trace
-- **Then:** each case fails only the GCS sink with its own cause (credentials not found, unauthenticated, permission denied), exit 1; no registered token, key or Authorization header value appears in any log line, result or error output
+- **Then:** each case fails only the GCS sink with a cause that tells the three apart (no credentials, rejected, not permitted), exit 1; no registered token, key or Authorization header value appears in any log line, result or error output
 - **Features:** `publisher.sink.gcs-auth`, `security.secrets-never-logged`
 
 ### ACC-PUB-024: The GCS index is what executors read
@@ -516,18 +517,18 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** four different file:// folders, A by --sink, B by GLEIP_PUBLISHER_SINKS, D by an --env-file line GLEIP_PUBLISHER_SINKS, C by the config file
-- **When:** gleip publish with all four, then with each higher source removed in turn; then ftp://x, https:// with no host, gs:// with no bucket, and no sink at all, each at start-up of the publisher server and in gleip publish
-- **Then:** the bundle lands only in A, then only in B, then only in D, then only in C, and the result lists the effective sinks; each bad value exits 3 naming the cause before anything is written to any sink, and no sink at all names the three ways to set one
+- **Given:** four different file:// folders, A by --sink, B by GLEIP_PUBLISHER_SINKS, C by a GLEIP_PUBLISHER_SINKS line in an --env-file, D by the config file
+- **When:** gleip publish with all four, then with each higher source removed in turn; then an unknown scheme (ftp://x), a push URL with no host, and no sink at all, each at start-up of the publisher server and in gleip publish; from phase 4 also gs:// with no bucket
+- **Then:** the bundle lands only in A, then only in B, then only in C, then only in D, and the result lists the effective sinks; each bad value exits 3 naming the cause before anything is written to any sink; no sink at all exits 3 naming the missing key, as ADR-0054 states for every required key
 - **Features:** `publisher.sink.config`
 
 ### ACC-PUB-027: Nothing a sink writes holds a secret value
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a config with secret refs whose values are registered, and a registered push credential
-- **When:** publish to the local and push sinks at log level trace, and scan every written object, push request (body and headers), log line, result and error (the GCS sink joins through ACC-PUB-023)
-- **Then:** only ref strings appear; no registered value appears anywhere
+- **Given:** a config with secret refs whose values are registered; any credential the push sink uses is registered too
+- **When:** publish to the local and push sinks at log level trace, and scan every written object, push request body and header (apart from the push's own authentication), log line, result and error (the GCS sink joins through ACC-PUB-023)
+- **Then:** only ref strings appear; no registered value appears anywhere scanned
 - **Features:** `publisher.sink.no-secrets`, `publisher.previews-no-secrets`
 
 ## Executor
