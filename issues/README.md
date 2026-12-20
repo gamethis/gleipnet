@@ -3,7 +3,7 @@
 Generated from the files in this folder by `task issues:index`; do not edit.
 How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 
-15 issue(s): 7 open, 0 in progress, 8 done, 0 won't fix.
+16 issue(s): 7 open, 0 in progress, 9 done, 0 won't fix.
 
 | Issue | Title | Type | Status | Phase |
 | --- | --- | --- | --- | --- |
@@ -22,3 +22,4 @@ How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 | [GN-13](./GN-0013-container-acceptance-adr.md) | Container acceptance level (ADR-0055) | docs | done | 1 |
 | [GN-14](./GN-0014-container-acceptance-suite.md) | Container acceptance suite, topology generator and chaos cases | test | open | 1 |
 | [GN-15](./GN-0015-merge-with-dirty-checkout.md) | CONTRIBUTING merge step for a shared, dirty main checkout | docs | open | 1 |
+| [GN-16](./GN-0016-linux-ci.md) | Run the task ci gate on Linux in GitHub Actions | ci | done | 1 |
