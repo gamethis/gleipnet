@@ -8,7 +8,6 @@ devices:
       profile_verified: false
       region: us-central1
       resolved_sha256: e18399bfa0e4ca17585c87852f0bcc994f2b9908b8f9836521a99de53492d6c6
-      software_version: ""
       warnings: 0
     - device: c8300-dc1-wan01
       errors: 0
@@ -19,7 +18,6 @@ devices:
       profile_verified: false
       region: us-central1
       resolved_sha256: 6c2e08d1905cafbda87efd29863b8178ac7933e6ca2a3fd4032be60fde1fd56b
-      software_version: ""
       warnings: 0
     - device: n9k-eqx-ch2-leaf01
       errors: 0
@@ -30,7 +28,6 @@ devices:
       profile_verified: false
       region: us-central1
       resolved_sha256: 156c9493c8d7fad729d8d2cca84dd0eb2cbdf614452f22b22417ee1f0e0e06ef
-      software_version: ""
       warnings: 0
     - device: asr9k-eqx-dc2-core01
       errors: 0
@@ -41,7 +38,6 @@ devices:
       profile_verified: false
       region: us-east4
       resolved_sha256: 6e4eb96c2adeb00fafed65969872f33b5a8417c304ae9fe80070f5f9d4365e1b
-      software_version: ""
       warnings: 0
     - device: c2960x-st0417-01
       errors: 0
@@ -52,7 +48,6 @@ devices:
       profile_verified: false
       region: us-west1
       resolved_sha256: 7fc962bd71349e2cb313224032ba2c8f5fae404640575950f9a7f6b45fe475f4
-      software_version: ""
       warnings: 1
 errors: 0
 issues:

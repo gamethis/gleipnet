@@ -171,8 +171,8 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL015`
 
 Phase 1 · level `fake` · **implemented** · `TestACCVER006`
 
-- **Given:** test/acceptance/testdata/all-fields/frr-srv6.yaml without target.software_version, and an FRR profile whose supported trains stop at 10.2.x
-- **When:** gleip validate -f &lt;file&gt; --model-catalog &lt;dir&gt; --output json
+- **Given:** test/acceptance/testdata/version/frr-srv6-unset.yaml (no target.software_version) and the pinned catalog-old FRR profile, trains 10.0.x to 10.2.x
+- **When:** gleip validate -f &lt;file&gt; --model-catalog test/acceptance/testdata/version/catalog-old --output json
 - **Then:** SRv6 static SIDs give a CV5102 error saying no supported release has them; exit 1 (ADR-0053 decision 3)
 - **Features:** `validator.model-limits`
 
@@ -180,8 +180,8 @@ Phase 1 · level `fake` · **implemented** · `TestACCVER006`
 
 Phase 1 · level `fake` · **implemented** · `TestACCVER007`
 
-- **Given:** test/acceptance/testdata/all-fields/frr-srv6.yaml without target.software_version, on the built-in FRR profile (10.0.x to 10.7.x)
-- **When:** gleip validate -f &lt;file&gt; --output json
+- **Given:** test/acceptance/testdata/version/frr-srv6-unset.yaml (no target.software_version) and the pinned catalog-mixed FRR profile, trains 10.2.x to 10.4.x
+- **When:** gleip validate -f &lt;file&gt; --model-catalog test/acceptance/testdata/version/catalog-mixed --output json
 - **Then:** SRv6 static SIDs and the uA behavior give CV5102 warnings naming 10.3.x and 10.4.x; no errors; exit 0 (ADR-0053 decision 3)
 - **Features:** `validator.model-limits`
 

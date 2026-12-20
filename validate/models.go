@@ -311,6 +311,17 @@ func versionMatches(v, pattern string) bool {
 	return ok && digits != "" && strings.Trim(digits, "0123456789") == ""
 }
 
+// trainFloor is the oldest release a version pattern covers: "17.12.x"
+// gives "17.12"; an exact release or a classic IOS train is its own floor.
+func trainFloor(pattern string) string { return strings.TrimSuffix(pattern, ".x") }
+
+// trainHas reports whether the releases a version pattern covers are at least
+// min: all of them, or some (the train's later releases reach min).
+func trainHas(pattern, min string) (all, some bool) {
+	all = CompareVersions(trainFloor(pattern), min) >= 0
+	return all, all || versionMatches(min, pattern)
+}
+
 // isASCIILetter is ASCII only on purpose: unicode.IsLetter accepts some
 // non-ASCII bytes.
 func isASCIILetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }

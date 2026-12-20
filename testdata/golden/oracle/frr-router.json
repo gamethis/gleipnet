@@ -12,7 +12,6 @@
         "region": "us-central1",
         "platform": "frr",
         "model": "frr",
-        "software_version": "",
         "model_profile": "frr-10",
         "profile_verified": true,
         "in_scope": true,

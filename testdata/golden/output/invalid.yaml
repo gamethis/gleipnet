@@ -8,7 +8,6 @@ devices:
       profile_verified: false
       region: us-central1
       resolved_sha256: bb7e257b11d54b22c15bc6243813c53b0597f49726317a017edb32242563266f
-      software_version: ""
       warnings: 0
 errors: 1
 issues:

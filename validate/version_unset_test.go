@@ -27,6 +27,7 @@ func TestFeatureAcrossTrains(t *testing.T) {
 		{"exact release too old", "17.12.4", []string{"17.12.3"}, SeverityError, ""},
 		{"classic IOS rebuild", "15.2(7)E3", []string{"15.2(4)E", "15.2(7)E"}, SeverityWarning, "15.2(7)E"},
 		{"classic IOS older train", "15.2(4)E", []string{"15.2(7)E"}, "", ""},
+		{"no supported list", "10.3", nil, "", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var got []string

@@ -88,7 +88,6 @@ gleip validate -f demo/04-invalid-vlan.yaml --output json
       "region": "us-central1",
       "platform": "iosxe",
       "model": "C9300-48P",
-      "software_version": "",
       "model_profile": "catalyst-9300-48p",
       "profile_verified": false,
       "in_scope": true,
