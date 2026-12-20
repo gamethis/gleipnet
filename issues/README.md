@@ -17,7 +17,7 @@ How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 | [GN-8](./GN-0008-publisher-sink-cases.md) | Publisher sink acceptance cases ACC-PUB-016..027 | test | open | 1 |
 | [GN-9](./GN-0009-server-source-firmware-cases.md) | Executor, publisher and poller server acceptance cases | test | open | 1 |
 | [GN-10](./GN-0010-config-storage-metrics-adr.md) | Settings, storage, metrics and logging for every server (ADR-0054) | docs | done | 1 |
-| [GN-11](./GN-0011-server-config-storage-cases.md) | ADR-0054 acceptance cases ACC-SRV-001..092 | test | done | 1 |
+| [GN-11](./GN-0011-server-config-storage-cases.md) | ADR-0054 acceptance cases ACC-SRV-001..104 | test | done | 1 |
 | [GN-12](./GN-0012-issue-tests-escape-scratch-repo.md) | test/issues git commands escape their scratch repo inside a hook | fix | done | 1 |
 | [GN-13](./GN-0013-container-acceptance-adr.md) | Container acceptance level (ADR-0055) | docs | done | 1 |
 | [GN-14](./GN-0014-container-acceptance-suite.md) | Container acceptance suite, topology generator and chaos cases | test | open | 1 |
