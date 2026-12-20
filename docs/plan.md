@@ -107,8 +107,8 @@ Environment facts when the plan was written:
 > - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md):
 >   `validate -f` and the model catalog can read storage URLs.
 >   `POST /v1/validate` returns 200 with `valid: false` for an invalid config,
->   and errors use `application/problem+json`. Not built yet: the server
->   returns 422 for an invalid config today.
+>   and errors use `application/problem+json`. None of this is built yet. The
+>   server returns 422 for an invalid config today.
 
 Public packages. Everything else stays in `internal/`. The API as built:
 
@@ -157,6 +157,9 @@ the generated [rule catalog](reference/rules.md).
    ports that do not exist on that model, PoE budget, and features that need
    newer firmware. An unknown model gives a warning (CV5107) and only
    platform checks.
+
+Not every check above is built. Layer 4 does not check IPsec peers, or vPC,
+HSRP and VRRP peers, yet. The rule catalog lists what is built.
 
 **Software version.** The plan made `target.software_version` required: the
 version the caller says is running. ADR-0053 made it optional. When it is
@@ -397,7 +400,8 @@ the YAML cannot express.
 
 > - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): every setting has five sources, adds an env file and
 >   a `/v1/config` API, and every part has the same metrics and five log
->   levels.
+>   levels. Not built yet: the validator reads only flags, `GLEIP_*`
+>   variables and the `--config` file today.
 > - Changed by [ADR-0013](adr/0013-proto-is-the-schema-source.md): every part gets a gRPC service in its phase, and the
 >   parity test covers gRPC too.
 > - Changed by [ADR-0022](adr/0022-offline-render-and-parse.md): `gleip render` and `gleip parse` work offline, with
@@ -458,7 +462,8 @@ Shared behaviour:
   and echoed into results and logs for upstream correlation.
 - **API transport security only.** TLS (verify by default) and optional
   mTLS. No authorization logic. ADR-0054 adds authentication for the
-  settings update API only; who may call it is still decided upstream.
+  settings update API only, by mTLS, OIDC or a static token. Who may call it
+  is still decided upstream. None of it is built yet.
 
 ## Bundle format (publisher output)
 
@@ -520,7 +525,7 @@ exist yet. The layout of what is built is in `CLAUDE.md` at the repo root.
 gleipnet/
   proto/                      config model and gRPC APIs (ADR-0013)
   spec/  validate/            PUBLIC: validator library (stdlib + yaml.v3 only)
-  cmd/gleip/main.go           3-line main, calls internal/cli
+  cmd/gleip/main.go           short main, calls internal/cli
   internal/cli/               flag-based subcommands (no cobra)
   internal/config/            settings: flags, GLEIP_* env, env file, YAML file, API
   internal/secrets/           Provider{Get}: env, file; vault and gsm stubs
@@ -595,7 +600,8 @@ The order, as amended:
 >   imports only the standard library and `gopkg.in/yaml.v3`. Servers use
 >   `google.golang.org/grpc` and `google.golang.org/protobuf`.
 > - Changed by [ADR-0054](adr/0054-config-storage-and-metrics-for-every-server.md): the owner approved the AWS SDK for Go v2 and the
->   Azure SDK for Go, only under `internal/storage/`.
+>   Azure SDK for Go, only under `internal/storage/`. OIDC for the settings
+>   API needs a JWT and JWKS library, which needs its own ADR first.
 > - Changed by the [ADR-0009](adr/0009-tools-pinned-in-separate-module.md)
 >   amendment: the root module needs Go 1.26, because safe gRPC releases need
 >   it.
@@ -898,19 +904,21 @@ It holds five devices on four platforms in three regions:
 | `c9300-dc1-acc01` | iosxe | C9300-48P | us-central1 | access switch: VLANs, access and trunk ports, SVI, native `yang` |
 | `c8300-dc1-wan01` | iosxe | C8300-1N1S-6T | us-central1 | WAN router: routed ports, eBGP and iBGP, secret reference |
 | `n9k-eqx-ch2-leaf01` | nxos | N9K-C93180YC-FX3 | us-central1 | data-center leaf: VLANs, management VRF, native `nxapi` |
-| `asr9k-eqx-dc2-core01` | iosxr | ASR-9901 | us-east4 | core router: device override of a group value |
+| `asr9k-eqx-dc2-core01` | iosxr | ASR-9901 | us-east4 | core router: a device value merged into a group section |
 | `c2960x-st0417-01` | ios | WS-C2960X-24PS-L | us-west1 | store switch over SSH: native `cli` |
 
-Groups: `global-baseline` (NTP, syslog, SNMP v3 user, AAA user) and one
-group per site that sets the SNMP location. The schema has changed shape
+Groups: `global-baseline` (NTP, syslog, SNMP v3 user, AAA user) and three
+site groups that set the SNMP location. The `eqx-dc2` site has no group. The
+schema has changed shape
 since the plan: NTP, syslog and SNMP now sit under `services`.
 
 Lint expectations for this fixture (phase 1 tests, all still true):
 
 - It passes with 1 warning: CV2011 for the `native.cli` block on
   `c2960x-st0417-01`.
-- The merged SNMP location for `asr9k-eqx-dc2-core01` is the device's own
-  value, not the group value.
+- The merged SNMP settings for `asr9k-eqx-dc2-core01` hold the device's own
+  location and the SNMP v3 user from `global-baseline`, which sets no
+  location.
 - Negative variants in `testdata/configs/invalid/`, each with an
   `# expect:` header: `nxapi` on an IOS XE device; `vlans` on the IOS XR
   device; a missing `target.region`; VLAN 4095; a duplicate interface name;
