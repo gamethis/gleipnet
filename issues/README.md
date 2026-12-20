@@ -3,7 +3,7 @@
 Generated from the files in this folder by `task issues:index`; do not edit.
 How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 
-16 issue(s): 6 open, 0 in progress, 10 done, 0 won't fix.
+16 issue(s): 5 open, 1 in progress, 10 done, 0 won't fix.
 
 | Issue | Title | Type | Status | Phase |
 | --- | --- | --- | --- | --- |
@@ -20,6 +20,6 @@ How issues work: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) (ADR-0052).
 | [GN-11](./GN-0011-server-config-storage-cases.md) | ADR-0054 acceptance cases ACC-SRV-001..056 | test | open | 1 |
 | [GN-12](./GN-0012-issue-tests-escape-scratch-repo.md) | test/issues git commands escape their scratch repo inside a hook | fix | done | 1 |
 | [GN-13](./GN-0013-container-acceptance-adr.md) | Container acceptance level (ADR-0055) | docs | done | 1 |
-| [GN-14](./GN-0014-container-acceptance-suite.md) | Container acceptance suite, topology generator and chaos cases | test | open | 1 |
+| [GN-14](./GN-0014-container-acceptance-suite.md) | Container acceptance suite, topology generator and chaos cases | test | in-progress | 1 |
 | [GN-15](./GN-0015-merge-with-dirty-checkout.md) | CONTRIBUTING merge step for a shared, dirty main checkout | docs | open | 1 |
 | [GN-16](./GN-0016-linux-ci.md) | Run the task ci gate on Linux in GitHub Actions | ci | done | 1 |
