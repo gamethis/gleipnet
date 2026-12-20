@@ -171,7 +171,8 @@ func TestCatalogLoading(t *testing.T) {
 		t.Error("platform must match")
 	}
 	for _, p := range cat.Profiles() {
-		if p.Verified {
+		// ADR-0007: verified only with a cited source and a check date.
+		if p.Verified && (p.Source.URL == "" || p.Source.Checked == "") {
 			t.Errorf("%s claims verified but has no cited source", p.Name)
 		}
 	}

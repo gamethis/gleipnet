@@ -14,7 +14,7 @@
         "model": "frr",
         "software_version": "10.2.1",
         "model_profile": "frr-10",
-        "profile_verified": false,
+        "profile_verified": true,
         "in_scope": true,
         "resolved_sha256": "4d053fc9e31688088a89efd8cd2736d5a1963761e80188edcc3943088bb8b007",
         "errors": 0,

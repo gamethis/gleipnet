@@ -4,11 +4,17 @@ name: frr-10
 models: [frr]
 platform: frr
 # FRR is software on a Linux host (ADR-0046): no ports, licenses or PoE.
-# Not yet checked against the FRR 10.x release notes: findings are warnings.
-verified: false
+# Release list checked against the FRR release index and the 10.0-10.7.0 notes.
+verified: true
 source:
-  url: ""   # TO DO: cite the FRR release notes and docs.frrouting.org pages used
-  checked: ""
-notes: "Supported releases and feature minimums need checking against each FRR 10.x release note."
+  url: "https://frrouting.org/release/"
+  checked: "2026-12-19"
+notes: >-
+  Releases 10.0 (2024-04-12) to 10.7.1 (2026-08-25). FRR states no support
+  policy; the Aug 2026 patch batch covered only 10.4-10.7, so 10.7.x is
+  recommended. Watch on upgrade: 10.0 enables enforce-first-as by default,
+  10.2 moves PIM under "router pim", 10.3 makes prefix lists honour ge/le,
+  10.4 stops BGP without a router ID, 10.5 rejects AS_SET by default.
 software:
-  supported: ["10.0.x", "10.1.x", "10.2.x", "10.3.x"]
+  supported: ["10.0.x", "10.1.x", "10.2.x", "10.3.x", "10.4.x", "10.5.x", "10.6.x", "10.7.x"]
+  recommended: "10.7.x"

@@ -85,9 +85,9 @@ gleip validate -f demo/08-frr-router.yaml --output table
 
 <!-- demo-run: validate -f demo/08-frr-router.yaml --output table | exit 1 -->
 ```text
-DEVICE       REGION       PLATFORM  MODEL  PROFILE              ERRORS  WARNINGS
-frr-edge-01  us-central1  frr       frr    frr-10 (unverified)  0       0
-frr-edge-02  us-central1  frr       frr    frr-10 (unverified)  3       0
+DEVICE       REGION       PLATFORM  MODEL  PROFILE  ERRORS  WARNINGS
+frr-edge-01  us-central1  frr       frr    frr-10   0       0
+frr-edge-02  us-central1  frr       frr    frr-10   3       0
 
 SEVERITY  CODE    DEVICE       PATH                                       MESSAGE
 error     CV3003  frr-edge-02  devices[1].intent.interfaces[0].name       "GigabitEthernet0/0/1" is not a valid frr interface name
@@ -103,7 +103,7 @@ Exit code: `1`.
 
 - `frr-edge-01` passes. FRR supports BGP, OSPF, BFD, prefix lists and Linux
   names such as `lo` and `eth1`. Its model `frr` matches the `frr-10`
-  profile, which is unverified, so findings against it would be warnings.
+  profile, checked against the FRR release notes for 10.0 to 10.7.
 - `frr-edge-02` has three errors:
   - **CV3005**: `sshcli` is a Cisco transport. FRR is reached with `vtysh`
     over SSH.
