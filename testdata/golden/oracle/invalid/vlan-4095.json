@@ -1,0 +1,40 @@
+{
+  "report": {
+    "valid": false,
+    "strict": false,
+    "schema_version": "v1",
+    "validator_version": "v0.1.0-dev",
+    "errors": 1,
+    "warnings": 0,
+    "devices": [
+      {
+        "device": "r1",
+        "region": "us-central1",
+        "platform": "iosxe",
+        "model": "C9300-48P",
+        "software_version": "17.12.4",
+        "model_profile": "catalyst-9300-48p",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "05f726c63c6fec2920c7ddfb7c86c49456809adfdf206fa894815d1e1f2c7303",
+        "errors": 1,
+        "warnings": 0
+      }
+    ],
+    "issues": [
+      {
+        "code": "CV2002",
+        "severity": "error",
+        "device": "r1",
+        "path": "devices[0].intent.layer2.vlans[0].id",
+        "message": "VLAN 4095 out of range 1-4094"
+      }
+    ]
+  },
+  "hashes": [
+    {
+      "device": "r1",
+      "hash": "05f726c63c6fec2920c7ddfb7c86c49456809adfdf206fa894815d1e1f2c7303"
+    }
+  ]
+}

@@ -109,8 +109,8 @@ type validatorFlags struct {
 	bindings   []config.Binding
 	cfg        config.Validator
 	// flag holders (flag values are copied into cfg by config.Apply)
-	region, catalog, listen, cert, key, ca string
-	strict, insecure                       bool
+	region, catalog, listen, grpcListen, cert, key, ca string
+	strict, insecure                                   bool
 }
 
 func newValidatorFlags(name string, env Env, server bool) *validatorFlags {
@@ -121,6 +121,7 @@ func newValidatorFlags(name string, env Env, server bool) *validatorFlags {
 	v.fs.StringVar(&v.catalog, "model-catalog", "", "directory of model profile YAML files (default: built-in)")
 	if server {
 		v.fs.StringVar(&v.listen, "listen", "", "listen address (default :8443)")
+		v.fs.StringVar(&v.grpcListen, "grpc-listen", "", "gRPC listen address; empty disables the gRPC API")
 		v.fs.StringVar(&v.cert, "tls-cert", "", "TLS certificate file")
 		v.fs.StringVar(&v.key, "tls-key", "", "TLS key file")
 		v.fs.StringVar(&v.ca, "client-ca", "", "client CA file; enables mutual TLS")
@@ -144,6 +145,7 @@ func (v *validatorFlags) resolve(args []string, env Env) error {
 		{Flag: "strict", Env: "VALIDATOR_STRICT", Set: config.Bool(&c.Strict)},
 		{Flag: "model-catalog", Env: "VALIDATOR_MODEL_CATALOG", Set: config.String(&c.ModelCatalog)},
 		{Flag: "listen", Env: "VALIDATOR_LISTEN", Set: config.String(&c.Server.Listen)},
+		{Flag: "grpc-listen", Env: "VALIDATOR_GRPC_LISTEN", Set: config.String(&c.Server.GRPCListen)},
 		{Flag: "tls-cert", Env: "VALIDATOR_TLS_CERT", Set: config.String(&c.Server.TLSCert)},
 		{Flag: "tls-key", Env: "VALIDATOR_TLS_KEY", Set: config.String(&c.Server.TLSKey)},
 		{Flag: "client-ca", Env: "VALIDATOR_CLIENT_CA", Set: config.String(&c.Server.ClientCA)},
@@ -251,11 +253,32 @@ func runValidatorServe(ctx context.Context, args []string, env Env) int {
 		return ExitPrecondition
 	}
 	svc := validatorsvc.New(v.cfg, catalog, log)
-	if err := svc.Serve(ctx, ln); err != nil {
-		fmt.Fprintln(env.Stderr, "server:", err)
-		return ExitInternal
+	var gln net.Listener
+	if srv.GRPCListen != "" {
+		if gln, err = env.Listen("tcp", srv.GRPCListen); err != nil {
+			_ = ln.Close()
+			fmt.Fprintln(env.Stderr, "listen grpc:", err)
+			return ExitPrecondition
+		}
 	}
-	return ExitOK
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	errc := make(chan error, 2)
+	n := 1
+	go func() { errc <- svc.Serve(ctx, ln) }()
+	if gln != nil {
+		n++
+		go func() { errc <- svc.ServeGRPC(ctx, gln) }()
+	}
+	code := ExitOK
+	for range n {
+		if err := <-errc; err != nil {
+			fmt.Fprintln(env.Stderr, "server:", err)
+			code = ExitInternal
+		}
+		cancel() // one server stopping stops the other
+	}
+	return code
 }
 
 func runRules(args []string, env Env) int {

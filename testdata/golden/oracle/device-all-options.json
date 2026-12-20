@@ -1,0 +1,68 @@
+{
+  "report": {
+    "valid": true,
+    "strict": false,
+    "schema_version": "v1",
+    "validator_version": "v0.1.0-dev",
+    "errors": 0,
+    "warnings": 5,
+    "devices": [
+      {
+        "device": "c9300-dc1-core01",
+        "region": "us-central1",
+        "platform": "iosxe",
+        "model": "C9300-48P",
+        "software_version": "17.12.4",
+        "model_profile": "catalyst-9300-48p",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "6f5dbbebe2afb6ab6acc246cc394aa8d9a3f3a3595deee5a9225ab1b1b22da8e",
+        "errors": 0,
+        "warnings": 5
+      }
+    ],
+    "issues": [
+      {
+        "code": "CV5101",
+        "severity": "warning",
+        "device": "c9300-dc1-core01",
+        "path": "devices[0].intent.interfaces[10].tunnel",
+        "message": "C9300-48P cannot run tunnel.dmvpn (profile lists tunnel.dmvpn as unsupported) (model profile catalyst-9300-48p not yet verified against its datasheet)"
+      },
+      {
+        "code": "CV5101",
+        "severity": "warning",
+        "device": "c9300-dc1-core01",
+        "path": "devices[0].intent.interfaces[9].tunnel",
+        "message": "C9300-48P cannot run tunnel.ipsec-vti (profile lists tunnel.ipsec-vti as unsupported) (model profile catalyst-9300-48p not yet verified against its datasheet)"
+      },
+      {
+        "code": "CV5101",
+        "severity": "warning",
+        "device": "c9300-dc1-core01",
+        "path": "devices[0].intent.security.zone_firewall",
+        "message": "C9300-48P cannot run security.zone_firewall (profile lists security.zone_firewall as unsupported) (model profile catalyst-9300-48p not yet verified against its datasheet)"
+      },
+      {
+        "code": "CV5101",
+        "severity": "warning",
+        "device": "c9300-dc1-core01",
+        "path": "devices[0].intent.vpn.ikev2",
+        "message": "C9300-48P cannot run vpn.ikev2 (profile lists vpn as unsupported) (model profile catalyst-9300-48p not yet verified against its datasheet)"
+      },
+      {
+        "code": "CV5101",
+        "severity": "warning",
+        "device": "c9300-dc1-core01",
+        "path": "devices[0].intent.vpn.ipsec",
+        "message": "C9300-48P cannot run vpn.ipsec (profile lists vpn as unsupported) (model profile catalyst-9300-48p not yet verified against its datasheet)"
+      }
+    ]
+  },
+  "hashes": [
+    {
+      "device": "c9300-dc1-core01",
+      "hash": "6f5dbbebe2afb6ab6acc246cc394aa8d9a3f3a3595deee5a9225ab1b1b22da8e"
+    }
+  ]
+}

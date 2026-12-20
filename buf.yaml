@@ -1,0 +1,10 @@
+version: v2
+modules:
+  - path: proto
+lint:
+  use:
+    - STANDARD
+    - COMMENTS   # every message, field, enum and value needs a comment: it is the glossary (ADR-0013)
+breaking:
+  use:
+    - FILE

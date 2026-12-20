@@ -1,0 +1,791 @@
+syntax = "proto3";
+
+package ciscoctl.config.v1;
+
+import "ciscoctl/options/v1/options.proto";
+import "google/protobuf/struct.proto";
+
+option go_package = "ciscoctl.local/ciscoctl/spec";
+
+// Routing covers VRFs, static and dynamic routing, policy, tracking, MPLS and multicast.
+message Routing {
+  // Turns IPv4 unicast routing on or off. Unset leaves it as is.
+  // Cisco: ip routing / no ip routing
+  optional bool ip_routing = 1;
+  // Turns IPv6 unicast routing on or off. Unset leaves it as is.
+  // Cisco: ipv6 unicast-routing
+  optional bool ipv6_routing = 2;
+  // VRF definitions. Managed list: a plain list merges; managed: full removes VRFs not listed.
+  // Cisco: vrf definition <name>
+  repeated VRF vrfs = 3 [(ciscoctl.options.v1.field) = {managed: true}];
+  // Static routes. Managed list: a plain list merges; managed: full removes unlisted ones.
+  // Cisco: ip route / ipv6 route
+  repeated StaticRoute static_routes = 4 [(ciscoctl.options.v1.field) = {managed: true}];
+  // OSPFv2 processes, one entry per process id.
+  // Cisco: router ospf <process>
+  repeated OSPF ospf = 5;
+  // OSPFv3 (IPv6) processes, one entry per process id.
+  // Cisco: router ospfv3 <process>
+  repeated OSPF ospfv3 = 6 [(ciscoctl.options.v1.field) = {go_name: "OSPFv3"}];
+  // EIGRP named-mode instances.
+  // Cisco: router eigrp <name>
+  repeated EIGRP eigrp = 7;
+  // IS-IS instances, one entry per router tag.
+  // Cisco: router isis <tag>
+  repeated ISIS isis = 8;
+  // The BGP instance. A device runs at most one.
+  // Cisco: router bgp <asn>
+  BGP bgp = 9;
+  // Routing policy objects: prefix lists, community lists, AS-path lists, route maps, PBR.
+  Policy policy = 10;
+  // IP SLA probes and track objects. First-hop redundancy and static routes can react to them.
+  Tracking fhrp_tracking = 11 [(ciscoctl.options.v1.field) = {go_name: "FHRPTracking"}];
+  // MPLS label switching and LDP settings.
+  MPLS mpls = 12;
+  // Segment routing over MPLS (SR-MPLS) settings.
+  SegmentRouting segment_routing = 13;
+  // IP multicast routing, PIM and IGMP snooping settings.
+  Multicast multicast = 14;
+}
+
+// VRF definition.
+message VRF {
+  // VRF name. Unique per device. It is the key other items use to refer to this VRF.
+  // Cisco: vrf definition <name>
+  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Route distinguisher that makes this VRF's prefixes unique, as ASN:number or IP:number.
+  // Cisco: rd <value>
+  string rd = 2;
+  // Route-target communities that control which VRF routes are imported and exported.
+  RouteTargets route_targets = 3;
+  // IP address families enabled in this VRF, ipv4 and/or ipv6.
+  // Cisco: address-family ipv4 / ipv6
+  repeated VRFAddressFamilies address_families = 4;
+}
+
+// Allowed values of VRF.address_families.
+enum VRFAddressFamilies {
+  // No value set.
+  VRF_ADDRESS_FAMILIES_UNSPECIFIED = 0;
+  // Enable the IPv4 address family in the VRF.
+  VRF_ADDRESS_FAMILIES_IPV4 = 1 [(ciscoctl.options.v1.value).yaml = "ipv4"];
+  // Enable the IPv6 address family in the VRF.
+  VRF_ADDRESS_FAMILIES_IPV6 = 2 [(ciscoctl.options.v1.value).yaml = "ipv6"];
+}
+
+// RouteTargets import/export lists.
+message RouteTargets {
+  // Route targets accepted into this VRF from MP-BGP, as ASN:number.
+  // Cisco: route-target import <rt>
+  repeated string import = 1;
+  // Route targets attached to routes this VRF advertises into MP-BGP, as ASN:number.
+  // Cisco: route-target export <rt>
+  repeated string export = 2;
+}
+
+// StaticRoute is an IPv4 or IPv6 static route.
+message StaticRoute {
+  // Destination network in CIDR form, IPv4 or IPv6, e.g. a /24 or /64 prefix.
+  // Cisco: ip route <network> <mask> ...
+  string prefix = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "prefix"}];
+  // Next-hop IP address, or an exit interface name, where matching traffic is sent.
+  // Anything that is neither is rejected (CV2001).
+  string next_hop = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "nexthop"}];
+  // Free-text label stored with the route.
+  // Cisco: ip route ... name <text>
+  string name = 3;
+  // Administrative distance, 1-255; the validator does not check the range. Higher is
+  // less preferred; use it for a floating backup route. 0 means not set (Cisco default 1).
+  int32 distance = 4;
+  // Track object id. The route is installed only while that object is up.
+  // Cisco: ip route ... track <id>
+  int32 track = 5;
+  // VRF the route belongs to. Empty means the global routing table.
+  // Cisco: ip route vrf <name> ...
+  string vrf = 6;
+}
+
+// OSPF process (also used for OSPFv3).
+message OSPF {
+  // OSPF process id. Local to the device; it does not have to match neighbors.
+  // Cisco: router ospf <process>
+  int32 process = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // OSPF router ID as an IPv4 dotted address. Unset lets the device pick one.
+  // Cisco: router-id <ipv4>
+  string router_id = 2 [(ciscoctl.options.v1.field) = {fmt: "ipv4"}];
+  // VRF this process runs in. Empty means the global table.
+  // Cisco: router ospf <process> vrf <name>
+  string vrf = 3;
+  // Make every interface passive by default. No hellos are sent, so no adjacencies form on them.
+  // Use no_passive for exceptions.
+  // Cisco: passive-interface default
+  bool passive_default = 4;
+  // Interfaces that stay active when passive_default is on.
+  // Cisco: no passive-interface <interface>
+  repeated string no_passive = 5;
+  // OSPF areas and their types.
+  repeated OSPFArea areas = 6;
+  // Routes from other protocols injected into this process.
+  // Cisco: redistribute <protocol>
+  repeated Redistribute redistribute = 7;
+  // Advertise a default route into OSPF.
+  // Cisco: default-information originate
+  bool default_originate = 8;
+}
+
+// OSPFArea settings.
+message OSPFArea {
+  // Area id, either a number (0 is the backbone) or a dotted IPv4-style value like 0.0.0.1.
+  // Required. The validator does not check its form.
+  // Cisco: area <id>
+  google.protobuf.Value id = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  // Area type. Unset leaves the area as a normal area.
+  OSPFAreaType type = 2;
+}
+
+// Allowed values of OSPFArea.type.
+enum OSPFAreaType {
+  // No value set.
+  OSPF_AREA_TYPE_UNSPECIFIED = 0;
+  // Regular area. It accepts all route types.
+  OSPF_AREA_TYPE_NORMAL = 1 [(ciscoctl.options.v1.value).yaml = "normal"];
+  // Stub area. External routes are blocked and replaced by a default route.
+  // Cisco: area <id> stub
+  OSPF_AREA_TYPE_STUB = 2 [(ciscoctl.options.v1.value).yaml = "stub"];
+  // Totally stubby area. External and inter-area routes are blocked; a default route is used.
+  // Cisco: area <id> stub no-summary
+  OSPF_AREA_TYPE_TOTALLY_STUB = 3 [(ciscoctl.options.v1.value).yaml = "totally-stub"];
+  // Not-so-stubby area. It can import external routes locally but blocks outside externals.
+  // Cisco: area <id> nssa
+  OSPF_AREA_TYPE_NSSA = 4 [(ciscoctl.options.v1.value).yaml = "nssa"];
+}
+
+// Redistribute imports routes from another protocol.
+message Redistribute {
+  // Source protocol whose routes are injected.
+  // Cisco: redistribute <protocol>
+  RedistributeProtocol protocol = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  // Process id or AS number of the source protocol. Needed for ospf, eigrp, isis and bgp.
+  // Not used for connected or static.
+  int32 process = 2;
+  // Name of a route map that filters or changes the redistributed routes.
+  // Cisco: redistribute ... route-map <name>
+  string route_map = 3;
+}
+
+// Allowed values of Redistribute.protocol.
+enum RedistributeProtocol {
+  // No value set.
+  REDISTRIBUTE_PROTOCOL_UNSPECIFIED = 0;
+  // Directly connected networks of interfaces that are up.
+  REDISTRIBUTE_PROTOCOL_CONNECTED = 1 [(ciscoctl.options.v1.value).yaml = "connected"];
+  // Static routes configured on this device.
+  REDISTRIBUTE_PROTOCOL_STATIC = 2 [(ciscoctl.options.v1.value).yaml = "static"];
+  // Routes learned from an OSPF process.
+  REDISTRIBUTE_PROTOCOL_OSPF = 3 [(ciscoctl.options.v1.value).yaml = "ospf"];
+  // Routes learned from an EIGRP instance.
+  REDISTRIBUTE_PROTOCOL_EIGRP = 4 [(ciscoctl.options.v1.value).yaml = "eigrp"];
+  // Routes learned from BGP.
+  REDISTRIBUTE_PROTOCOL_BGP = 5 [(ciscoctl.options.v1.value).yaml = "bgp"];
+  // Routes learned from an IS-IS instance.
+  REDISTRIBUTE_PROTOCOL_ISIS = 6 [(ciscoctl.options.v1.value).yaml = "isis"];
+}
+
+// EIGRP named-mode instance.
+message EIGRP {
+  // EIGRP named-mode instance name.
+  // Cisco: router eigrp <name>
+  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // EIGRP autonomous system number, 1-65535. Neighbors must use the same value.
+  // Cisco: autonomous-system <asn>
+  int32 asn = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  // Address family the instance runs.
+  // Cisco: address-family ipv4 unicast / ipv6 unicast
+  EIGRPAF af = 3 [(ciscoctl.options.v1.field) = {go_name: "AF"}];
+  // EIGRP router ID as an IPv4 dotted address. Unset lets the device pick one.
+  // Cisco: eigrp router-id <ipv4>
+  string router_id = 4 [(ciscoctl.options.v1.field) = {fmt: "ipv4"}];
+  // Networks in CIDR form that EIGRP runs on and advertises.
+  // Cisco: network <address> <wildcard>
+  repeated string networks = 5 [(ciscoctl.options.v1.field) = {fmt: "cidr"}];
+}
+
+// Allowed values of EIGRP.af.
+enum EIGRPAF {
+  // No value set.
+  EIGRPAF_UNSPECIFIED = 0;
+  // IPv4 unicast address family.
+  EIGRPAF_IPV4 = 1 [(ciscoctl.options.v1.value).yaml = "ipv4"];
+  // IPv6 unicast address family.
+  EIGRPAF_IPV6 = 2 [(ciscoctl.options.v1.value).yaml = "ipv6"];
+}
+
+// ISIS instance.
+message ISIS {
+  // IS-IS router tag, the name of the instance. Interfaces refer to it.
+  // Cisco: router isis <tag>
+  string tag = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Network entity title (NET), the IS-IS address of this router, in NSAP format.
+  // Cisco: net <nsap>
+  string net = 2 [(ciscoctl.options.v1.field) = {required: true, go_name: "NET"}];
+  // Which IS-IS levels this router takes part in. Unset uses the platform default.
+  // Cisco: is-type <level>
+  ISISLevel level = 3;
+  // Interfaces that run IS-IS for this instance.
+  // Cisco: ip router isis <tag>
+  repeated string interfaces = 4;
+}
+
+// Allowed values of ISIS.level.
+enum ISISLevel {
+  // No value set.
+  ISIS_LEVEL_UNSPECIFIED = 0;
+  // Intra-area routing only (Level 1).
+  // Cisco: is-type level-1
+  ISIS_LEVEL_LEVEL_1 = 1 [(ciscoctl.options.v1.value).yaml = "level-1"];
+  // Inter-area backbone routing only (Level 2).
+  // Cisco: is-type level-2-only
+  ISIS_LEVEL_LEVEL_2 = 2 [(ciscoctl.options.v1.value).yaml = "level-2"];
+  // Both Level 1 and Level 2 routing.
+  // Cisco: is-type level-1-2
+  ISIS_LEVEL_LEVEL_1_2 = 3 [(ciscoctl.options.v1.value).yaml = "level-1-2"];
+}
+
+// BGP instance.
+message BGP {
+  // Local autonomous system number. 4-byte numbers are allowed.
+  // Cisco: router bgp <asn>
+  int64 asn = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  // BGP router ID as an IPv4 dotted address. Unset lets the device pick one.
+  // Cisco: bgp router-id <ipv4>
+  string router_id = 2 [(ciscoctl.options.v1.field) = {fmt: "ipv4"}];
+  // Log a message when a BGP neighbor goes up or down.
+  // Cisco: bgp log-neighbor-changes
+  bool log_neighbor_changes = 3;
+  // Default keepalive and hold timers for all neighbors.
+  // Cisco: timers bgp <keepalive> <hold>
+  BGPTimers timers = 4;
+  // Peer groups. Neighbors that name a group inherit its settings.
+  repeated PeerGroup peer_groups = 5;
+  // BGP neighbors. Managed list: a plain list merges; managed: full removes unlisted ones.
+  // Cisco: neighbor <address> ...
+  repeated BGPNeighbor neighbors = 6 [(ciscoctl.options.v1.field) = {managed: true}];
+  // Per-address-family settings, optionally for one VRF.
+  // Cisco: address-family <afi>
+  repeated BGPAddressFamily address_families = 7;
+}
+
+// BGPTimers keepalive/hold.
+message BGPTimers {
+  // Keepalive interval in seconds. Usually one third of the hold time.
+  int32 keepalive_s = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  // Hold time in seconds. The session drops if no message arrives within it.
+  int32 hold_s = 2 [(ciscoctl.options.v1.field) = {required: true}];
+}
+
+// PeerGroup is a BGP peer group / template.
+message PeerGroup {
+  // Peer group name. Neighbors refer to it with peer_group.
+  // Cisco: neighbor <name> peer-group
+  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Remote AS number shared by group members. The same as local ASN means iBGP.
+  // Cisco: neighbor <name> remote-as <asn>
+  int64 remote_as = 2 [(ciscoctl.options.v1.field) = {go_name: "RemoteAS"}];
+  // Interface whose address is used as the source of BGP sessions, often a loopback.
+  // Cisco: neighbor <name> update-source <interface>
+  string update_source = 3;
+  // Which BGP community attributes are sent to members.
+  // Cisco: neighbor <name> send-community
+  PeerGroupSendCommunity send_community = 4;
+}
+
+// Allowed values of PeerGroup.send_community.
+enum PeerGroupSendCommunity {
+  // No value set.
+  PEER_GROUP_SEND_COMMUNITY_UNSPECIFIED = 0;
+  // Send standard communities only.
+  PEER_GROUP_SEND_COMMUNITY_STANDARD = 1 [(ciscoctl.options.v1.value).yaml = "standard"];
+  // Send extended communities only.
+  PEER_GROUP_SEND_COMMUNITY_EXTENDED = 2 [(ciscoctl.options.v1.value).yaml = "extended"];
+  // Send standard and extended communities.
+  PEER_GROUP_SEND_COMMUNITY_BOTH = 3 [(ciscoctl.options.v1.value).yaml = "both"];
+}
+
+// BGPNeighbor is one BGP peer.
+message BGPNeighbor {
+  // Neighbor IP address, IPv4 or IPv6. It identifies the neighbor.
+  // Cisco: neighbor <address>
+  string address = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, fmt: "ip"}];
+  // Remote AS number of the neighbor. Same as local ASN means iBGP.
+  // Cisco: neighbor <address> remote-as <asn>
+  int64 remote_as = 2 [(ciscoctl.options.v1.field) = {go_name: "RemoteAS"}];
+  // Name of a peer group to inherit settings from.
+  // Cisco: neighbor <address> peer-group <name>
+  string peer_group = 3;
+  // Free-text label for the neighbor.
+  // Cisco: neighbor <address> description <text>
+  string description = 4;
+  // Interface whose address is the source of this session, often a loopback.
+  // Cisco: neighbor <address> update-source <interface>
+  string update_source = 5;
+  // Maximum hops (TTL) to an eBGP neighbor that is not directly connected. 0 leaves it unset.
+  // Cisco: neighbor <address> ebgp-multihop <ttl>
+  int32 ebgp_multihop = 6 [(ciscoctl.options.v1.field) = {go_name: "EBGPMultihop"}];
+  // MD5 authentication password for the session. Give a secret reference (env://, file://,
+  // vault://, gsm://), never the value itself.
+  // Cisco: neighbor <address> password <secret>
+  string password = 7 [(ciscoctl.options.v1.field) = {secret: true}];
+  // Use BFD for fast failure detection of this neighbor.
+  // Cisco: neighbor <address> fall-over bfd
+  bool bfd = 8;
+  // Administratively shut the session down. The neighbor stays configured.
+  // Cisco: neighbor <address> shutdown
+  bool shutdown = 9;
+  // VRF the neighbor lives in. Empty means the global table.
+  string vrf = 10;
+}
+
+// BGPAddressFamily settings, optionally per VRF.
+message BGPAddressFamily {
+  // Address family these settings apply to.
+  // Cisco: address-family <afi>
+  BGPAddressFamilyAFI afi = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  // VRF the address family is configured for. Empty means the global table.
+  // Cisco: address-family ipv4 vrf <name>
+  string vrf = 2;
+  // Prefixes in CIDR form that BGP originates, if they exist in the routing table.
+  // Cisco: network <address> mask <mask>
+  repeated string networks = 3 [(ciscoctl.options.v1.field) = {fmt: "prefix"}];
+  // Summary routes BGP originates.
+  // Cisco: aggregate-address
+  repeated Aggregate aggregates = 4;
+  // Routes from other protocols injected into BGP.
+  // Cisco: redistribute <protocol>
+  repeated Redistribute redistribute = 5;
+  // Per-family neighbor settings: activation, route maps, prefix lists, prefix limit.
+  repeated AFNeighbor neighbors = 6;
+}
+
+// Allowed values of BGPAddressFamily.afi.
+enum BGPAddressFamilyAFI {
+  // No value set.
+  BGP_ADDRESS_FAMILY_AFI_UNSPECIFIED = 0;
+  // IPv4 unicast routes.
+  BGP_ADDRESS_FAMILY_AFI_IPV4_UNICAST = 1 [(ciscoctl.options.v1.value).yaml = "ipv4-unicast"];
+  // IPv6 unicast routes.
+  BGP_ADDRESS_FAMILY_AFI_IPV6_UNICAST = 2 [(ciscoctl.options.v1.value).yaml = "ipv6-unicast"];
+  // VPNv4 routes for MPLS L3VPN, carrying route distinguishers.
+  BGP_ADDRESS_FAMILY_AFI_VPNV4 = 3 [(ciscoctl.options.v1.value).yaml = "vpnv4"];
+  // VPNv6 routes for MPLS L3VPN, carrying route distinguishers.
+  BGP_ADDRESS_FAMILY_AFI_VPNV6 = 4 [(ciscoctl.options.v1.value).yaml = "vpnv6"];
+  // EVPN routes for Layer 2 and Layer 3 overlay services.
+  BGP_ADDRESS_FAMILY_AFI_L2VPN_EVPN = 5 [(ciscoctl.options.v1.value).yaml = "l2vpn-evpn"];
+}
+
+// Aggregate address.
+message Aggregate {
+  // Summary prefix in CIDR form.
+  // Cisco: aggregate-address <network> <mask>
+  string prefix = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "prefix"}];
+  // Advertise only the summary and hide the more specific routes.
+  // Cisco: aggregate-address ... summary-only
+  bool summary_only = 2;
+}
+
+// AFNeighbor is per-address-family neighbor policy.
+message AFNeighbor {
+  // Address of the BGP neighbor these settings apply to. It must match a neighbor.
+  string address = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, fmt: "ip"}];
+  // Exchange this address family with the neighbor. Unset leaves the state as is.
+  // Cisco: neighbor <address> activate
+  optional bool activate = 2;
+  // Route map applied to routes received from the neighbor.
+  // Cisco: neighbor <address> route-map <name> in
+  string route_map_in = 3;
+  // Route map applied to routes sent to the neighbor.
+  // Cisco: neighbor <address> route-map <name> out
+  string route_map_out = 4;
+  // Prefix list applied to routes received from the neighbor.
+  // Cisco: neighbor <address> prefix-list <name> in
+  string prefix_list_in = 5;
+  // Prefix list applied to routes sent to the neighbor.
+  // Cisco: neighbor <address> prefix-list <name> out
+  string prefix_list_out = 6;
+  // Most prefixes accepted from the neighbor before the device acts on the limit.
+  // Cisco: neighbor <address> maximum-prefix <n>
+  int32 maximum_prefix = 7;
+}
+
+// Policy holds routing policy objects.
+message Policy {
+  // Named prefix lists that match routes by prefix and length.
+  repeated PrefixList prefix_lists = 1;
+  // Named BGP community lists.
+  repeated CommunityList community_lists = 2;
+  // Named AS-path access lists that match routes by AS path regex.
+  repeated ASPathList as_path_lists = 3 [(ciscoctl.options.v1.field) = {go_name: "ASPathLists"}];
+  // Named route maps that match routes and change their attributes.
+  repeated RouteMap route_maps = 4;
+  // Policy-based routing route maps, each applied to interfaces.
+  repeated PBRPolicy pbr = 5 [(ciscoctl.options.v1.field) = {go_name: "PBR"}];
+}
+
+// PrefixList is a named prefix list.
+message PrefixList {
+  // Prefix list name. Route maps and neighbors refer to it.
+  // Cisco: ip prefix-list <name>
+  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Ordered entries. The first matching sequence wins; no match means deny.
+  repeated PrefixListEntry entries = 2 [(ciscoctl.options.v1.field) = {required: true}];
+}
+
+// PrefixListEntry is one sequence of a prefix list.
+message PrefixListEntry {
+  // Sequence number. Entries are evaluated from the lowest to the highest.
+  // Cisco: ip prefix-list <name> seq <n>
+  int32 seq = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Whether a matching route is permitted or denied.
+  PrefixListEntryAction action = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  // Prefix in CIDR form to match.
+  string prefix = 3 [(ciscoctl.options.v1.field) = {required: true, fmt: "prefix"}];
+  // Match prefix lengths greater than or equal to this value. 0 leaves it unset.
+  // Cisco: ... ge <length>
+  int32 ge = 4 [(ciscoctl.options.v1.field) = {go_name: "GE"}];
+  // Match prefix lengths less than or equal to this value. 0 leaves it unset.
+  // Cisco: ... le <length>
+  int32 le = 5 [(ciscoctl.options.v1.field) = {go_name: "LE"}];
+}
+
+// Allowed values of PrefixListEntry.action.
+enum PrefixListEntryAction {
+  // No value set.
+  PREFIX_LIST_ENTRY_ACTION_UNSPECIFIED = 0;
+  // Matching routes are permitted.
+  PREFIX_LIST_ENTRY_ACTION_PERMIT = 1 [(ciscoctl.options.v1.value).yaml = "permit"];
+  // Matching routes are denied.
+  PREFIX_LIST_ENTRY_ACTION_DENY = 2 [(ciscoctl.options.v1.value).yaml = "deny"];
+}
+
+// CommunityList is a named community list.
+message CommunityList {
+  // Community list name. Route maps refer to it.
+  // Cisco: ip community-list <type> <name>
+  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Standard lists match exact communities; expanded lists match a regular expression.
+  CommunityListType type = 2;
+  // Ordered permit or deny lines of the list.
+  repeated CommunityEntry entries = 3 [(ciscoctl.options.v1.field) = {required: true}];
+}
+
+// Allowed values of CommunityList.type.
+enum CommunityListType {
+  // No value set.
+  COMMUNITY_LIST_TYPE_UNSPECIFIED = 0;
+  // Standard list. It matches literal community values.
+  COMMUNITY_LIST_TYPE_STANDARD = 1 [(ciscoctl.options.v1.value).yaml = "standard"];
+  // Expanded list. It matches communities with a regular expression.
+  COMMUNITY_LIST_TYPE_EXPANDED = 2 [(ciscoctl.options.v1.value).yaml = "expanded"];
+}
+
+// CommunityEntry is one community list line.
+message CommunityEntry {
+  // Whether a matching community is permitted or denied.
+  CommunityEntryAction action = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  // Community value to match, such as ASN:number, or a regex for an expanded list.
+  string community = 2 [(ciscoctl.options.v1.field) = {required: true}];
+}
+
+// Allowed values of CommunityEntry.action.
+enum CommunityEntryAction {
+  // No value set.
+  COMMUNITY_ENTRY_ACTION_UNSPECIFIED = 0;
+  // Matching communities are permitted.
+  COMMUNITY_ENTRY_ACTION_PERMIT = 1 [(ciscoctl.options.v1.value).yaml = "permit"];
+  // Matching communities are denied.
+  COMMUNITY_ENTRY_ACTION_DENY = 2 [(ciscoctl.options.v1.value).yaml = "deny"];
+}
+
+// ASPathList is a named AS-path access list.
+message ASPathList {
+  // AS-path access list name. Route maps refer to it.
+  // Cisco: ip as-path access-list <name>
+  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Ordered permit or deny lines of the list.
+  repeated ASPathEntry entries = 2 [(ciscoctl.options.v1.field) = {required: true}];
+}
+
+// ASPathEntry is one AS-path regex line.
+message ASPathEntry {
+  // Whether a matching AS path is permitted or denied.
+  ASPathEntryAction action = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  // Regular expression matched against the AS path, for example to select paths from one AS.
+  string regex = 2 [(ciscoctl.options.v1.field) = {required: true}];
+}
+
+// Allowed values of ASPathEntry.action.
+enum ASPathEntryAction {
+  // No value set.
+  AS_PATH_ENTRY_ACTION_UNSPECIFIED = 0;
+  // Matching AS paths are permitted.
+  AS_PATH_ENTRY_ACTION_PERMIT = 1 [(ciscoctl.options.v1.value).yaml = "permit"];
+  // Matching AS paths are denied.
+  AS_PATH_ENTRY_ACTION_DENY = 2 [(ciscoctl.options.v1.value).yaml = "deny"];
+}
+
+// RouteMap is a named route map.
+message RouteMap {
+  // Route map name. Neighbors, redistribution and interfaces refer to it.
+  // Cisco: route-map <name>
+  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Ordered sequences. The first sequence whose match clauses fit is applied.
+  repeated RouteMapEntry entries = 2 [(ciscoctl.options.v1.field) = {required: true}];
+}
+
+// RouteMapEntry is one route-map sequence.
+message RouteMapEntry {
+  // Sequence number. Sequences are evaluated from the lowest to the highest.
+  // Cisco: route-map <name> permit|deny <seq>
+  int32 seq = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Whether a matching route is allowed through (permit) or dropped (deny).
+  RouteMapEntryAction action = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  // Conditions a route must meet. All clauses must match. No clauses matches everything.
+  RouteMapMatch match = 3;
+  // Attribute changes applied to a matched route. Only used by permit sequences.
+  RouteMapSet set = 4;
+}
+
+// Allowed values of RouteMapEntry.action.
+enum RouteMapEntryAction {
+  // No value set.
+  ROUTE_MAP_ENTRY_ACTION_UNSPECIFIED = 0;
+  // Matched routes pass and the set clauses apply.
+  ROUTE_MAP_ENTRY_ACTION_PERMIT = 1 [(ciscoctl.options.v1.value).yaml = "permit"];
+  // Matched routes are dropped.
+  ROUTE_MAP_ENTRY_ACTION_DENY = 2 [(ciscoctl.options.v1.value).yaml = "deny"];
+}
+
+// RouteMapMatch clauses.
+message RouteMapMatch {
+  // Match routes permitted by this prefix list.
+  // Cisco: match ip address prefix-list <name>
+  string prefix_list = 1;
+  // Match routes permitted by this community list.
+  // Cisco: match community <name>
+  string community_list = 2;
+  // Match routes permitted by this AS-path access list.
+  // Cisco: match as-path <name>
+  string as_path_list = 3 [(ciscoctl.options.v1.field) = {go_name: "ASPathList"}];
+  // Match traffic or routes permitted by this access list. Used in PBR to select traffic.
+  // Cisco: match ip address <acl>
+  string acl = 4;
+  // Match routes that carry this route tag.
+  // Cisco: match tag <n>
+  int32 tag = 5;
+}
+
+// RouteMapSet clauses.
+message RouteMapSet {
+  // BGP local preference. Higher is preferred inside the AS.
+  // Cisco: set local-preference <n>
+  int32 local_preference = 1;
+  // BGP multi-exit discriminator (metric). Lower is preferred by the neighbor AS.
+  // Cisco: set metric <n>
+  int32 med = 2;
+  // AS numbers added to the front of the AS path, making the route less preferred.
+  // Cisco: set as-path prepend <asn> ...
+  repeated int64 as_path_prepend = 3 [(ciscoctl.options.v1.field) = {go_name: "ASPathPrepend"}];
+  // Community values attached to the route.
+  // Cisco: set community <value> ...
+  repeated string community = 4;
+  // IP address set as the next hop. In PBR it is where matched traffic is forwarded.
+  // Cisco: set ip next-hop <address>
+  string next_hop = 5 [(ciscoctl.options.v1.field) = {fmt: "ip"}];
+  // BGP weight, local to this router. Higher is preferred.
+  // Cisco: set weight <n>
+  int32 weight = 6;
+  // Route tag set on the route.
+  // Cisco: set tag <n>
+  int32 tag = 7;
+}
+
+// PBRPolicy is a policy-based routing route map applied to interfaces.
+message PBRPolicy {
+  // Policy route map name.
+  // Cisco: route-map <name>
+  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Ordered route-map sequences that match traffic and set where it goes.
+  repeated RouteMapEntry entries = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  // Interfaces where the policy is applied to inbound traffic.
+  // Cisco: ip policy route-map <name>
+  repeated string interfaces = 3;
+}
+
+// Tracking holds IP SLA operations and track objects.
+message Tracking {
+  // IP SLA probe operations that test reachability or performance.
+  // Cisco: ip sla <id>
+  repeated IPSLA ip_sla = 1;
+  // Track objects that watch a probe, interface or route and report up or down.
+  // Cisco: track <id> ...
+  repeated TrackObject track = 2;
+}
+
+// IPSLA is one IP SLA operation.
+message IPSLA {
+  // IP SLA operation number. Track objects refer to it.
+  // Cisco: ip sla <id>
+  int32 id = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Kind of probe to run.
+  IPSLAType type = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  // IP address the probe is sent to.
+  string destination = 3 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  // Interface the probe is sent from.
+  // Cisco: source-interface <interface>
+  string source_interface = 4;
+  // Seconds between probe runs. Unset uses the platform default.
+  // Cisco: frequency <seconds>
+  int32 frequency_s = 5;
+  // When the operation starts and how long it runs.
+  // Cisco: ip sla schedule <id> ...
+  SLASchedule schedule = 6;
+}
+
+// Allowed values of IPSLA.type.
+enum IPSLAType {
+  // No value set.
+  IPSLA_TYPE_UNSPECIFIED = 0;
+  // ICMP echo (ping) probe.
+  IPSLA_TYPE_ICMP_ECHO = 1 [(ciscoctl.options.v1.value).yaml = "icmp-echo"];
+  // TCP connection probe to a destination port.
+  IPSLA_TYPE_TCP_CONNECT = 2 [(ciscoctl.options.v1.value).yaml = "tcp-connect"];
+  // UDP jitter probe. It measures delay, jitter and loss.
+  IPSLA_TYPE_UDP_JITTER = 3 [(ciscoctl.options.v1.value).yaml = "udp-jitter"];
+  // HTTP request probe to a web server.
+  IPSLA_TYPE_HTTP = 4 [(ciscoctl.options.v1.value).yaml = "http"];
+}
+
+// SLASchedule for an IP SLA operation.
+message SLASchedule {
+  // How long the operation runs, e.g. forever or a number of seconds. Free text; the
+  // validator does not check it. Cisco: ip sla schedule <id> life <value>
+  string life = 1;
+  // When the operation starts, e.g. now. Free text; the validator does not check it.
+  // Cisco: ip sla schedule <id> start-time <value>
+  string start = 2;
+}
+
+// TrackObject is a track object.
+message TrackObject {
+  // Track object number. Static routes and redundancy settings refer to it.
+  // Cisco: track <id>
+  int32 id = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // What the track object watches.
+  TrackObjectType type = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  // IP SLA operation number to watch. With type ip-sla it must name an ip_sla entry on
+  // this device (CV2008). Cisco: track <id> ip sla <sla>
+  int32 sla = 3;
+  // Interface to watch. Used with type interface; the validator does not check it.
+  // Cisco: track <id> interface <name> ...
+  string interface = 4;
+  // Which aspect of the watched object decides up or down.
+  TrackObjectState state = 5;
+  // Seconds to wait before reporting down after the object fails.
+  // Cisco: delay down <seconds>
+  int32 delay_down_s = 6;
+  // Seconds to wait before reporting up after the object recovers.
+  // Cisco: delay up <seconds>
+  int32 delay_up_s = 7;
+}
+
+// Allowed values of TrackObject.type.
+enum TrackObjectType {
+  // No value set.
+  TRACK_OBJECT_TYPE_UNSPECIFIED = 0;
+  // Watch an IP SLA operation.
+  TRACK_OBJECT_TYPE_IP_SLA = 1 [(ciscoctl.options.v1.value).yaml = "ip-sla"];
+  // Watch an interface.
+  TRACK_OBJECT_TYPE_INTERFACE = 2 [(ciscoctl.options.v1.value).yaml = "interface"];
+  // Watch whether a route exists in the routing table. No field names the route yet.
+  TRACK_OBJECT_TYPE_ROUTE = 3 [(ciscoctl.options.v1.value).yaml = "route"];
+}
+
+// Allowed values of TrackObject.state.
+enum TrackObjectState {
+  // No value set.
+  TRACK_OBJECT_STATE_UNSPECIFIED = 0;
+  // Up while the target is reachable.
+  // Cisco: reachability
+  TRACK_OBJECT_STATE_REACHABILITY = 1 [(ciscoctl.options.v1.value).yaml = "reachability"];
+  // Up while the IP SLA operation reports success.
+  // Cisco: state
+  TRACK_OBJECT_STATE_STATE = 2 [(ciscoctl.options.v1.value).yaml = "state"];
+  // Up while the interface line protocol is up.
+  // Cisco: line-protocol
+  TRACK_OBJECT_STATE_LINE_PROTOCOL = 3 [(ciscoctl.options.v1.value).yaml = "line-protocol"];
+}
+
+// MPLS settings.
+message MPLS {
+  // Label Distribution Protocol settings.
+  // Cisco: mpls ldp ...
+  LDP ldp = 1 [(ciscoctl.options.v1.field) = {go_name: "LDP"}];
+  // Interfaces where MPLS label switching is enabled.
+  // Cisco: mpls ip
+  repeated string interfaces = 2;
+}
+
+// LDP settings.
+message LDP {
+  // LDP router ID, for example Loopback0. Free text; the validator does not check it.
+  // Cisco: mpls ldp router-id
+  string router_id = 1;
+}
+
+// SegmentRouting (SR-MPLS) settings.
+message SegmentRouting {
+  // Range of labels reserved for segment routing (SRGB). Free text; the validator does
+  // not check its form. Cisco: segment-routing mpls / global-block
+  string global_block = 1;
+  // Prefix SIDs bound to interfaces, normally loopbacks.
+  repeated PrefixSID prefix_sids = 2 [(ciscoctl.options.v1.field) = {go_name: "PrefixSIDs"}];
+}
+
+// PrefixSID binds a prefix SID to an interface.
+message PrefixSID {
+  // Interface that carries the prefix SID, normally a loopback.
+  string interface = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  // Index of the prefix SID inside the global block. It must be unique in the network.
+  // Cisco: prefix-sid index <n>
+  int32 index = 2 [(ciscoctl.options.v1.field) = {required: true}];
+}
+
+// Multicast settings.
+message Multicast {
+  // Turn IP multicast routing on or off.
+  // Cisco: ip multicast-routing
+  bool routing = 1;
+  // Protocol Independent Multicast settings.
+  PIM pim = 2;
+  // IGMP snooping on switches.
+  IGMPSnooping igmp_snooping = 3;
+}
+
+// PIM settings.
+message PIM {
+  // Static rendezvous point (RP) address for sparse mode.
+  // Cisco: ip pim rp-address <address>
+  string rp_address = 1 [(ciscoctl.options.v1.field) = {fmt: "ip"}];
+  // Interfaces where PIM sparse mode is enabled.
+  // Cisco: ip pim sparse-mode
+  repeated string interfaces = 2;
+}
+
+// IGMPSnooping settings.
+message IGMPSnooping {
+  // Turn IGMP snooping on or off. An explicit false is kept, not dropped as unset.
+  // Cisco: ip igmp snooping
+  bool enabled = 1 [(ciscoctl.options.v1.field) = {keep_zero: true}];
+  // VLAN ids where the device acts as IGMP querier.
+  // Cisco: ip igmp snooping querier
+  repeated int32 querier_vlans = 2 [(ciscoctl.options.v1.field) = {fmt: "vlan"}];
+}

@@ -140,6 +140,43 @@ tasks:
     desc: Run the validator server on :8443 over plain HTTP (local development only)
     cmds: ["go run ./cmd/ciscoctl validator serve --insecure-http --listen 127.0.0.1:8443"]
 
+  generate:
+    desc: Regenerate the config model and glossary from proto/ (ADR-0013)
+    cmds:
+      - "{{.TOOL}} buf generate --template buf.gen.options.yaml"
+      - "{{.TOOL}} buf generate"
+      - "{{.TOOL}} buf generate --template buf.gen.api.yaml"
+
+  generate:check:
+    desc: Fail if generated files differ from what proto/ produces
+    cmds:
+      - |
+        tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+        {{.TOOL}} buf generate --template buf.gen.options.yaml -o "$tmp"
+        {{.TOOL}} buf generate -o "$tmp"
+        {{.TOOL}} buf generate --template buf.gen.api.yaml -o "$tmp"
+        status=0
+        for f in "$tmp"/spec/*.gen.go "$tmp"/docs/reference/glossary.md "$tmp"/tools/protoc-gen-ciscoctl/optionspb/*.go "$tmp"/internal/gen/*/*.go; do
+          rel=${f#"$tmp"/}
+          cmp -s "$f" "$rel" || { echo "stale: $rel (run task generate)"; status=1; }
+        done
+        for f in spec/*.gen.go internal/gen/*/*.go; do [ -f "$tmp/$f" ] || { echo "orphan: $f"; status=1; }; done
+        exit $status
+
+  proto:lint:
+    desc: buf lint (comments required on every item) and no glossary placeholders
+    cmds:
+      - "{{.TOOL}} buf lint"
+      - "! grep -rn 'TODO(glossary)' proto || (echo 'replace every TODO(glossary) comment'; exit 1)"
+
+  proto:breaking:
+    desc: Flag breaking schema changes since the last tag
+    cmds:
+      - |
+        last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+        if [ -z "$last" ]; then echo "proto:breaking: no release tag yet, nothing to compare"; exit 0; fi
+        {{.TOOL}} buf breaking --against ".git#tag=$last"
+
   fixtures:update:
     desc: Regenerate golden files after an intended change
     cmds: ["go test -count=1 ./internal/output -update"]
@@ -148,6 +185,9 @@ tasks:
     desc: The gate for every phase
     cmds:
       - task: fmt:check
+      - task: proto:lint
+      - task: generate:check
+      - task: proto:breaking
       - task: vet
       - task: lint
       - task: vuln

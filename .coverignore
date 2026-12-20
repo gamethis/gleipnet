@@ -2,3 +2,5 @@
 # cmd/ciscoctl/main.go is a 3-line main (cli.Run is tested); testutil is test-only.
 ciscoctl.local/ciscoctl/cmd/ciscoctl/main.go
 ciscoctl.local/ciscoctl/internal/testutil/
+# Generated gRPC stubs (buf.gen.api.yaml, ADR-0013).
+ciscoctl.local/ciscoctl/internal/gen/

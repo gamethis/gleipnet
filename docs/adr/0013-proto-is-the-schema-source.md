@@ -1,6 +1,6 @@
 # 0013. Protobuf is the schema source and the API contract
 
-- Status: Accepted (owner, 2026-12-19); spike pending, see Open questions
+- Status: Accepted (owner, 2026-12-19); spike done 2026-12-19, see Outcome
 - Date: 2026-12-19
 - Phase: 1 (rework)
 - Supersedes: 0003 (dependency list)
@@ -37,7 +37,35 @@ entry for every schema item.
   Generated code is committed, excluded from coverage and lint, and `task ci`
   fails if regenerating changes it.
 
-## Open questions (settled by a one-slice spike before the full port)
+## Outcome of the spike (2026-12-19)
+
+The spike passed its bar: every test, golden, oracle report and per-device
+hash is byte-identical to the hand-written model. It settled the open
+questions with a simpler design than the one above:
+
+- A local plugin, `tools/protoc-gen-ciscoctl`, generates the **same tagged Go
+  structs** into `spec/*.gen.go` from the `.proto` files and their custom
+  options (`proto/ciscoctl/options/v1`). The loader, `Resolve`, `Hash` and
+  the rules are unchanged. So the public library imports **no** protobuf:
+  its dependency list stays stdlib + `gopkg.in/yaml.v3`.
+- Managed lists are `repeated T` with the field option `managed: true`; the
+  generated type is `Managed[T]`, which keeps the plain-list or
+  `{managed, items}` YAML form.
+- Presence: `optional` scalars become pointers; `keep_zero` keeps an explicit
+  false. Our own merge and canonical encoder stay, as planned.
+- `apiVersion` uses the `name` option, not `json_name` (protoc fills
+  `json_name` on every field, so it cannot mark an override).
+- The same plugin, mode `glossary`, writes `docs/reference/glossary.md` from
+  the comments. `buf lint` COMMENTS enforces them; `task proto:lint` also
+  fails on a leftover `TODO(glossary)`.
+- gRPC stubs (`buf.gen.api.yaml`) use stock `protoc-gen-go` and
+  `protoc-gen-go-grpc` into `internal/gen/`, never imported by the library.
+- `google.golang.org/grpc` v1.86.0. Older grpc that kept `go 1.24` failed
+  govulncheck, so the root `go` directive is now 1.26.0 (ADR-0009 amendment).
+- `buf` needs protobuf v1.37.0-rc.1 in `tools/go.mod`; the root module keeps
+  v1.36.12. Tools and runtime are separate modules, so they do not clash.
+
+## Open questions (as written before the spike; see Outcome)
 
 - **Managed lists** accept a plain list or `{managed, items}`; protojson cannot.
   Needs wrapper messages plus a normalizing step in the loader.

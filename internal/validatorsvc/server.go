@@ -113,13 +113,9 @@ func (s *Service) validate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format must be json, yaml, table or sarif"})
 		return
 	}
-	opts := []validate.Option{}
 	region := s.cfg.Region
 	if v := q.Get("region"); v != "" {
 		region = v
-	}
-	if region != "" {
-		opts = append(opts, validate.WithRegion(region))
 	}
 	strict := s.cfg.Strict
 	if v := q.Get("strict"); v != "" {
@@ -130,18 +126,8 @@ func (s *Service) validate(w http.ResponseWriter, r *http.Request) {
 		}
 		strict = b
 	}
-	if strict {
-		opts = append(opts, validate.WithStrict())
-	}
-	if s.catalog != nil {
-		opts = append(opts, validate.WithModelCatalog(s.catalog))
-	}
-	rep := validate.ValidateBytes(r.Context(), body, opts...)
-	if rep.Valid {
-		s.valid.Add(1)
-	} else {
-		s.invalid.Add(1)
-	}
+	rep := validate.ValidateBytes(r.Context(), body, s.options(region, strict)...)
+	s.count(rep)
 	status := http.StatusOK
 	if !rep.Valid {
 		status = http.StatusUnprocessableEntity
@@ -149,6 +135,29 @@ func (s *Service) validate(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", contentTypes[format])
 	w.WriteHeader(status)
 	_ = output.Render(w, rep, format)
+}
+
+// options builds the validation options shared by HTTP and gRPC.
+func (s *Service) options(region string, strict bool) []validate.Option {
+	opts := []validate.Option{}
+	if region != "" {
+		opts = append(opts, validate.WithRegion(region))
+	}
+	if strict {
+		opts = append(opts, validate.WithStrict())
+	}
+	if s.catalog != nil {
+		opts = append(opts, validate.WithModelCatalog(s.catalog))
+	}
+	return opts
+}
+
+func (s *Service) count(rep *validate.Report) {
+	if rep.Valid {
+		s.valid.Add(1)
+	} else {
+		s.invalid.Add(1)
+	}
 }
 
 func (s *Service) models(w http.ResponseWriter, _ *http.Request) {

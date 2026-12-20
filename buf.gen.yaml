@@ -1,0 +1,17 @@
+# Step 2 of task generate: the config model from proto/ciscoctl/config
+# (ADR-0013). Local plugins only: nothing is sent to the Buf Schema Registry.
+version: v2
+inputs:
+  - directory: proto
+    paths:
+      - proto/ciscoctl/config
+plugins:
+  # Plain Go structs with struct tags, in package spec.
+  - local: [go, -C, tools, run, ./protoc-gen-ciscoctl]
+    out: spec
+    strategy: all
+  # Glossary page for the docs site.
+  - local: [go, -C, tools, run, ./protoc-gen-ciscoctl]
+    out: docs/reference
+    opt: mode=glossary
+    strategy: all

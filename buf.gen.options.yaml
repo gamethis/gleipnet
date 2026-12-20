@@ -1,0 +1,11 @@
+# Step 1 of task generate: Go types for the custom options, used only by
+# tools/protoc-gen-ciscoctl. Local plugin only.
+version: v2
+inputs:
+  - directory: proto
+    paths:
+      - proto/ciscoctl/options
+plugins:
+  - local: [go, tool, -modfile=tools/go.mod, protoc-gen-go]
+    out: tools/protoc-gen-ciscoctl/optionspb
+    opt: module=ciscoctl.local/ciscoctl/tools/protoc-gen-ciscoctl/optionspb

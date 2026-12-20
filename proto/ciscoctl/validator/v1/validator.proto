@@ -1,0 +1,120 @@
+syntax = "proto3";
+
+// Package ciscoctl.validator.v1 is the validator's gRPC API. It returns the
+// same report as the CLI (ciscoctl validate) and HTTP (POST /v1/validate).
+package ciscoctl.validator.v1;
+
+option go_package = "ciscoctl.local/ciscoctl/internal/gen/validatorv1";
+
+// ValidatorService checks ciscoctl config files.
+service ValidatorService {
+  // Validate checks one YAML or JSON ConfigSet document. An invalid document
+  // is a normal response with report.valid false, not an RPC error.
+  rpc Validate(ValidateRequest) returns (ValidateResponse);
+  // ListRules returns the catalog of issue codes the validator can report.
+  rpc ListRules(ListRulesRequest) returns (ListRulesResponse);
+}
+
+// ValidateRequest carries one config document and the run options.
+message ValidateRequest {
+  // The ConfigSet document, YAML or JSON, as written by the operator.
+  bytes document = 1;
+  // Check only devices in this region; others are reported out of scope.
+  // Empty means all regions.
+  string region = 2;
+  // Treat warnings as errors.
+  bool strict = 3;
+}
+
+// ValidateResponse holds the validation report.
+message ValidateResponse {
+  // The report, identical in content to the CLI's JSON output.
+  Report report = 1;
+}
+
+// ListRulesRequest has no fields.
+message ListRulesRequest {}
+
+// ListRulesResponse lists every issue code.
+message ListRulesResponse {
+  // Every rule, ordered by code.
+  repeated Rule rules = 1;
+}
+
+// Rule documents one issue code.
+message Rule {
+  // Stable code, e.g. CV2002. Codes are public API and never reused.
+  string code = 1;
+  // Check layer: 1 schema, 2 semantic, 3 platform, 4 cross-device, 5 model.
+  int32 layer = 2;
+  // Default severity: error or warning.
+  string severity = 3;
+  // One-line meaning.
+  string summary = 4;
+}
+
+// Report is the result of one validation run.
+message Report {
+  // True when there are no errors (and no warnings under strict).
+  bool valid = 1;
+  // Whether warnings counted as errors.
+  bool strict = 2;
+  // Region filter used, empty for all regions.
+  string region = 3;
+  // Config schema version the validator understands, e.g. v1.
+  string schema_version = 4;
+  // Version of the validator that produced the report.
+  string validator_version = 5;
+  // Number of error issues.
+  int32 errors = 6;
+  // Number of warning issues.
+  int32 warnings = 7;
+  // One summary per device in the document.
+  repeated DeviceResult devices = 8;
+  // Every finding, sorted by device, path and code.
+  repeated Issue issues = 9;
+}
+
+// DeviceResult summarises one device.
+message DeviceResult {
+  // Device name from target.device.
+  string device = 1;
+  // Region from target.region.
+  string region = 2;
+  // Platform from target.platform.
+  string platform = 3;
+  // Hardware model from target.model.
+  string model = 4;
+  // Running software version the caller declared.
+  string software_version = 5;
+  // Model profile applied, empty when none matched.
+  string model_profile = 6;
+  // Whether that profile's limits are sourced from Cisco documents.
+  bool profile_verified = 7;
+  // False when the device is outside the requested region.
+  bool in_scope = 8;
+  // SHA-256 of the device's resolved intent, empty when it could not resolve.
+  string resolved_sha256 = 9;
+  // Error issues on this device.
+  int32 errors = 10;
+  // Warning issues on this device.
+  int32 warnings = 11;
+}
+
+// Issue is one finding.
+message Issue {
+  // Stable issue code, e.g. CV2002.
+  string code = 1;
+  // error or warning.
+  string severity = 2;
+  // Device the issue belongs to, empty for document-level issues.
+  string device = 3;
+  // Path of the offending item, e.g. devices[0].intent.layer2.vlans[0].id.
+  string path = 4;
+  // Line in the source document, when known.
+  int32 line = 5;
+  // Column in the source document, when known.
+  int32 column = 6;
+  // What is wrong and how to fix it.
+  string message = 7;
+}

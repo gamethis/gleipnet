@@ -1,0 +1,108 @@
+{
+  "report": {
+    "valid": true,
+    "strict": false,
+    "schema_version": "v1",
+    "validator_version": "v0.1.0-dev",
+    "errors": 0,
+    "warnings": 1,
+    "devices": [
+      {
+        "device": "c9300-dc1-acc01",
+        "region": "us-central1",
+        "platform": "iosxe",
+        "model": "C9300-48P",
+        "software_version": "17.12.4",
+        "model_profile": "catalyst-9300-48p",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "c4bcb06302a11eb1ca7adb9ea2e926fc7b4068aa00044da2f98f7b1a75c30cb3",
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "device": "c8300-dc1-wan01",
+        "region": "us-central1",
+        "platform": "iosxe",
+        "model": "C8300-1N1S-6T",
+        "software_version": "17.12.4",
+        "model_profile": "catalyst-8300-1n1s-6t",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "21063d14f6d21e117929fe36e49ddf97f9f2fcef87eba9bc08875ecbd7520bf3",
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "device": "n9k-eqx-ch2-leaf01",
+        "region": "us-central1",
+        "platform": "nxos",
+        "model": "N9K-C93180YC-FX3",
+        "software_version": "10.4.3",
+        "model_profile": "nexus-93180yc-fx3",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "de2101e1ddc704f2061a12c4cd1cac1162df574385a74a1d1968134e60e5f276",
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "device": "asr9k-eqx-dc2-core01",
+        "region": "us-east4",
+        "platform": "iosxr",
+        "model": "ASR-9901",
+        "software_version": "7.11.2",
+        "model_profile": "asr-9901",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "d36f38e5f3eb0e228c2aa90258f765ce0282807b97764602216ce7635cff5ab9",
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "device": "c2960x-st0417-01",
+        "region": "us-west1",
+        "platform": "ios",
+        "model": "WS-C2960X-24PS-L",
+        "software_version": "15.2(7)E9",
+        "model_profile": "catalyst-2960x-24ps-l",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "88280998cba5cf3d455b4519bfa488798bd2d00bae449ae9a393cf61ede16e28",
+        "errors": 0,
+        "warnings": 1
+      }
+    ],
+    "issues": [
+      {
+        "code": "CV2011",
+        "severity": "warning",
+        "device": "c2960x-st0417-01",
+        "path": "devices[4].intent.native.cli",
+        "message": "raw CLI lines are compared against running-config text; idempotency is best-effort"
+      }
+    ]
+  },
+  "hashes": [
+    {
+      "device": "c9300-dc1-acc01",
+      "hash": "c4bcb06302a11eb1ca7adb9ea2e926fc7b4068aa00044da2f98f7b1a75c30cb3"
+    },
+    {
+      "device": "c8300-dc1-wan01",
+      "hash": "21063d14f6d21e117929fe36e49ddf97f9f2fcef87eba9bc08875ecbd7520bf3"
+    },
+    {
+      "device": "n9k-eqx-ch2-leaf01",
+      "hash": "de2101e1ddc704f2061a12c4cd1cac1162df574385a74a1d1968134e60e5f276"
+    },
+    {
+      "device": "asr9k-eqx-dc2-core01",
+      "hash": "d36f38e5f3eb0e228c2aa90258f765ce0282807b97764602216ce7635cff5ab9"
+    },
+    {
+      "device": "c2960x-st0417-01",
+      "hash": "88280998cba5cf3d455b4519bfa488798bd2d00bae449ae9a393cf61ede16e28"
+    }
+  ]
+}

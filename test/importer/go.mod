@@ -1,6 +1,6 @@
 module example.com/importer
 
-go 1.24
+go 1.26.0
 
 require ciscoctl.local/ciscoctl v0.0.0
 

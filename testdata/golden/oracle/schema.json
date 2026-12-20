@@ -1,0 +1,4771 @@
+{
+  "$defs": {
+    "AAA": {
+      "additionalProperties": false,
+      "properties": {
+        "accounting": {
+          "$ref": "#/$defs/MethodLists"
+        },
+        "authentication": {
+          "$ref": "#/$defs/MethodLists"
+        },
+        "authorization": {
+          "$ref": "#/$defs/MethodLists"
+        },
+        "enable_secret": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "new_model": {
+          "type": "boolean"
+        },
+        "radius": {
+          "$ref": "#/$defs/ServerSet"
+        },
+        "tacacs": {
+          "$ref": "#/$defs/ServerSet"
+        },
+        "users": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/User"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/User"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "AAAGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "servers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "source_interface": {
+          "type": "string"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "servers"
+      ],
+      "type": "object"
+    },
+    "AAAServer": {
+      "additionalProperties": false,
+      "properties": {
+        "acct_port": {
+          "type": "integer"
+        },
+        "address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "auth_port": {
+          "type": "integer"
+        },
+        "key": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "name": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "address"
+      ],
+      "type": "object"
+    },
+    "ACL": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/ACLEntry"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "ipv4-standard",
+            "ipv4-extended",
+            "ipv6"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "ACLEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "permit",
+            "deny",
+            "remark"
+          ],
+          "type": "string"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "dst_port": {
+          "$ref": "#/$defs/PortMatch"
+        },
+        "log": {
+          "type": "boolean"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "remark": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "src_port": {
+          "$ref": "#/$defs/PortMatch"
+        }
+      },
+      "required": [
+        "seq",
+        "action"
+      ],
+      "type": "object"
+    },
+    "AFNeighbor": {
+      "additionalProperties": false,
+      "properties": {
+        "activate": {
+          "type": "boolean"
+        },
+        "address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "maximum_prefix": {
+          "type": "integer"
+        },
+        "prefix_list_in": {
+          "type": "string"
+        },
+        "prefix_list_out": {
+          "type": "string"
+        },
+        "route_map_in": {
+          "type": "string"
+        },
+        "route_map_out": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "address"
+      ],
+      "type": "object"
+    },
+    "ARPInspection": {
+      "additionalProperties": false,
+      "properties": {
+        "trusted_interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "vlans": {
+          "type": "string",
+          "x-ciscoctl-format": "vlanlist"
+        }
+      },
+      "type": "object"
+    },
+    "ASPathEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "permit",
+            "deny"
+          ],
+          "type": "string"
+        },
+        "regex": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "regex"
+      ],
+      "type": "object"
+    },
+    "ASPathList": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/ASPathEntry"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "AddressRange": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        },
+        "start": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "Aggregate": {
+      "additionalProperties": false,
+      "properties": {
+        "prefix": {
+          "type": "string",
+          "x-ciscoctl-format": "prefix"
+        },
+        "summary_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "prefix"
+      ],
+      "type": "object"
+    },
+    "Archive": {
+      "additionalProperties": false,
+      "properties": {
+        "maximum": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        },
+        "write_memory": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "BFD": {
+      "additionalProperties": false,
+      "properties": {
+        "interval_ms": {
+          "type": "integer"
+        },
+        "min_rx_ms": {
+          "type": "integer"
+        },
+        "multiplier": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "interval_ms",
+        "min_rx_ms",
+        "multiplier"
+      ],
+      "type": "object"
+    },
+    "BGP": {
+      "additionalProperties": false,
+      "properties": {
+        "address_families": {
+          "items": {
+            "$ref": "#/$defs/BGPAddressFamily"
+          },
+          "type": "array"
+        },
+        "asn": {
+          "type": "integer"
+        },
+        "log_neighbor_changes": {
+          "type": "boolean"
+        },
+        "neighbors": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/BGPNeighbor"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/BGPNeighbor"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "peer_groups": {
+          "items": {
+            "$ref": "#/$defs/PeerGroup"
+          },
+          "type": "array"
+        },
+        "router_id": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        },
+        "timers": {
+          "$ref": "#/$defs/BGPTimers"
+        }
+      },
+      "required": [
+        "asn"
+      ],
+      "type": "object"
+    },
+    "BGPAddressFamily": {
+      "additionalProperties": false,
+      "properties": {
+        "afi": {
+          "enum": [
+            "ipv4-unicast",
+            "ipv6-unicast",
+            "vpnv4",
+            "vpnv6",
+            "l2vpn-evpn"
+          ],
+          "type": "string"
+        },
+        "aggregates": {
+          "items": {
+            "$ref": "#/$defs/Aggregate"
+          },
+          "type": "array"
+        },
+        "neighbors": {
+          "items": {
+            "$ref": "#/$defs/AFNeighbor"
+          },
+          "type": "array"
+        },
+        "networks": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "prefix"
+          },
+          "type": "array"
+        },
+        "redistribute": {
+          "items": {
+            "$ref": "#/$defs/Redistribute"
+          },
+          "type": "array"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "afi"
+      ],
+      "type": "object"
+    },
+    "BGPNeighbor": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "bfd": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "ebgp_multihop": {
+          "type": "integer"
+        },
+        "password": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "peer_group": {
+          "type": "string"
+        },
+        "remote_as": {
+          "type": "integer"
+        },
+        "shutdown": {
+          "type": "boolean"
+        },
+        "update_source": {
+          "type": "string"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "address"
+      ],
+      "type": "object"
+    },
+    "BGPTimers": {
+      "additionalProperties": false,
+      "properties": {
+        "hold_s": {
+          "type": "integer"
+        },
+        "keepalive_s": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "keepalive_s",
+        "hold_s"
+      ],
+      "type": "object"
+    },
+    "Banners": {
+      "additionalProperties": false,
+      "properties": {
+        "exec": {
+          "type": "string"
+        },
+        "login": {
+          "type": "string"
+        },
+        "motd": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ChannelGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "mode": {
+          "enum": [
+            "active",
+            "passive",
+            "on"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ClassMap": {
+      "additionalProperties": false,
+      "properties": {
+        "match_all": {
+          "items": {
+            "$ref": "#/$defs/ClassMatch"
+          },
+          "type": "array"
+        },
+        "match_any": {
+          "items": {
+            "$ref": "#/$defs/ClassMatch"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "ClassMatch": {
+      "additionalProperties": false,
+      "properties": {
+        "acl": {
+          "type": "string"
+        },
+        "cos": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "dscp": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "CoPP": {
+      "additionalProperties": false,
+      "properties": {
+        "overrides": {
+          "items": {
+            "$ref": "#/$defs/CoPPOverride"
+          },
+          "type": "array"
+        },
+        "policy": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CoPPOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "rate_pps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "class",
+        "rate_pps"
+      ],
+      "type": "object"
+    },
+    "CommunityEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "permit",
+            "deny"
+          ],
+          "type": "string"
+        },
+        "community": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "community"
+      ],
+      "type": "object"
+    },
+    "CommunityList": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/CommunityEntry"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "standard",
+            "expanded"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "CryptoMap": {
+      "additionalProperties": false,
+      "properties": {
+        "acl": {
+          "type": "string"
+        },
+        "ikev2_profile": {
+          "type": "string"
+        },
+        "interface": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "peer": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "transform_sets": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "seq",
+        "peer",
+        "acl",
+        "transform_sets",
+        "interface"
+      ],
+      "type": "object"
+    },
+    "DHCPPool": {
+      "additionalProperties": false,
+      "properties": {
+        "default_router": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "ipv4"
+          },
+          "type": "array"
+        },
+        "dns": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "ip"
+          },
+          "type": "array"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "lease_days": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string",
+          "x-ciscoctl-format": "prefix"
+        }
+      },
+      "required": [
+        "name",
+        "network"
+      ],
+      "type": "object"
+    },
+    "DHCPRelay": {
+      "additionalProperties": false,
+      "properties": {
+        "information_option": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "DHCPServer": {
+      "additionalProperties": false,
+      "properties": {
+        "excluded": {
+          "items": {
+            "$ref": "#/$defs/AddressRange"
+          },
+          "type": "array"
+        },
+        "pools": {
+          "items": {
+            "$ref": "#/$defs/DHCPPool"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "DHCPSnooping": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "trusted_interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "vlans": {
+          "type": "string",
+          "x-ciscoctl-format": "vlanlist"
+        }
+      },
+      "type": "object"
+    },
+    "DPD": {
+      "additionalProperties": false,
+      "properties": {
+        "interval_s": {
+          "type": "integer"
+        },
+        "retry_s": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "interval_s",
+        "retry_s"
+      ],
+      "type": "object"
+    },
+    "Device": {
+      "additionalProperties": false,
+      "properties": {
+        "facts": {
+          "$ref": "#/$defs/Facts"
+        },
+        "firmware": {
+          "$ref": "#/$defs/Firmware"
+        },
+        "intent": {
+          "$ref": "#/$defs/Intent"
+        },
+        "target": {
+          "$ref": "#/$defs/Target"
+        },
+        "use": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    },
+    "Dot1X": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "host_mode": {
+          "enum": [
+            "single-host",
+            "multi-host",
+            "multi-auth",
+            "multi-domain"
+          ],
+          "type": "string"
+        },
+        "mab": {
+          "type": "boolean"
+        },
+        "port_control": {
+          "enum": [
+            "auto",
+            "force-authorized",
+            "force-unauthorized"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DynamicNAT": {
+      "additionalProperties": false,
+      "properties": {
+        "acl": {
+          "type": "string"
+        },
+        "interface": {
+          "type": "string"
+        },
+        "overload": {
+          "type": "boolean"
+        },
+        "pool": {
+          "type": "string"
+        },
+        "route_map": {
+          "type": "string"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "EIGRP": {
+      "additionalProperties": false,
+      "properties": {
+        "af": {
+          "enum": [
+            "ipv4",
+            "ipv6"
+          ],
+          "type": "string"
+        },
+        "asn": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "networks": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "cidr"
+          },
+          "type": "array"
+        },
+        "router_id": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        }
+      },
+      "required": [
+        "name",
+        "asn"
+      ],
+      "type": "object"
+    },
+    "FHRPGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "auth": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "group": {
+          "type": "integer"
+        },
+        "preempt": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "track": {
+          "items": {
+            "$ref": "#/$defs/TrackRef"
+          },
+          "type": "array"
+        },
+        "version": {
+          "enum": [
+            1,
+            2,
+            3
+          ],
+          "type": "integer"
+        },
+        "vip": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        }
+      },
+      "required": [
+        "vip"
+      ],
+      "type": "object"
+    },
+    "Facts": {
+      "additionalProperties": false,
+      "properties": {
+        "captured_at": {
+          "type": "string"
+        },
+        "inventory": {
+          "items": {
+            "$ref": "#/$defs/InventoryItem"
+          },
+          "type": "array"
+        },
+        "license": {
+          "type": "string"
+        },
+        "serial": {
+          "type": "string"
+        },
+        "software_version": {
+          "type": "string",
+          "x-ciscoctl-format": "version"
+        },
+        "uptime_s": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Firmware": {
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "type": "string"
+        },
+        "install_mode": {
+          "enum": [
+            "install",
+            "bundle"
+          ],
+          "type": "string"
+        },
+        "keep_previous": {
+          "type": "boolean"
+        },
+        "reload": {
+          "enum": [
+            "immediate",
+            "scheduled",
+            "manual"
+          ],
+          "type": "string"
+        },
+        "reload_window": {
+          "type": "string"
+        },
+        "sha512": {
+          "type": "string"
+        },
+        "target_version": {
+          "type": "string",
+          "x-ciscoctl-format": "version"
+        }
+      },
+      "required": [
+        "target_version",
+        "image"
+      ],
+      "type": "object"
+    },
+    "FlexVPN": {
+      "additionalProperties": false,
+      "properties": {
+        "ikev2_profile": {
+          "type": "string"
+        },
+        "peers": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "ip"
+          },
+          "type": "array"
+        },
+        "pool": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "client",
+            "server"
+          ],
+          "type": "string"
+        },
+        "virtual_template": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "ikev2_profile"
+      ],
+      "type": "object"
+    },
+    "FlowExporter": {
+      "additionalProperties": false,
+      "properties": {
+        "destination": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "transport_udp": {
+          "type": "integer"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "destination",
+        "transport_udp"
+      ],
+      "type": "object"
+    },
+    "FlowMonitor": {
+      "additionalProperties": false,
+      "properties": {
+        "exporters": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "interfaces": {
+          "items": {
+            "$ref": "#/$defs/MonitorInterface"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "record": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "record"
+      ],
+      "type": "object"
+    },
+    "FlowRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "collect": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "match": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "match"
+      ],
+      "type": "object"
+    },
+    "GNMI": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "secure": {
+          "type": "boolean"
+        },
+        "trustpoint": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "HTTP": {
+      "additionalProperties": false,
+      "properties": {
+        "authentication": {
+          "enum": [
+            "local",
+            "aaa"
+          ],
+          "type": "string"
+        },
+        "secure_server": {
+          "type": "boolean"
+        },
+        "server": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "IGMPSnooping": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "querier_vlans": {
+          "items": {
+            "type": "integer",
+            "x-ciscoctl-format": "vlan"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "IKEAuth": {
+      "additionalProperties": false,
+      "properties": {
+        "local": {
+          "enum": [
+            "pre-share",
+            "rsa-sig",
+            "ecdsa-sig"
+          ],
+          "type": "string"
+        },
+        "remote": {
+          "enum": [
+            "pre-share",
+            "rsa-sig",
+            "ecdsa-sig"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "local",
+        "remote"
+      ],
+      "type": "object"
+    },
+    "IKEv2": {
+      "additionalProperties": false,
+      "properties": {
+        "keyrings": {
+          "items": {
+            "$ref": "#/$defs/IKEv2Keyring"
+          },
+          "type": "array"
+        },
+        "policies": {
+          "items": {
+            "$ref": "#/$defs/IKEv2Policy"
+          },
+          "type": "array"
+        },
+        "profiles": {
+          "items": {
+            "$ref": "#/$defs/IKEv2Profile"
+          },
+          "type": "array"
+        },
+        "proposals": {
+          "items": {
+            "$ref": "#/$defs/IKEv2Proposal"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "IKEv2Keyring": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "peers": {
+          "items": {
+            "$ref": "#/$defs/KeyringPeer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "peers"
+      ],
+      "type": "object"
+    },
+    "IKEv2Policy": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "proposals": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "proposals"
+      ],
+      "type": "object"
+    },
+    "IKEv2Profile": {
+      "additionalProperties": false,
+      "properties": {
+        "authentication": {
+          "$ref": "#/$defs/IKEAuth"
+        },
+        "dpd": {
+          "$ref": "#/$defs/DPD"
+        },
+        "keyring": {
+          "type": "string"
+        },
+        "match_identity_remote": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "trustpoint": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "match_identity_remote"
+      ],
+      "type": "object"
+    },
+    "IKEv2Proposal": {
+      "additionalProperties": false,
+      "properties": {
+        "encryption": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "group": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "integrity": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prf": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "encryption",
+        "group"
+      ],
+      "type": "object"
+    },
+    "IPSLA": {
+      "additionalProperties": false,
+      "properties": {
+        "destination": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "frequency_s": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "schedule": {
+          "$ref": "#/$defs/SLASchedule"
+        },
+        "source_interface": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "icmp-echo",
+            "tcp-connect",
+            "udp-jitter",
+            "http"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "destination"
+      ],
+      "type": "object"
+    },
+    "IPSourceGuard": {
+      "additionalProperties": false,
+      "properties": {
+        "interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "IPsec": {
+      "additionalProperties": false,
+      "properties": {
+        "crypto_maps": {
+          "items": {
+            "$ref": "#/$defs/CryptoMap"
+          },
+          "type": "array"
+        },
+        "profiles": {
+          "items": {
+            "$ref": "#/$defs/IPsecProfile"
+          },
+          "type": "array"
+        },
+        "transform_sets": {
+          "items": {
+            "$ref": "#/$defs/TransformSet"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "IPsecProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "ikev2_profile": {
+          "type": "string"
+        },
+        "lifetime_s": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pfs": {
+          "type": "string"
+        },
+        "transform_sets": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "transform_sets"
+      ],
+      "type": "object"
+    },
+    "IPv4": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string",
+          "x-ciscoctl-format": "cidr"
+        },
+        "secondary": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "cidr"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "IPv6": {
+      "additionalProperties": false,
+      "properties": {
+        "addresses": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "cidr"
+          },
+          "type": "array"
+        },
+        "link_local": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ISIS": {
+      "additionalProperties": false,
+      "properties": {
+        "interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "level": {
+          "enum": [
+            "level-1",
+            "level-2",
+            "level-1-2"
+          ],
+          "type": "string"
+        },
+        "net": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag",
+        "net"
+      ],
+      "type": "object"
+    },
+    "Intent": {
+      "additionalProperties": false,
+      "properties": {
+        "aaa": {
+          "$ref": "#/$defs/AAA"
+        },
+        "interfaces": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Interface"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/Interface"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "layer2": {
+          "$ref": "#/$defs/Layer2"
+        },
+        "management": {
+          "$ref": "#/$defs/Management"
+        },
+        "nat": {
+          "$ref": "#/$defs/NAT"
+        },
+        "native": {
+          "$ref": "#/$defs/Native"
+        },
+        "nxos": {
+          "$ref": "#/$defs/NXOS"
+        },
+        "qos": {
+          "$ref": "#/$defs/QoS"
+        },
+        "routing": {
+          "$ref": "#/$defs/Routing"
+        },
+        "scope": {
+          "enum": [
+            "merge",
+            "full"
+          ],
+          "type": "string"
+        },
+        "security": {
+          "$ref": "#/$defs/Security"
+        },
+        "services": {
+          "$ref": "#/$defs/Services"
+        },
+        "stacking": {
+          "$ref": "#/$defs/Stacking"
+        },
+        "system": {
+          "$ref": "#/$defs/System"
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility"
+        },
+        "vpn": {
+          "$ref": "#/$defs/VPN"
+        }
+      },
+      "type": "object"
+    },
+    "Interface": {
+      "additionalProperties": false,
+      "properties": {
+        "access_vlan": {
+          "type": "integer",
+          "x-ciscoctl-format": "vlan"
+        },
+        "acl_in": {
+          "type": "string"
+        },
+        "acl_out": {
+          "type": "string"
+        },
+        "bfd": {
+          "$ref": "#/$defs/BFD"
+        },
+        "channel_group": {
+          "$ref": "#/$defs/ChannelGroup"
+        },
+        "description": {
+          "type": "string"
+        },
+        "dhcp_client": {
+          "type": "boolean"
+        },
+        "dot1x": {
+          "$ref": "#/$defs/Dot1X"
+        },
+        "duplex": {
+          "enum": [
+            "auto",
+            "full",
+            "half"
+          ],
+          "type": "string"
+        },
+        "eigrp": {
+          "$ref": "#/$defs/InterfaceEIGRP"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "encapsulation_dot1q": {
+          "type": "integer",
+          "x-ciscoctl-format": "vlan"
+        },
+        "helper_addresses": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "ip"
+          },
+          "type": "array"
+        },
+        "hsrp": {
+          "items": {
+            "$ref": "#/$defs/FHRPGroup"
+          },
+          "type": "array"
+        },
+        "ipv4": {
+          "$ref": "#/$defs/IPv4"
+        },
+        "ipv6": {
+          "$ref": "#/$defs/IPv6"
+        },
+        "mode": {
+          "enum": [
+            "access",
+            "trunk",
+            "routed"
+          ],
+          "type": "string"
+        },
+        "mtu": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nat": {
+          "enum": [
+            "inside",
+            "outside"
+          ],
+          "type": "string"
+        },
+        "native_vlan": {
+          "type": "integer",
+          "x-ciscoctl-format": "vlan"
+        },
+        "ospf": {
+          "$ref": "#/$defs/InterfaceOSPF"
+        },
+        "poe": {
+          "$ref": "#/$defs/PoE"
+        },
+        "port_security": {
+          "$ref": "#/$defs/PortSecurity"
+        },
+        "qos": {
+          "$ref": "#/$defs/InterfaceQoS"
+        },
+        "spanning_tree": {
+          "$ref": "#/$defs/PortSTP"
+        },
+        "speed": {
+          "enum": [
+            "auto",
+            "10",
+            "100",
+            "1000",
+            "2500",
+            "5000",
+            "10000",
+            "25000",
+            "40000",
+            "100000"
+          ],
+          "type": "string"
+        },
+        "storm_control": {
+          "$ref": "#/$defs/StormControl"
+        },
+        "trunk_vlans": {
+          "items": {
+            "type": "integer",
+            "x-ciscoctl-format": "vlan"
+          },
+          "type": "array"
+        },
+        "tunnel": {
+          "$ref": "#/$defs/Tunnel"
+        },
+        "udld": {
+          "enum": [
+            "normal",
+            "aggressive",
+            "disable"
+          ],
+          "type": "string"
+        },
+        "unnumbered": {
+          "type": "string"
+        },
+        "voice_vlan": {
+          "type": "integer",
+          "x-ciscoctl-format": "vlan"
+        },
+        "vrf": {
+          "type": "string"
+        },
+        "vrrp": {
+          "items": {
+            "$ref": "#/$defs/FHRPGroup"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "InterfaceEIGRP": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "passive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "InterfaceOSPF": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {},
+        "bfd": {
+          "type": "boolean"
+        },
+        "cost": {
+          "type": "integer"
+        },
+        "network_type": {
+          "enum": [
+            "broadcast",
+            "point-to-point",
+            "non-broadcast",
+            "point-to-multipoint"
+          ],
+          "type": "string"
+        },
+        "process": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "process",
+        "area"
+      ],
+      "type": "object"
+    },
+    "InterfaceQoS": {
+      "additionalProperties": false,
+      "properties": {
+        "service_policy_in": {
+          "type": "string"
+        },
+        "service_policy_out": {
+          "type": "string"
+        },
+        "trust": {
+          "enum": [
+            "dscp",
+            "cos",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "InventoryItem": {
+      "additionalProperties": false,
+      "properties": {
+        "pid": {
+          "type": "string"
+        },
+        "serial": {
+          "type": "string"
+        },
+        "slot": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Keepalive": {
+      "additionalProperties": false,
+      "properties": {
+        "period_s": {
+          "type": "integer"
+        },
+        "retries": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period_s"
+      ],
+      "type": "object"
+    },
+    "KeyringPeer": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pre_shared_key": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "pre_shared_key"
+      ],
+      "type": "object"
+    },
+    "LACP": {
+      "additionalProperties": false,
+      "properties": {
+        "system_priority": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "LDP": {
+      "additionalProperties": false,
+      "properties": {
+        "router_id": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Layer2": {
+      "additionalProperties": false,
+      "properties": {
+        "arp_inspection": {
+          "$ref": "#/$defs/ARPInspection"
+        },
+        "cdp": {
+          "$ref": "#/$defs/Toggle"
+        },
+        "dhcp_snooping": {
+          "$ref": "#/$defs/DHCPSnooping"
+        },
+        "ip_source_guard": {
+          "$ref": "#/$defs/IPSourceGuard"
+        },
+        "lacp": {
+          "$ref": "#/$defs/LACP"
+        },
+        "lldp": {
+          "$ref": "#/$defs/Toggle"
+        },
+        "mac_address_table": {
+          "$ref": "#/$defs/MACAddressTable"
+        },
+        "spanning_tree": {
+          "$ref": "#/$defs/SpanningTree"
+        },
+        "vlans": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/VLAN"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/VLAN"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "vtp_mode": {
+          "enum": [
+            "transparent",
+            "server",
+            "client",
+            "off"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Line": {
+      "additionalProperties": false,
+      "properties": {
+        "exec_timeout_min": {
+          "type": "integer"
+        },
+        "login": {
+          "enum": [
+            "local",
+            "aaa"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Lines": {
+      "additionalProperties": false,
+      "properties": {
+        "console": {
+          "$ref": "#/$defs/Line"
+        },
+        "vty": {
+          "items": {
+            "$ref": "#/$defs/VTYLine"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "MACAddressTable": {
+      "additionalProperties": false,
+      "properties": {
+        "aging_time_s": {
+          "type": "integer"
+        },
+        "static": {
+          "items": {
+            "$ref": "#/$defs/StaticMAC"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "MPLS": {
+      "additionalProperties": false,
+      "properties": {
+        "interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ldp": {
+          "$ref": "#/$defs/LDP"
+        }
+      },
+      "type": "object"
+    },
+    "Management": {
+      "additionalProperties": false,
+      "properties": {
+        "gnmi": {
+          "$ref": "#/$defs/GNMI"
+        },
+        "http": {
+          "$ref": "#/$defs/HTTP"
+        },
+        "lines": {
+          "$ref": "#/$defs/Lines"
+        },
+        "netconf": {
+          "type": "boolean"
+        },
+        "nxapi": {
+          "type": "boolean"
+        },
+        "restconf": {
+          "type": "boolean"
+        },
+        "ssh": {
+          "$ref": "#/$defs/SSH"
+        }
+      },
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "MethodList": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": "integer"
+        },
+        "list": {
+          "type": "string"
+        },
+        "methods": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "record": {
+          "enum": [
+            "start-stop",
+            "stop-only",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "list",
+        "methods"
+      ],
+      "type": "object"
+    },
+    "MethodLists": {
+      "additionalProperties": false,
+      "properties": {
+        "commands": {
+          "items": {
+            "$ref": "#/$defs/MethodList"
+          },
+          "type": "array"
+        },
+        "dot1x": {
+          "items": {
+            "$ref": "#/$defs/MethodList"
+          },
+          "type": "array"
+        },
+        "enable": {
+          "items": {
+            "$ref": "#/$defs/MethodList"
+          },
+          "type": "array"
+        },
+        "exec": {
+          "items": {
+            "$ref": "#/$defs/MethodList"
+          },
+          "type": "array"
+        },
+        "login": {
+          "items": {
+            "$ref": "#/$defs/MethodList"
+          },
+          "type": "array"
+        },
+        "network": {
+          "items": {
+            "$ref": "#/$defs/MethodList"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "MonitorInterface": {
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "enum": [
+            "input",
+            "output"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "direction"
+      ],
+      "type": "object"
+    },
+    "Multicast": {
+      "additionalProperties": false,
+      "properties": {
+        "igmp_snooping": {
+          "$ref": "#/$defs/IGMPSnooping"
+        },
+        "pim": {
+          "$ref": "#/$defs/PIM"
+        },
+        "routing": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "NAT": {
+      "additionalProperties": false,
+      "properties": {
+        "dynamic": {
+          "items": {
+            "$ref": "#/$defs/DynamicNAT"
+          },
+          "type": "array"
+        },
+        "pools": {
+          "items": {
+            "$ref": "#/$defs/NATPool"
+          },
+          "type": "array"
+        },
+        "static": {
+          "items": {
+            "$ref": "#/$defs/StaticNAT"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "NATPool": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prefix_length": {
+          "type": "integer"
+        },
+        "start": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        }
+      },
+      "required": [
+        "name",
+        "start",
+        "end",
+        "prefix_length"
+      ],
+      "type": "object"
+    },
+    "NHRP": {
+      "additionalProperties": false,
+      "properties": {
+        "auth": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "network_id": {
+          "type": "integer"
+        },
+        "nhs": {
+          "items": {
+            "$ref": "#/$defs/NHS"
+          },
+          "type": "array"
+        },
+        "redirect": {
+          "type": "boolean"
+        },
+        "role": {
+          "enum": [
+            "hub",
+            "spoke"
+          ],
+          "type": "string"
+        },
+        "shortcut": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "network_id",
+        "role"
+      ],
+      "type": "object"
+    },
+    "NHS": {
+      "additionalProperties": false,
+      "properties": {
+        "multicast": {
+          "type": "boolean"
+        },
+        "nbma": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "nhs": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        }
+      },
+      "required": [
+        "nhs",
+        "nbma"
+      ],
+      "type": "object"
+    },
+    "NTP": {
+      "additionalProperties": false,
+      "properties": {
+        "authenticate": {
+          "type": "boolean"
+        },
+        "keys": {
+          "items": {
+            "$ref": "#/$defs/NTPKey"
+          },
+          "type": "array"
+        },
+        "servers": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/NTPServer"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/NTPServer"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "source_interface": {
+          "type": "string"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "NTPKey": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "enum": [
+            "md5",
+            "hmac-sha1",
+            "hmac-sha256"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "key": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "trusted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "algorithm",
+        "key"
+      ],
+      "type": "object"
+    },
+    "NTPServer": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "key": {
+          "type": "integer"
+        },
+        "prefer": {
+          "type": "boolean"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "address"
+      ],
+      "type": "object"
+    },
+    "NXOS": {
+      "additionalProperties": false,
+      "properties": {
+        "features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "vpc": {
+          "$ref": "#/$defs/VPC"
+        },
+        "vxlan_evpn": {
+          "$ref": "#/$defs/VXLANEVPN"
+        }
+      },
+      "type": "object"
+    },
+    "Native": {
+      "additionalProperties": false,
+      "properties": {
+        "cli": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "nxapi": {
+          "items": {
+            "$ref": "#/$defs/NativeNXAPI"
+          },
+          "type": "array"
+        },
+        "yang": {
+          "items": {
+            "$ref": "#/$defs/NativeYANG"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "NativeNXAPI": {
+      "additionalProperties": false,
+      "properties": {
+        "body": {},
+        "dn": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dn"
+      ],
+      "type": "object"
+    },
+    "NativeYANG": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "enum": [
+            "merge",
+            "replace",
+            "delete"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "value": {}
+      },
+      "required": [
+        "path",
+        "op"
+      ],
+      "type": "object"
+    },
+    "NetFlow": {
+      "additionalProperties": false,
+      "properties": {
+        "exporters": {
+          "items": {
+            "$ref": "#/$defs/FlowExporter"
+          },
+          "type": "array"
+        },
+        "monitors": {
+          "items": {
+            "$ref": "#/$defs/FlowMonitor"
+          },
+          "type": "array"
+        },
+        "records": {
+          "items": {
+            "$ref": "#/$defs/FlowRecord"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "OSPF": {
+      "additionalProperties": false,
+      "properties": {
+        "areas": {
+          "items": {
+            "$ref": "#/$defs/OSPFArea"
+          },
+          "type": "array"
+        },
+        "default_originate": {
+          "type": "boolean"
+        },
+        "no_passive": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "passive_default": {
+          "type": "boolean"
+        },
+        "process": {
+          "type": "integer"
+        },
+        "redistribute": {
+          "items": {
+            "$ref": "#/$defs/Redistribute"
+          },
+          "type": "array"
+        },
+        "router_id": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "process"
+      ],
+      "type": "object"
+    },
+    "OSPFArea": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {},
+        "type": {
+          "enum": [
+            "normal",
+            "stub",
+            "totally-stub",
+            "nssa"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ObjectGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "members": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "network",
+            "service"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "members"
+      ],
+      "type": "object"
+    },
+    "PBRPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/RouteMapEntry"
+          },
+          "type": "array"
+        },
+        "interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "PIM": {
+      "additionalProperties": false,
+      "properties": {
+        "interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rp_address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        }
+      },
+      "type": "object"
+    },
+    "PeerGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "remote_as": {
+          "type": "integer"
+        },
+        "send_community": {
+          "enum": [
+            "standard",
+            "extended",
+            "both"
+          ],
+          "type": "string"
+        },
+        "update_source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "PoE": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_watts": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Police": {
+      "additionalProperties": false,
+      "properties": {
+        "cir_bps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cir_bps"
+      ],
+      "type": "object"
+    },
+    "Policy": {
+      "additionalProperties": false,
+      "properties": {
+        "as_path_lists": {
+          "items": {
+            "$ref": "#/$defs/ASPathList"
+          },
+          "type": "array"
+        },
+        "community_lists": {
+          "items": {
+            "$ref": "#/$defs/CommunityList"
+          },
+          "type": "array"
+        },
+        "pbr": {
+          "items": {
+            "$ref": "#/$defs/PBRPolicy"
+          },
+          "type": "array"
+        },
+        "prefix_lists": {
+          "items": {
+            "$ref": "#/$defs/PrefixList"
+          },
+          "type": "array"
+        },
+        "route_maps": {
+          "items": {
+            "$ref": "#/$defs/RouteMap"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "PolicyClass": {
+      "additionalProperties": false,
+      "properties": {
+        "bandwidth_pct": {
+          "type": "integer"
+        },
+        "class": {
+          "type": "string"
+        },
+        "police": {
+          "$ref": "#/$defs/Police"
+        },
+        "priority_level": {
+          "type": "integer"
+        },
+        "set": {
+          "$ref": "#/$defs/QoSSet"
+        },
+        "shape": {
+          "$ref": "#/$defs/Shape"
+        }
+      },
+      "required": [
+        "class"
+      ],
+      "type": "object"
+    },
+    "PolicyMap": {
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/PolicyClass"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "classes"
+      ],
+      "type": "object"
+    },
+    "PortMatch": {
+      "additionalProperties": false,
+      "properties": {
+        "eq": {
+          "type": "integer"
+        },
+        "gt": {
+          "type": "integer"
+        },
+        "lt": {
+          "type": "integer"
+        },
+        "range": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "PortSTP": {
+      "additionalProperties": false,
+      "properties": {
+        "bpduguard": {
+          "type": "boolean"
+        },
+        "portfast": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "PortSecurity": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_mac": {
+          "type": "integer"
+        },
+        "sticky": {
+          "type": "boolean"
+        },
+        "violation": {
+          "enum": [
+            "protect",
+            "restrict",
+            "shutdown"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PrefixList": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/PrefixListEntry"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "PrefixListEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "permit",
+            "deny"
+          ],
+          "type": "string"
+        },
+        "ge": {
+          "type": "integer"
+        },
+        "le": {
+          "type": "integer"
+        },
+        "prefix": {
+          "type": "string",
+          "x-ciscoctl-format": "prefix"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq",
+        "action",
+        "prefix"
+      ],
+      "type": "object"
+    },
+    "PrefixSID": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "interface": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "interface",
+        "index"
+      ],
+      "type": "object"
+    },
+    "PrivateVLAN": {
+      "additionalProperties": false,
+      "properties": {
+        "associations": {
+          "items": {
+            "type": "integer",
+            "x-ciscoctl-format": "vlan"
+          },
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "primary",
+            "isolated",
+            "community"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "QoS": {
+      "additionalProperties": false,
+      "properties": {
+        "class_maps": {
+          "items": {
+            "$ref": "#/$defs/ClassMap"
+          },
+          "type": "array"
+        },
+        "policy_maps": {
+          "items": {
+            "$ref": "#/$defs/PolicyMap"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "QoSSet": {
+      "additionalProperties": false,
+      "properties": {
+        "cos": {
+          "type": "integer"
+        },
+        "dscp": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Redistribute": {
+      "additionalProperties": false,
+      "properties": {
+        "process": {
+          "type": "integer"
+        },
+        "protocol": {
+          "enum": [
+            "connected",
+            "static",
+            "ospf",
+            "eigrp",
+            "bgp",
+            "isis"
+          ],
+          "type": "string"
+        },
+        "route_map": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "protocol"
+      ],
+      "type": "object"
+    },
+    "RouteMap": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/RouteMapEntry"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "RouteMapEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "permit",
+            "deny"
+          ],
+          "type": "string"
+        },
+        "match": {
+          "$ref": "#/$defs/RouteMapMatch"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "set": {
+          "$ref": "#/$defs/RouteMapSet"
+        }
+      },
+      "required": [
+        "seq",
+        "action"
+      ],
+      "type": "object"
+    },
+    "RouteMapMatch": {
+      "additionalProperties": false,
+      "properties": {
+        "acl": {
+          "type": "string"
+        },
+        "as_path_list": {
+          "type": "string"
+        },
+        "community_list": {
+          "type": "string"
+        },
+        "prefix_list": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "RouteMapSet": {
+      "additionalProperties": false,
+      "properties": {
+        "as_path_prepend": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "community": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "local_preference": {
+          "type": "integer"
+        },
+        "med": {
+          "type": "integer"
+        },
+        "next_hop": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "tag": {
+          "type": "integer"
+        },
+        "weight": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "RouteTargets": {
+      "additionalProperties": false,
+      "properties": {
+        "export": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "import": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Routing": {
+      "additionalProperties": false,
+      "properties": {
+        "bgp": {
+          "$ref": "#/$defs/BGP"
+        },
+        "eigrp": {
+          "items": {
+            "$ref": "#/$defs/EIGRP"
+          },
+          "type": "array"
+        },
+        "fhrp_tracking": {
+          "$ref": "#/$defs/Tracking"
+        },
+        "ip_routing": {
+          "type": "boolean"
+        },
+        "ipv6_routing": {
+          "type": "boolean"
+        },
+        "isis": {
+          "items": {
+            "$ref": "#/$defs/ISIS"
+          },
+          "type": "array"
+        },
+        "mpls": {
+          "$ref": "#/$defs/MPLS"
+        },
+        "multicast": {
+          "$ref": "#/$defs/Multicast"
+        },
+        "ospf": {
+          "items": {
+            "$ref": "#/$defs/OSPF"
+          },
+          "type": "array"
+        },
+        "ospfv3": {
+          "items": {
+            "$ref": "#/$defs/OSPF"
+          },
+          "type": "array"
+        },
+        "policy": {
+          "$ref": "#/$defs/Policy"
+        },
+        "segment_routing": {
+          "$ref": "#/$defs/SegmentRouting"
+        },
+        "static_routes": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/StaticRoute"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/StaticRoute"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "vrfs": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/VRF"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/VRF"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "SFlow": {
+      "additionalProperties": false,
+      "properties": {
+        "collector": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "sampling_rate": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "collector"
+      ],
+      "type": "object"
+    },
+    "SLASchedule": {
+      "additionalProperties": false,
+      "properties": {
+        "life": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SNMP": {
+      "additionalProperties": false,
+      "properties": {
+        "communities": {
+          "items": {
+            "$ref": "#/$defs/SNMPCommunity"
+          },
+          "type": "array"
+        },
+        "contact": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "trap_hosts": {
+          "items": {
+            "$ref": "#/$defs/SNMPTrapHost"
+          },
+          "type": "array"
+        },
+        "traps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "v3_groups": {
+          "items": {
+            "$ref": "#/$defs/SNMPGroup"
+          },
+          "type": "array"
+        },
+        "v3_users": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SNMPUser"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/SNMPUser"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "views": {
+          "items": {
+            "$ref": "#/$defs/SNMPView"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "SNMPCommunity": {
+      "additionalProperties": false,
+      "properties": {
+        "access": {
+          "enum": [
+            "ro",
+            "rw"
+          ],
+          "type": "string"
+        },
+        "acl": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        }
+      },
+      "required": [
+        "name",
+        "access"
+      ],
+      "type": "object"
+    },
+    "SNMPGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "read_view": {
+          "type": "string"
+        },
+        "security": {
+          "enum": [
+            "noauth",
+            "auth",
+            "priv"
+          ],
+          "type": "string"
+        },
+        "write_view": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "security"
+      ],
+      "type": "object"
+    },
+    "SNMPKey": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "protocol": {
+          "enum": [
+            "md5",
+            "sha",
+            "sha-256",
+            "sha-384",
+            "sha-512",
+            "des",
+            "3des",
+            "aes128",
+            "aes192",
+            "aes256"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "protocol",
+        "key"
+      ],
+      "type": "object"
+    },
+    "SNMPTrapHost": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "community": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "security": {
+          "enum": [
+            "noauth",
+            "auth",
+            "priv"
+          ],
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "version": {
+          "enum": [
+            "2c",
+            "3"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "version"
+      ],
+      "type": "object"
+    },
+    "SNMPUser": {
+      "additionalProperties": false,
+      "properties": {
+        "auth": {
+          "$ref": "#/$defs/SNMPKey"
+        },
+        "group": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "priv": {
+          "$ref": "#/$defs/SNMPKey"
+        }
+      },
+      "required": [
+        "name",
+        "group"
+      ],
+      "type": "object"
+    },
+    "SNMPView": {
+      "additionalProperties": false,
+      "properties": {
+        "included": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "oid": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "oid"
+      ],
+      "type": "object"
+    },
+    "SPAN": {
+      "additionalProperties": false,
+      "properties": {
+        "destination": {
+          "type": "string"
+        },
+        "session": {
+          "type": "integer"
+        },
+        "source": {
+          "items": {
+            "$ref": "#/$defs/SPANSource"
+          },
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "local",
+            "rspan",
+            "erspan-source",
+            "erspan-destination"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "session",
+        "type",
+        "source",
+        "destination"
+      ],
+      "type": "object"
+    },
+    "SPANSource": {
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "enum": [
+            "rx",
+            "tx",
+            "both"
+          ],
+          "type": "string"
+        },
+        "interface": {
+          "type": "string"
+        },
+        "vlan": {
+          "type": "integer",
+          "x-ciscoctl-format": "vlan"
+        }
+      },
+      "type": "object"
+    },
+    "SSH": {
+      "additionalProperties": false,
+      "properties": {
+        "retries": {
+          "type": "integer"
+        },
+        "source_interface": {
+          "type": "string"
+        },
+        "timeout_s": {
+          "type": "integer"
+        },
+        "version": {
+          "enum": [
+            2
+          ],
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "STPPriority": {
+      "additionalProperties": false,
+      "properties": {
+        "priority": {
+          "type": "integer"
+        },
+        "vlans": {
+          "type": "string",
+          "x-ciscoctl-format": "vlanlist"
+        }
+      },
+      "required": [
+        "vlans"
+      ],
+      "type": "object"
+    },
+    "Security": {
+      "additionalProperties": false,
+      "properties": {
+        "acls": {
+          "items": {
+            "$ref": "#/$defs/ACL"
+          },
+          "type": "array"
+        },
+        "copp": {
+          "$ref": "#/$defs/CoPP"
+        },
+        "object_groups": {
+          "items": {
+            "$ref": "#/$defs/ObjectGroup"
+          },
+          "type": "array"
+        },
+        "pki_trustpoints": {
+          "items": {
+            "$ref": "#/$defs/Trustpoint"
+          },
+          "type": "array"
+        },
+        "urpf": {
+          "items": {
+            "$ref": "#/$defs/URPF"
+          },
+          "type": "array"
+        },
+        "zone_firewall": {
+          "$ref": "#/$defs/ZoneFirewall"
+        }
+      },
+      "type": "object"
+    },
+    "SegmentRouting": {
+      "additionalProperties": false,
+      "properties": {
+        "global_block": {
+          "type": "string"
+        },
+        "prefix_sids": {
+          "items": {
+            "$ref": "#/$defs/PrefixSID"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ServerSet": {
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "items": {
+            "$ref": "#/$defs/AAAGroup"
+          },
+          "type": "array"
+        },
+        "servers": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AAAServer"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/AAAServer"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Services": {
+      "additionalProperties": false,
+      "properties": {
+        "dhcp_relay": {
+          "$ref": "#/$defs/DHCPRelay"
+        },
+        "dhcp_server": {
+          "$ref": "#/$defs/DHCPServer"
+        },
+        "ntp": {
+          "$ref": "#/$defs/NTP"
+        },
+        "snmp": {
+          "$ref": "#/$defs/SNMP"
+        },
+        "syslog": {
+          "$ref": "#/$defs/Syslog"
+        }
+      },
+      "type": "object"
+    },
+    "Shape": {
+      "additionalProperties": false,
+      "properties": {
+        "average_bps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "average_bps"
+      ],
+      "type": "object"
+    },
+    "SpanningTree": {
+      "additionalProperties": false,
+      "properties": {
+        "bpduguard_default": {
+          "type": "boolean"
+        },
+        "loopguard_default": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "pvst",
+            "rapid-pvst",
+            "mst"
+          ],
+          "type": "string"
+        },
+        "portfast_default": {
+          "type": "boolean"
+        },
+        "priorities": {
+          "items": {
+            "$ref": "#/$defs/STPPriority"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "StackMember": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "priority": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "type": "object"
+    },
+    "Stacking": {
+      "additionalProperties": false,
+      "properties": {
+        "members": {
+          "items": {
+            "$ref": "#/$defs/StackMember"
+          },
+          "type": "array"
+        },
+        "stackwise_virtual": {
+          "$ref": "#/$defs/StackwiseVirtual"
+        }
+      },
+      "type": "object"
+    },
+    "StackwiseVirtual": {
+      "additionalProperties": false,
+      "properties": {
+        "dad_links": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "domain": {
+          "type": "integer"
+        },
+        "links": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "domain"
+      ],
+      "type": "object"
+    },
+    "StaticMAC": {
+      "additionalProperties": false,
+      "properties": {
+        "interface": {
+          "type": "string"
+        },
+        "mac": {
+          "type": "string",
+          "x-ciscoctl-format": "mac"
+        },
+        "vlan": {
+          "type": "integer",
+          "x-ciscoctl-format": "vlan"
+        }
+      },
+      "required": [
+        "mac",
+        "vlan",
+        "interface"
+      ],
+      "type": "object"
+    },
+    "StaticNAT": {
+      "additionalProperties": false,
+      "properties": {
+        "global_port": {
+          "type": "integer"
+        },
+        "inside_global": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        },
+        "inside_local": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        },
+        "local_port": {
+          "type": "integer"
+        },
+        "protocol": {
+          "enum": [
+            "tcp",
+            "udp"
+          ],
+          "type": "string"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "inside_local",
+        "inside_global"
+      ],
+      "type": "object"
+    },
+    "StaticRoute": {
+      "additionalProperties": false,
+      "properties": {
+        "distance": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "next_hop": {
+          "type": "string",
+          "x-ciscoctl-format": "nexthop"
+        },
+        "prefix": {
+          "type": "string",
+          "x-ciscoctl-format": "prefix"
+        },
+        "track": {
+          "type": "integer"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "prefix",
+        "next_hop"
+      ],
+      "type": "object"
+    },
+    "StormControl": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "trap",
+            "shutdown"
+          ],
+          "type": "string"
+        },
+        "broadcast_pct": {
+          "type": "number"
+        },
+        "multicast_pct": {
+          "type": "number"
+        },
+        "unicast_pct": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "SummerTime": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "recurring": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Syslog": {
+      "additionalProperties": false,
+      "properties": {
+        "buffered": {
+          "$ref": "#/$defs/SyslogBuffer"
+        },
+        "console": {
+          "enum": [
+            "emergencies",
+            "alerts",
+            "critical",
+            "errors",
+            "warnings",
+            "notifications",
+            "informational",
+            "debugging",
+            "disable"
+          ],
+          "type": "string"
+        },
+        "hosts": {
+          "oneOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SyslogHost"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/SyslogHost"
+                  },
+                  "type": "array"
+                },
+                "managed": {
+                  "enum": [
+                    "full",
+                    "merge"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "severity": {
+          "enum": [
+            "emergencies",
+            "alerts",
+            "critical",
+            "errors",
+            "warnings",
+            "notifications",
+            "informational",
+            "debugging"
+          ],
+          "type": "string"
+        },
+        "source_interface": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SyslogBuffer": {
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "enum": [
+            "emergencies",
+            "alerts",
+            "critical",
+            "errors",
+            "warnings",
+            "notifications",
+            "informational",
+            "debugging"
+          ],
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "SyslogHost": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "severity": {
+          "enum": [
+            "emergencies",
+            "alerts",
+            "critical",
+            "errors",
+            "warnings",
+            "notifications",
+            "informational",
+            "debugging"
+          ],
+          "type": "string"
+        },
+        "transport": {
+          "enum": [
+            "udp",
+            "tcp",
+            "tls"
+          ],
+          "type": "string"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "address"
+      ],
+      "type": "object"
+    },
+    "System": {
+      "additionalProperties": false,
+      "properties": {
+        "archive": {
+          "$ref": "#/$defs/Archive"
+        },
+        "banners": {
+          "$ref": "#/$defs/Banners"
+        },
+        "domain_lookup": {
+          "type": "boolean"
+        },
+        "domain_name": {
+          "type": "string"
+        },
+        "hostname": {
+          "type": "string",
+          "x-ciscoctl-format": "hostname"
+        },
+        "name_servers": {
+          "items": {
+            "type": "string",
+            "x-ciscoctl-format": "ip"
+          },
+          "type": "array"
+        },
+        "services": {
+          "$ref": "#/$defs/SystemServices"
+        },
+        "timezone": {
+          "$ref": "#/$defs/Timezone"
+        }
+      },
+      "type": "object"
+    },
+    "SystemServices": {
+      "additionalProperties": false,
+      "properties": {
+        "password_encryption": {
+          "type": "boolean"
+        },
+        "timestamps_debug": {
+          "enum": [
+            "datetime",
+            "datetime-msec",
+            "uptime"
+          ],
+          "type": "string"
+        },
+        "timestamps_log": {
+          "enum": [
+            "datetime",
+            "datetime-msec",
+            "uptime"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "device": {
+          "type": "string",
+          "x-ciscoctl-format": "hostname"
+        },
+        "license": {
+          "type": "string"
+        },
+        "mgmt_address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "mgmt_vrf": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "autonomous",
+            "controller"
+          ],
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "platform": {
+          "enum": [
+            "iosxe",
+            "nxos",
+            "iosxr",
+            "ios"
+          ],
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "serial": {
+          "type": "string"
+        },
+        "site": {
+          "type": "string"
+        },
+        "software_version": {
+          "type": "string",
+          "x-ciscoctl-format": "version"
+        },
+        "tls_insecure": {
+          "type": "boolean"
+        },
+        "transport_preference": {
+          "items": {
+            "enum": [
+              "restconf",
+              "netconf",
+              "gnmi",
+              "nxapi-rest",
+              "nxapi-cli",
+              "sshcli"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "device",
+        "region",
+        "platform",
+        "model",
+        "software_version",
+        "mgmt_address"
+      ],
+      "type": "object"
+    },
+    "Telemetry": {
+      "additionalProperties": false,
+      "properties": {
+        "subscriptions": {
+          "items": {
+            "$ref": "#/$defs/TelemetrySubscription"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "TelemetryReceiver": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "protocol": {
+          "enum": [
+            "grpc-tcp",
+            "grpc-tls",
+            "netconf"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "port",
+        "protocol"
+      ],
+      "type": "object"
+    },
+    "TelemetrySubscription": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "period_cs": {
+          "type": "integer"
+        },
+        "receiver": {
+          "$ref": "#/$defs/TelemetryReceiver"
+        },
+        "xpath": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "xpath",
+        "period_cs",
+        "receiver"
+      ],
+      "type": "object"
+    },
+    "Timezone": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "offset_hours": {
+          "type": "integer"
+        },
+        "summer_time": {
+          "$ref": "#/$defs/SummerTime"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Toggle": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "TrackObject": {
+      "additionalProperties": false,
+      "properties": {
+        "delay_down_s": {
+          "type": "integer"
+        },
+        "delay_up_s": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "interface": {
+          "type": "string"
+        },
+        "sla": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "reachability",
+            "state",
+            "line-protocol"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "ip-sla",
+            "interface",
+            "route"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "type": "object"
+    },
+    "TrackRef": {
+      "additionalProperties": false,
+      "properties": {
+        "decrement": {
+          "type": "integer"
+        },
+        "object": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "object"
+      ],
+      "type": "object"
+    },
+    "Tracking": {
+      "additionalProperties": false,
+      "properties": {
+        "ip_sla": {
+          "items": {
+            "$ref": "#/$defs/IPSLA"
+          },
+          "type": "array"
+        },
+        "track": {
+          "items": {
+            "$ref": "#/$defs/TrackObject"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "TransformSet": {
+      "additionalProperties": false,
+      "properties": {
+        "esp": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "tunnel",
+            "transport"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "esp"
+      ],
+      "type": "object"
+    },
+    "Trustpoint": {
+      "additionalProperties": false,
+      "properties": {
+        "certificate": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "enrollment": {
+          "enum": [
+            "terminal",
+            "url",
+            "self-signed"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "private_key": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Tunnel": {
+      "additionalProperties": false,
+      "properties": {
+        "destination": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "ipsec_profile": {
+          "type": "string"
+        },
+        "keepalive": {
+          "$ref": "#/$defs/Keepalive"
+        },
+        "nhrp": {
+          "$ref": "#/$defs/NHRP"
+        },
+        "source": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "gre",
+            "ipsec-vti",
+            "dmvpn"
+          ],
+          "type": "string"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "source"
+      ],
+      "type": "object"
+    },
+    "URPF": {
+      "additionalProperties": false,
+      "properties": {
+        "interface": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "strict",
+            "loose"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "interface",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "User": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "privilege": {
+          "type": "integer"
+        },
+        "role": {
+          "type": "string"
+        },
+        "secret": {
+          "type": "string",
+          "x-ciscoctl-secret": true
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "VLAN": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer",
+          "x-ciscoctl-format": "vlan"
+        },
+        "name": {
+          "type": "string"
+        },
+        "private_vlan": {
+          "$ref": "#/$defs/PrivateVLAN"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspend"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "VNI": {
+      "additionalProperties": false,
+      "properties": {
+        "ingress_replication": {
+          "type": "boolean"
+        },
+        "multicast_group": {
+          "type": "string",
+          "x-ciscoctl-format": "ipv4"
+        },
+        "vlan": {
+          "type": "integer",
+          "x-ciscoctl-format": "vlan"
+        },
+        "vni": {
+          "type": "integer"
+        },
+        "vrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "vni"
+      ],
+      "type": "object"
+    },
+    "VPC": {
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "type": "integer"
+        },
+        "keepalive_vrf": {
+          "type": "string"
+        },
+        "peer_keepalive": {
+          "type": "string",
+          "x-ciscoctl-format": "ip"
+        },
+        "peer_link": {
+          "type": "string"
+        },
+        "role_priority": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "domain",
+        "peer_keepalive",
+        "peer_link"
+      ],
+      "type": "object"
+    },
+    "VPN": {
+      "additionalProperties": false,
+      "properties": {
+        "flexvpn": {
+          "$ref": "#/$defs/FlexVPN"
+        },
+        "ikev2": {
+          "$ref": "#/$defs/IKEv2"
+        },
+        "ipsec": {
+          "$ref": "#/$defs/IPsec"
+        }
+      },
+      "type": "object"
+    },
+    "VRF": {
+      "additionalProperties": false,
+      "properties": {
+        "address_families": {
+          "items": {
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "rd": {
+          "type": "string"
+        },
+        "route_targets": {
+          "$ref": "#/$defs/RouteTargets"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "VTYLine": {
+      "additionalProperties": false,
+      "properties": {
+        "access_class_in": {
+          "type": "string"
+        },
+        "exec_timeout_min": {
+          "type": "integer"
+        },
+        "range": {
+          "type": "string"
+        },
+        "transport_input": {
+          "items": {
+            "enum": [
+              "ssh",
+              "telnet",
+              "none"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "range"
+      ],
+      "type": "object"
+    },
+    "VXLANEVPN": {
+      "additionalProperties": false,
+      "properties": {
+        "anycast_gateway_mac": {
+          "type": "string",
+          "x-ciscoctl-format": "mac"
+        },
+        "source_interface": {
+          "type": "string"
+        },
+        "vnis": {
+          "items": {
+            "$ref": "#/$defs/VNI"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_interface"
+      ],
+      "type": "object"
+    },
+    "Visibility": {
+      "additionalProperties": false,
+      "properties": {
+        "netflow": {
+          "$ref": "#/$defs/NetFlow"
+        },
+        "sflow": {
+          "$ref": "#/$defs/SFlow"
+        },
+        "span": {
+          "items": {
+            "$ref": "#/$defs/SPAN"
+          },
+          "type": "array"
+        },
+        "telemetry": {
+          "$ref": "#/$defs/Telemetry"
+        }
+      },
+      "type": "object"
+    },
+    "ZoneFirewall": {
+      "additionalProperties": false,
+      "properties": {
+        "policies": {
+          "items": {
+            "$ref": "#/$defs/ZonePolicy"
+          },
+          "type": "array"
+        },
+        "zone_members": {
+          "items": {
+            "$ref": "#/$defs/ZoneMember"
+          },
+          "type": "array"
+        },
+        "zone_pairs": {
+          "items": {
+            "$ref": "#/$defs/ZonePair"
+          },
+          "type": "array"
+        },
+        "zones": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ZoneMember": {
+      "additionalProperties": false,
+      "properties": {
+        "interface": {
+          "type": "string"
+        },
+        "zone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "interface",
+        "zone"
+      ],
+      "type": "object"
+    },
+    "ZonePair": {
+      "additionalProperties": false,
+      "properties": {
+        "destination": {
+          "type": "string"
+        },
+        "policy": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "destination",
+        "policy"
+      ],
+      "type": "object"
+    },
+    "ZonePolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/ZonePolicyClass"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "classes"
+      ],
+      "type": "object"
+    },
+    "ZonePolicyClass": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "inspect",
+            "pass",
+            "drop"
+          ],
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "class",
+        "action"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://ciscoctl.local/schema/v1/configset.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "type": "string"
+    },
+    "devices": {
+      "items": {
+        "$ref": "#/$defs/Device"
+      },
+      "type": "array"
+    },
+    "groups": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Intent"
+      },
+      "type": "object"
+    },
+    "kind": {
+      "enum": [
+        "ConfigSet"
+      ],
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "devices"
+  ],
+  "title": "ciscoctl ConfigSet v1",
+  "type": "object"
+}

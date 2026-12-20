@@ -23,3 +23,15 @@ The root module stays at `go 1.24` with only library dependencies.
 ## Rejected
 
 - `tool` directives in the root `go.mod` (the plan): forces Go 1.27 and tool deps on every importer.
+
+## Amendment (2026-12-19, ADR-0013 follow-up)
+
+The root module now declares `go 1.26.0`. The validator gRPC API needs
+`google.golang.org/grpc`; every grpc release without a known vulnerability
+pulls `golang.org/x/net` v0.64.0 or later, which requires Go 1.26. The last
+grpc that kept Go 1.24 (v1.75.1) failed `govulncheck` with nine findings.
+Safety outranks importer convenience (ADR-0012), so the directive rose.
+Library importers need a Go 1.26 toolchain (Go fetches it automatically
+with `GOTOOLCHAIN=auto`); the library still imports only stdlib and yaml.v3.
+Splitting servers into their own module would restore 1.24 for importers;
+not done, as it doubles module upkeep.

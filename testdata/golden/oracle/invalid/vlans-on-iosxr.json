@@ -1,0 +1,47 @@
+{
+  "report": {
+    "valid": false,
+    "strict": false,
+    "schema_version": "v1",
+    "validator_version": "v0.1.0-dev",
+    "errors": 1,
+    "warnings": 1,
+    "devices": [
+      {
+        "device": "r1",
+        "region": "us-east4",
+        "platform": "iosxr",
+        "model": "ASR-9901",
+        "software_version": "7.11.2",
+        "model_profile": "asr-9901",
+        "profile_verified": false,
+        "in_scope": true,
+        "resolved_sha256": "1cafe68dabf606e8f0d2db18330ba367da9deeea08481e98f6c00554a3c82f7f",
+        "errors": 1,
+        "warnings": 1
+      }
+    ],
+    "issues": [
+      {
+        "code": "CV3002",
+        "severity": "error",
+        "device": "r1",
+        "path": "devices[0].intent.layer2.vlans",
+        "message": "layer2.vlans is not available on iosxr (available on: iosxe, nxos, ios)"
+      },
+      {
+        "code": "CV5101",
+        "severity": "warning",
+        "device": "r1",
+        "path": "devices[0].intent.layer2.vlans",
+        "message": "ASR-9901 cannot run layer2.vlans (profile lists layer2 as unsupported) (model profile asr-9901 not yet verified against its datasheet)"
+      }
+    ]
+  },
+  "hashes": [
+    {
+      "device": "r1",
+      "hash": "1cafe68dabf606e8f0d2db18330ba367da9deeea08481e98f6c00554a3c82f7f"
+    }
+  ]
+}

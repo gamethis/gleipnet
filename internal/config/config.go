@@ -21,6 +21,7 @@ const EnvPrefix = "CISCOCTL_"
 // Server holds settings shared by every server mode.
 type Server struct {
 	Listen          string        `yaml:"listen"`
+	GRPCListen      string        `yaml:"grpc_listen"`
 	TLSCert         string        `yaml:"tls_cert"`
 	TLSKey          string        `yaml:"tls_key"`
 	ClientCA        string        `yaml:"client_ca"`

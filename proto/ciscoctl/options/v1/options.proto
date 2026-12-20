@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+// Package ciscoctl.options.v1 defines the custom options that carry ciscoctl's
+// schema rules on the config model. The protoc-gen-ciscoctl plugin reads them
+// to generate the Go types in package spec and their struct tags.
+package ciscoctl.options.v1;
+
+import "google/protobuf/descriptor.proto";
+
+option go_package = "ciscoctl.local/ciscoctl/tools/protoc-gen-ciscoctl/optionspb";
+
+// FieldRules are the schema rules for one config field.
+message FieldRules {
+  // The field must be present and non-empty. Missing it is CV1005.
+  bool required = 1;
+  // The value must be unique within its list (CV2003).
+  bool key = 2;
+  // The value must be a secret reference (env://, file://, vault://, gsm://),
+  // never a literal (CV2004).
+  bool secret = 3;
+  // Value format checked by the validator: ip, ipv4, cidr, prefix, vlan,
+  // vlanlist, mac, hostname, nexthop or version.
+  string fmt = 4;
+  // Keep the field in JSON output even when it holds the zero value.
+  bool keep_zero = 5;
+  // Go field name when the default derived from the proto name differs.
+  string go_name = 6;
+  // Generate the message field as a value, not a pointer.
+  bool embed = 7;
+  // Generate a repeated field as a Managed list, written either as a plain
+  // list or as {managed: full|merge, items: [...]}.
+  bool managed = 8;
+  // Allowed values of an integer field, separated by "|".
+  string int_enum = 9;
+  // Key spelled in config files when it is not the snake_case field name
+  // (only apiVersion).
+  string name = 10;
+}
+
+// MessageRules are generation hints for one config message.
+message MessageRules {
+  // Go type name when it differs from the message name.
+  string go_name = 1;
+}
+
+// EnumValueRules carry how an enum value is spelled in YAML and JSON.
+message EnumValueRules {
+  // The spelling used in config files, e.g. "rapid-pvst".
+  string yaml = 1;
+}
+
+extend google.protobuf.FieldOptions {
+  // Schema rules for a config field.
+  FieldRules field = 51001;
+}
+
+extend google.protobuf.MessageOptions {
+  // Generation hints for a config message.
+  MessageRules message = 51002;
+}
+
+extend google.protobuf.EnumValueOptions {
+  // YAML spelling of an enum value.
+  EnumValueRules value = 51003;
+}

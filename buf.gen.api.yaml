@@ -1,0 +1,15 @@
+# Step 3 of task generate: gRPC API stubs for internal servers (ADR-0013).
+# protoc-gen-go runs from the root module so its version matches the
+# protobuf runtime the binary links. Local plugins only.
+version: v2
+inputs:
+  - directory: proto
+    paths:
+      - proto/ciscoctl/validator
+plugins:
+  - local: [go, run, google.golang.org/protobuf/cmd/protoc-gen-go]
+    out: internal/gen/validatorv1
+    opt: module=ciscoctl.local/ciscoctl/internal/gen/validatorv1
+  - local: [go, tool, -modfile=tools/go.mod, protoc-gen-go-grpc]
+    out: internal/gen/validatorv1
+    opt: module=ciscoctl.local/ciscoctl/internal/gen/validatorv1

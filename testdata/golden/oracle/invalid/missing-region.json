@@ -1,0 +1,21 @@
+{
+  "report": {
+    "valid": false,
+    "strict": false,
+    "schema_version": "v1",
+    "validator_version": "v0.1.0-dev",
+    "errors": 1,
+    "warnings": 0,
+    "devices": [],
+    "issues": [
+      {
+        "code": "CV1005",
+        "severity": "error",
+        "path": "devices[0].target.region",
+        "line": 5,
+        "column": 13,
+        "message": "required field \"region\" is missing"
+      }
+    ]
+  }
+}
