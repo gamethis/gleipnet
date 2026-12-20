@@ -2,6 +2,13 @@
   <img src="docs/brand/logo-concept.svg" alt="Gleipnet logo: a ribbon through six network nodes binding a wolf paw" width="480">
 </p>
 
+<p align="center">
+  <a href="https://github.com/gamethis/gleipnet/actions/workflows/ci.yml"><img src="https://github.com/gamethis/gleipnet/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://gamethis.github.io/gleipnet/"><img src="https://github.com/gamethis/gleipnet/actions/workflows/pages.yml/badge.svg?branch=main" alt="Docs"></a>
+  <a href="https://github.com/gamethis/gleipnet/releases"><img src="https://img.shields.io/github/v/release/gamethis/gleipnet?include_prereleases&sort=semver" alt="Release"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/gamethis/gleipnet" alt="Go version"></a>
+</p>
+
 # Gleipnet
 
 A configuration layer for network devices from many vendors. You describe what
