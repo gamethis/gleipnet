@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 291 cases: 18 implemented, 273 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 327 cases: 18 implemented, 309 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -2106,7 +2106,7 @@ Phase 10 · level `lab` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** Validator with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has client_ca set and the caller a CA-signed client cert, because PUT is 403 without mTLS)
+- **Given:** Validator with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has config_api.auth set to token and the caller sends the bearer token, because PUT is 403 when no auth method is enabled)
 - **When:** start validator serve and read GET /v1/config
 - **Then:** each value is in force and GET /v1/config names its source
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
@@ -2116,7 +2116,7 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** the same key set to different values in all five forms and left unset; the server has client_ca set and the caller a CA-signed client cert for the PUT
+- **Given:** the same key set to different values in all five forms and left unset; the server has config_api.auth set to token and the caller sends the bearer token for the PUT
 - **When:** start validator serve, then PUT /v1/config
 - **Then:** the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
@@ -2146,9 +2146,9 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a running validator serve with client_ca set and a CA-signed client cert for the PUTs
-- **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
-- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and HTTP and gRPC give identical results
+- **Given:** a running validator serve with config_api.auth set to token and the bearer token sent on every PUT
+- **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root, config_api.auth, client_ca); PUT region, set or not
+- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region gives 409 naming region, whether or not it is set, because it is restart-only on every part; every error is application/problem+json with the request ID; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, with 422 giving INVALID_ARGUMENT and 409 giving FAILED_PRECONDITION, and the same values changed or kept
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.settings-runtime`
 
@@ -2156,19 +2156,19 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** settings including secret refs (env://, file://, vault://, gsm://) with registered real values
-- **When:** GET /v1/config over HTTP and the get call over gRPC
-- **Then:** each value shows its source; secrets show as their ref; no registered value appears; HTTP and gRPC answers are identical
+- **Given:** settings including secret refs (env://, file://, vault://, gsm://) with registered real values, among them config_api_token as a secret ref
+- **When:** GET /v1/config over HTTP and the get call over gRPC, with no config-API credential
+- **Then:** each value shows its source; secrets, config_api_token included, show as their ref; no registered value appears; the call works with no auth method enabled and with none sent, because GET is not gated; HTTP and gRPC answers are identical
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.settings-view`
 
-### ACC-SRV-007: Validator: runtime config changes need mTLS; otherwise 403
+### ACC-SRV-007: Validator: GET /v1/config is not gated, and PUT needs an enabled auth method; plain HTTP is refused under TLS
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** validator serve (a) with TLS and no client_ca, (b) with TLS and client_ca, (c) with insecure_http
-- **When:** call GET and PUT /v1/config over plain HTTP, over TLS with no client cert, with an untrusted client cert, and with a CA-signed client cert
-- **Then:** (a) GET works; PUT returns 403 and changes nothing. (b) plain HTTP is refused; no client cert or an untrusted one fails the handshake; a CA-signed client cert gets PUT through and the change applies. (c) GET works; PUT returns 403 and changes nothing
+- **Given:** validator serve (a) with TLS and no config_api.auth method, (b) with TLS and config_api.auth set to token, (c) with insecure_http and config_api.auth set to token
+- **When:** call GET and PUT /v1/config over plain HTTP and over TLS, with no credential and with the right bearer token; repeat the get and update calls over gRPC
+- **Then:** (a) GET works with no credential; PUT returns 403 with no credential and with the token, and changes nothing. (b) plain HTTP is refused; over TLS GET works with no credential, PUT with no credential gets 401, and PUT with the token applies the change. (c) GET works; PUT returns 403 even with the right token and changes nothing, because a bearer credential never crosses plain HTTP. Over gRPC, (a) and (c) give PERMISSION_DENIED and (b) gives UNAUTHENTICATED for the missing credential
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.settings-tls`
 
@@ -2176,9 +2176,9 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** the generated key list for Validator and docs/reference/settings.md
+- **Given:** the generated key list for Validator and docs/reference/settings.md, including config_api.auth, client_ca, oidc_issuer, oidc_audience, config_api_token and region
 - **When:** compare
-- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; the page is current
+- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference; region is optional here; the page is current
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.settings-forms`
 
@@ -2198,7 +2198,7 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** each backend fake; two writers racing on the same model catalog; then a backend fake that ignores preconditions
 - **When:** write concurrently; then start validator serve on the non-conditional backend
-- **Then:** create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up, never last-writer-wins
+- **Then:** create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up with exit 3, never last-writer-wins
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.storage-conditional`
 
@@ -2206,9 +2206,9 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT with a CA-signed client cert under client_ca)
+- **Given:** each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT by a caller passing the config_api.auth token method)
 - **When:** start validator serve and scan logs at trace; then point each cloud fake at a TLS certificate no trusted CA signed and read and write
-- **Then:** default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
+- **Then:** default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error, its problem+json detail nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.storage-credentials`
 
@@ -2218,7 +2218,7 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** validator serve doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other
 - **When:** GET /metrics
-- **Then:** gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
+- **Then:** gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason, and region where the part has one set (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
 - **Features:** `servers.validator.metrics-series`
 
@@ -2236,7 +2236,7 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has client_ca set and the caller a CA-signed client cert for the PUT
+- **Given:** log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has config_api.auth set to token and the caller sends the bearer token for the PUT
 - **When:** start validator serve, run gleip validate, PUT /v1/config to change levels
 - **Then:** each level filters as documented, and a log_levels entry overrides log_level for that component only; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level (including a change to error), and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
 - **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
@@ -2246,7 +2246,7 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** Publisher with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has client_ca set and the caller a CA-signed client cert, because PUT is 403 without mTLS)
+- **Given:** Publisher with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has config_api.auth set to token and the caller sends the bearer token, because PUT is 403 when no auth method is enabled)
 - **When:** start publisher serve and read GET /v1/config
 - **Then:** each value is in force and GET /v1/config names its source
 - **Features:** `servers.publisher.settings-sources`
@@ -2255,7 +2255,7 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** the same key set to different values in all five forms and left unset; the server has client_ca set and the caller a CA-signed client cert for the PUT
+- **Given:** the same key set to different values in all five forms and left unset; the server has config_api.auth set to token and the caller sends the bearer token for the PUT
 - **When:** start publisher serve, then PUT /v1/config
 - **Then:** the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
 - **Features:** `servers.publisher.settings-precedence`
@@ -2282,36 +2282,36 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** a running publisher serve with client_ca set and a CA-signed client cert for the PUTs
-- **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
-- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and HTTP and gRPC give identical results
+- **Given:** a running publisher serve with config_api.auth set to token and the bearer token sent on every PUT
+- **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root, config_api.auth, client_ca); PUT region, set or not
+- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region gives 409 naming region, whether or not it is set, because it is restart-only on every part; every error is application/problem+json with the request ID; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, with 422 giving INVALID_ARGUMENT and 409 giving FAILED_PRECONDITION, and the same values changed or kept
 - **Features:** `servers.publisher.settings-runtime`
 
 ### ACC-SRV-020: Publisher: GET /v1/config shows sources and never a resolved secret
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** settings including secret refs (env://, file://, vault://, gsm://) with registered real values
-- **When:** GET /v1/config over HTTP and the get call over gRPC
-- **Then:** each value shows its source; secrets show as their ref; no registered value appears; HTTP and gRPC answers are identical
+- **Given:** settings including secret refs (env://, file://, vault://, gsm://) with registered real values, among them config_api_token as a secret ref
+- **When:** GET /v1/config over HTTP and the get call over gRPC, with no config-API credential
+- **Then:** each value shows its source; secrets, config_api_token included, show as their ref; no registered value appears; the call works with no auth method enabled and with none sent, because GET is not gated; HTTP and gRPC answers are identical
 - **Features:** `servers.publisher.settings-view`
 
-### ACC-SRV-021: Publisher: runtime config changes need mTLS; otherwise 403
+### ACC-SRV-021: Publisher: GET /v1/config is not gated, and PUT needs an enabled auth method; plain HTTP is refused under TLS
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** publisher serve (a) with TLS and no client_ca, (b) with TLS and client_ca, (c) with insecure_http
-- **When:** call GET and PUT /v1/config over plain HTTP, over TLS with no client cert, with an untrusted client cert, and with a CA-signed client cert
-- **Then:** (a) GET works; PUT returns 403 and changes nothing. (b) plain HTTP is refused; no client cert or an untrusted one fails the handshake; a CA-signed client cert gets PUT through and the change applies. (c) GET works; PUT returns 403 and changes nothing
+- **Given:** publisher serve (a) with TLS and no config_api.auth method, (b) with TLS and config_api.auth set to token, (c) with insecure_http and config_api.auth set to token
+- **When:** call GET and PUT /v1/config over plain HTTP and over TLS, with no credential and with the right bearer token; repeat the get and update calls over gRPC
+- **Then:** (a) GET works with no credential; PUT returns 403 with no credential and with the token, and changes nothing. (b) plain HTTP is refused; over TLS GET works with no credential, PUT with no credential gets 401, and PUT with the token applies the change. (c) GET works; PUT returns 403 even with the right token and changes nothing, because a bearer credential never crosses plain HTTP. Over gRPC, (a) and (c) give PERMISSION_DENIED and (b) gives UNAUTHENTICATED for the missing credential
 - **Features:** `servers.publisher.settings-tls`
 
 ### ACC-SRV-022: Publisher: every key has all five forms and matches the settings reference
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** the generated key list for Publisher and docs/reference/settings.md
+- **Given:** the generated key list for Publisher and docs/reference/settings.md, including config_api.auth, client_ca, oidc_issuer, oidc_audience, config_api_token and region
 - **When:** compare
-- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; the page is current
+- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference; region is optional here; the page is current
 - **Features:** `servers.publisher.settings-forms`
 
 ### ACC-SRV-023: Publisher: every storage scheme works as source and output
@@ -2329,16 +2329,16 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** each backend fake; two writers racing on the same bundle; then a backend fake that ignores preconditions
 - **When:** write concurrently; then start publisher serve on the non-conditional backend
-- **Then:** create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up, never last-writer-wins
+- **Then:** create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up with exit 3, never last-writer-wins
 - **Features:** `servers.publisher.storage-conditional`
 
 ### ACC-SRV-025: Publisher: storage credentials come only from the default chain or env and file refs
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT with a CA-signed client cert under client_ca)
+- **Given:** each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT by a caller passing the config_api.auth token method)
 - **When:** start publisher serve and scan logs at trace; then point each cloud fake at a TLS certificate no trusted CA signed and read and write
-- **Then:** default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
+- **Then:** default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error, its problem+json detail nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
 - **Features:** `servers.publisher.storage-credentials`
 
 ### ACC-SRV-026: Publisher: read, write, byte and duration series exist per kind, backend and result, with bounded labels
@@ -2347,7 +2347,7 @@ Phase 2 · level `fake` · **planned**
 
 - **Given:** publisher serve doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other
 - **When:** GET /metrics
-- **Then:** gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
+- **Then:** gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason, and region where the part has one set (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
 - **Features:** `servers.publisher.metrics-series`
 
 ### ACC-SRV-027: Publisher: a CLI run writes its metrics to --metrics-file
@@ -2363,7 +2363,7 @@ Phase 2 · level `fake` · **planned**
 
 Phase 2 · level `fake` · **planned**
 
-- **Given:** log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has client_ca set and the caller a CA-signed client cert for the PUT
+- **Given:** log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has config_api.auth set to token and the caller sends the bearer token for the PUT
 - **When:** start publisher serve, run gleip publish, PUT /v1/config to change levels
 - **Then:** each level filters as documented, and a log_levels entry overrides log_level for that component only; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level (including a change to error), and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
 - **Features:** `servers.publisher.logging`
@@ -2372,7 +2372,7 @@ Phase 2 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** Executor with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has client_ca set and the caller a CA-signed client cert, because PUT is 403 without mTLS)
+- **Given:** Executor with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has config_api.auth set to token and the caller sends the bearer token, because PUT is 403 when no auth method is enabled)
 - **When:** start executor serve --region r and read GET /v1/config
 - **Then:** each value is in force and GET /v1/config names its source
 - **Features:** `servers.executor.settings-sources`
@@ -2381,7 +2381,7 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** the same key set to different values in all five forms and left unset; the server has client_ca set and the caller a CA-signed client cert for the PUT
+- **Given:** the same key set to different values in all five forms and left unset; the server has config_api.auth set to token and the caller sends the bearer token for the PUT
 - **When:** start executor serve --region r, then PUT /v1/config
 - **Then:** the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
 - **Features:** `servers.executor.settings-precedence`
@@ -2408,36 +2408,36 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** a running executor serve --region r with client_ca set and a CA-signed client cert for the PUTs
-- **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
-- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and HTTP and gRPC give identical results
+- **Given:** a running executor serve --region r with config_api.auth set to token and the bearer token sent on every PUT
+- **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root, config_api.auth, client_ca); PUT region, set or not
+- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region gives 409 naming region, whether or not it is set, because it is restart-only on every part; every error is application/problem+json with the request ID; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, with 422 giving INVALID_ARGUMENT and 409 giving FAILED_PRECONDITION, and the same values changed or kept
 - **Features:** `servers.executor.settings-runtime`
 
 ### ACC-SRV-034: Executor: GET /v1/config shows sources and never a resolved secret
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** settings including secret refs (env://, file://, vault://, gsm://) with registered real values
-- **When:** GET /v1/config over HTTP and the get call over gRPC
-- **Then:** each value shows its source; secrets show as their ref; no registered value appears; HTTP and gRPC answers are identical
+- **Given:** settings including secret refs (env://, file://, vault://, gsm://) with registered real values, among them config_api_token as a secret ref
+- **When:** GET /v1/config over HTTP and the get call over gRPC, with no config-API credential
+- **Then:** each value shows its source; secrets, config_api_token included, show as their ref; no registered value appears; the call works with no auth method enabled and with none sent, because GET is not gated; HTTP and gRPC answers are identical
 - **Features:** `servers.executor.settings-view`
 
-### ACC-SRV-035: Executor: runtime config changes need mTLS; otherwise 403
+### ACC-SRV-035: Executor: GET /v1/config is not gated, and PUT needs an enabled auth method; plain HTTP is refused under TLS
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** executor serve --region r (a) with TLS and no client_ca, (b) with TLS and client_ca, (c) with insecure_http
-- **When:** call GET and PUT /v1/config over plain HTTP, over TLS with no client cert, with an untrusted client cert, and with a CA-signed client cert
-- **Then:** (a) GET works; PUT returns 403 and changes nothing. (b) plain HTTP is refused; no client cert or an untrusted one fails the handshake; a CA-signed client cert gets PUT through and the change applies. (c) GET works; PUT returns 403 and changes nothing
+- **Given:** executor serve --region r (a) with TLS and no config_api.auth method, (b) with TLS and config_api.auth set to token, (c) with insecure_http and config_api.auth set to token
+- **When:** call GET and PUT /v1/config over plain HTTP and over TLS, with no credential and with the right bearer token; repeat the get and update calls over gRPC
+- **Then:** (a) GET works with no credential; PUT returns 403 with no credential and with the token, and changes nothing. (b) plain HTTP is refused; over TLS GET works with no credential, PUT with no credential gets 401, and PUT with the token applies the change. (c) GET works; PUT returns 403 even with the right token and changes nothing, because a bearer credential never crosses plain HTTP. Over gRPC, (a) and (c) give PERMISSION_DENIED and (b) gives UNAUTHENTICATED for the missing credential
 - **Features:** `servers.executor.settings-tls`
 
 ### ACC-SRV-036: Executor: every key has all five forms and matches the settings reference
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** the generated key list for Executor and docs/reference/settings.md
+- **Given:** the generated key list for Executor and docs/reference/settings.md, including config_api.auth, client_ca, oidc_issuer, oidc_audience, config_api_token and region
 - **When:** compare
-- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; the page is current
+- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference; region is required here, as ADR-0004 says; the page is current
 - **Features:** `servers.executor.settings-forms`
 
 ### ACC-SRV-037: Executor: every storage scheme works as source and output
@@ -2455,16 +2455,16 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** each backend fake; two writers racing on the same baseline; then a backend fake that ignores preconditions
 - **When:** write concurrently; then start executor serve --region r on the non-conditional backend
-- **Then:** create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up, never last-writer-wins
+- **Then:** create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up with exit 3, never last-writer-wins
 - **Features:** `servers.executor.storage-conditional`
 
 ### ACC-SRV-039: Executor: storage credentials come only from the default chain or env and file refs
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT with a CA-signed client cert under client_ca)
+- **Given:** each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT by a caller passing the config_api.auth token method)
 - **When:** start executor serve --region r and scan logs at trace; then point each cloud fake at a TLS certificate no trusted CA signed and read and write
-- **Then:** default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
+- **Then:** default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error, its problem+json detail nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
 - **Features:** `servers.executor.storage-credentials`
 
 ### ACC-SRV-040: Executor: read, write, byte and duration series exist per kind, backend and result, with bounded labels
@@ -2473,7 +2473,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** executor serve --region r doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other
 - **When:** GET /metrics
-- **Then:** gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
+- **Then:** gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason, and region where the part has one set (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
 - **Features:** `servers.executor.metrics-series`
 
 ### ACC-SRV-041: Executor: a CLI run writes its metrics to --metrics-file
@@ -2489,7 +2489,7 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has client_ca set and the caller a CA-signed client cert for the PUT
+- **Given:** log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has config_api.auth set to token and the caller sends the bearer token for the PUT
 - **When:** start executor serve --region r, run gleip apply, PUT /v1/config to change levels
 - **Then:** each level filters as documented, and a log_levels entry overrides log_level for that component only; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level (including a change to error), and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
 - **Features:** `servers.executor.logging`
@@ -2498,7 +2498,7 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** Poller with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has client_ca set and the caller a CA-signed client cert, because PUT is 403 without mTLS)
+- **Given:** Poller with every required key set, one source at a time: flag, GLEIP_* variable, --env-file, --config file, and PUT /v1/config for reloadable keys (the server has config_api.auth set to token and the caller sends the bearer token, because PUT is 403 when no auth method is enabled)
 - **When:** start poller serve --region r and read GET /v1/config
 - **Then:** each value is in force and GET /v1/config names its source
 - **Features:** `servers.poller.settings-sources`
@@ -2507,7 +2507,7 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** the same key set to different values in all five forms and left unset; the server has client_ca set and the caller a CA-signed client cert for the PUT
+- **Given:** the same key set to different values in all five forms and left unset; the server has config_api.auth set to token and the caller sends the bearer token for the PUT
 - **When:** start poller serve --region r, then PUT /v1/config
 - **Then:** the effective value follows API, flag, env, env file, config file, default in that order; ACC-PUB-026 extends to env file and API
 - **Features:** `servers.poller.settings-precedence`
@@ -2534,36 +2534,36 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** a running poller serve --region r with client_ca set and a CA-signed client cert for the PUTs
-- **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root); PUT region
-- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region always gives 409; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, and HTTP and gRPC give identical results
+- **Given:** a running poller serve --region r with config_api.auth set to token and the bearer token sent on every PUT
+- **When:** PUT a valid reloadable change; PUT a document mixing a valid value with an invalid one, and another mixing it with a restart-only key; PUT a restart-only key (listen, TLS files, storage root, config_api.auth, client_ca); PUT region, set or not
+- **Then:** the valid change applies and logs request id, old and new value; each mixed one changes nothing (422 for the invalid value, 409 for the restart-only key); restart-only gives 409 naming the key; region gives 409 naming region, whether or not it is set, because it is restart-only on every part; every error is application/problem+json with the request ID; a restart drops runtime changes and the config file is unchanged on disk; the same get and update over gRPC follow the same rules, with 422 giving INVALID_ARGUMENT and 409 giving FAILED_PRECONDITION, and the same values changed or kept
 - **Features:** `servers.poller.settings-runtime`
 
 ### ACC-SRV-048: Poller: GET /v1/config shows sources and never a resolved secret
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** settings including secret refs (env://, file://, vault://, gsm://) with registered real values
-- **When:** GET /v1/config over HTTP and the get call over gRPC
-- **Then:** each value shows its source; secrets show as their ref; no registered value appears; HTTP and gRPC answers are identical
+- **Given:** settings including secret refs (env://, file://, vault://, gsm://) with registered real values, among them config_api_token as a secret ref
+- **When:** GET /v1/config over HTTP and the get call over gRPC, with no config-API credential
+- **Then:** each value shows its source; secrets, config_api_token included, show as their ref; no registered value appears; the call works with no auth method enabled and with none sent, because GET is not gated; HTTP and gRPC answers are identical
 - **Features:** `servers.poller.settings-view`
 
-### ACC-SRV-049: Poller: runtime config changes need mTLS; otherwise 403
+### ACC-SRV-049: Poller: GET /v1/config is not gated, and PUT needs an enabled auth method; plain HTTP is refused under TLS
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** poller serve --region r (a) with TLS and no client_ca, (b) with TLS and client_ca, (c) with insecure_http
-- **When:** call GET and PUT /v1/config over plain HTTP, over TLS with no client cert, with an untrusted client cert, and with a CA-signed client cert
-- **Then:** (a) GET works; PUT returns 403 and changes nothing. (b) plain HTTP is refused; no client cert or an untrusted one fails the handshake; a CA-signed client cert gets PUT through and the change applies. (c) GET works; PUT returns 403 and changes nothing
+- **Given:** poller serve --region r (a) with TLS and no config_api.auth method, (b) with TLS and config_api.auth set to token, (c) with insecure_http and config_api.auth set to token
+- **When:** call GET and PUT /v1/config over plain HTTP and over TLS, with no credential and with the right bearer token; repeat the get and update calls over gRPC
+- **Then:** (a) GET works with no credential; PUT returns 403 with no credential and with the token, and changes nothing. (b) plain HTTP is refused; over TLS GET works with no credential, PUT with no credential gets 401, and PUT with the token applies the change. (c) GET works; PUT returns 403 even with the right token and changes nothing, because a bearer credential never crosses plain HTTP. Over gRPC, (a) and (c) give PERMISSION_DENIED and (b) gives UNAUTHENTICATED for the missing credential
 - **Features:** `servers.poller.settings-tls`
 
 ### ACC-SRV-050: Poller: every key has all five forms and matches the settings reference
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** the generated key list for Poller and docs/reference/settings.md
+- **Given:** the generated key list for Poller and docs/reference/settings.md, including config_api.auth, client_ca, oidc_issuer, oidc_audience, config_api_token and region
 - **When:** compare
-- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; the page is current
+- **Then:** every key has flag, variable (also its env file key), YAML path and, if reloadable, API path; default, required and reloadable match the table; config_api.auth, oidc_issuer, oidc_audience, client_ca, config_api_token and region are restart-only and have no API path; config_api_token takes only a secret reference; region is required here, as ADR-0004 says; the page is current
 - **Features:** `servers.poller.settings-forms`
 
 ### ACC-SRV-051: Poller: every storage scheme works as source and output
@@ -2581,16 +2581,16 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** each backend fake; two writers racing on the same capture; then a backend fake that ignores preconditions
 - **When:** write concurrently; then start poller serve --region r on the non-conditional backend
-- **Then:** create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up, never last-writer-wins
+- **Then:** create-only and replace-if-unchanged work; exactly one racer wins and the other re-reads or reports conflict; the non-conditional backend is refused at start-up with exit 3, never last-writer-wins
 - **Features:** `servers.poller.storage-conditional`
 
 ### ACC-SRV-053: Poller: storage credentials come only from the default chain or env and file refs
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT with a CA-signed client cert under client_ca)
+- **Given:** each cloud fake with credentials from its default chain, from env:// and file:// refs, and a credential given as a plain setting value (PUT by a caller passing the config_api.auth token method)
 - **When:** start poller serve --region r and scan logs at trace; then point each cloud fake at a TLS certificate no trusted CA signed and read and write
-- **Then:** default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
+- **Then:** default chain and refs work; a literal in a secret-holding key is refused (at start-up, exit 3, or by PUT /v1/config, 422) and neither the error, its problem+json detail nor the log repeats it; no credential appears in any log, metric or response; against the untrusted certificate every read and write fails, is counted as an error, and writes nothing
 - **Features:** `servers.poller.storage-credentials`
 
 ### ACC-SRV-054: Poller: read, write, byte and duration series exist per kind, backend and result, with bounded labels
@@ -2599,7 +2599,7 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** poller serve --region r doing successful reads and writes, then each failure: not_found, denied, conflict, timeout, unavailable, invalid, other
 - **When:** GET /metrics
-- **Then:** gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
+- **Then:** gleip_reads_total, gleip_writes_total, gleip_read_bytes_total, gleip_write_bytes_total and gleip_io_duration_seconds carry part, kind, backend, result and reason, and region where the part has one set (the duration histogram also carries op); each reason has a result=error series with that reason label; no label holds a device name, path or object key
 - **Features:** `servers.poller.metrics-series`
 
 ### ACC-SRV-055: Poller: a CLI run writes its metrics to --metrics-file
@@ -2615,10 +2615,361 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has client_ca set and the caller a CA-signed client cert for the PUT
+- **Given:** log_level set to trace, debug, info, warn and error by each of the five forms; log_levels with valid and unknown components; real secret values registered; the server has config_api.auth set to token and the caller sends the bearer token for the PUT
 - **When:** start poller serve --region r, run gleip capture, PUT /v1/config to change levels
 - **Then:** each level filters as documented, and a log_levels entry overrides log_level for that component only; an unknown component exits 3 (or 422 at runtime); a level change is always logged with old, new and source, whatever the current level (including a change to error), and raising to trace also logs a warn; at trace the secret scan finds nothing; every line has level, part, component, region where set, and request or job id
 - **Features:** `servers.poller.logging`
+
+### ACC-SRV-057: Validator: config API auth mtls passes with a client cert from client_ca and fails without one
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve over TLS with config_api.auth set to mtls and client_ca set; a client cert signed by that CA, a client cert signed by another CA, and a bearer token that would pass if the token method were enabled
+- **When:** PUT a reloadable change over HTTP and over the gRPC update call, with each client cert and with none; GET /v1/config with no client cert
+- **Then:** the CA-signed cert applies the change and gRPC answers OK; no client cert gets 401 and UNAUTHENTICATED, the response and the log name mtls, and nothing changes; a cert from another CA changes nothing and is refused, as a failed handshake or as 401 naming mtls; the bearer token alone gets 401 naming mtls, because a method that is not enabled never authenticates; GET /v1/config is not gated and works
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. The amendment says a failed check is 401, but a listener that must also serve token and OIDC callers cannot demand a client cert at the handshake; it does not say whether an untrusted cert fails the handshake or gets 401. It is also unclear whether client_ca keeps turning on server-wide mutual TLS (README, validator.grpc.mtls), which would gate GET as well. This case follows the amendment text
+- **Features:** `servers.validator.auth-mtls`
+
+### ACC-SRV-058: Validator: config API auth oidc passes with a valid JWT and fails on every defect
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve over TLS with config_api.auth set to oidc and oidc_issuer and oidc_audience set; a fake issuer serving a JWKS over TLS that the server trusts; JWTs signed by a key in the JWKS with the right iss and aud and an exp an hour ahead, and others with a wrong iss, a wrong aud, an exp an hour past, a signature by a key not in the JWKS, alg none, and a malformed token
+- **When:** PUT a reloadable change over HTTP and over gRPC with each JWT as the bearer credential, then with no credential; count the JWKS fetches
+- **Then:** the valid JWT applies the change; every other JWT, and no credential, gets 401 and UNAUTHENTICATED, the response and the log name oidc, and nothing changes; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+- **Features:** `servers.validator.auth-oidc`
+
+### ACC-SRV-059: Validator: config API auth token passes with the referenced secret and fails otherwise
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret
+- **When:** PUT a reloadable change over HTTP and over gRPC with the right bearer token, with a wrong token of the same length, with a prefix of the right token, with the right token plus one more character, with an empty bearer, and with no credential; then start with config_api_token set to a literal
+- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED, the response and the log name token, and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. Constant-time comparison cannot be observed in a black-box case. It needs a unit test on the compare function or a review. This case checks equality semantics only
+- **Features:** `servers.validator.auth-token`
+
+### ACC-SRV-060: Validator: config API auth with several methods enabled accepts any one that passes
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve over TLS with config_api.auth set to mtls, oidc and token, each fully configured, with a valid and an invalid credential of each kind
+- **When:** PUT a reloadable change over HTTP and over gRPC with only a valid client cert, with only a valid JWT, and with only the valid token; then with a valid client cert and an invalid bearer, with the valid token and a cert from another CA, and with no valid credential
+- **Then:** each valid credential alone applies the change; a request that passes any one method is authenticated even when its other credential is invalid; a bearer value is accepted if it passes oidc or token; with no valid credential the answer is 401 and UNAUTHENTICATED, nothing changes, and the response and the log name each enabled method and no credential
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. The amendment does not say which methods a 401 names when several are enabled, or when no credential was sent. This case expects every enabled method to be named
+- **Features:** `servers.validator.auth-multiple`
+
+### ACC-SRV-061: Validator: the config update call is 403 with no auth method, and always under insecure_http
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve (a) with TLS and no config_api.auth method, (b) with insecure_http and config_api.auth set to token and oidc, with the valid token and a valid JWT ready, (c) with TLS and config_api.auth set to token
+- **When:** PUT a reloadable change over HTTP and over gRPC with no credential, with a wrong token, and with the valid token (and in (b) the valid JWT); GET /v1/config in each setup
+- **Then:** in (a) and (b) every PUT gets 403 and PERMISSION_DENIED, never 401, and changes nothing, so the answer does not reveal whether a credential is right; in (b) the valid token and the valid JWT are refused too; no credential appears in a response or a log; GET /v1/config works in every setup; in (c) the same valid token applies the change, so only the setup made it 403
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+- **Features:** `servers.validator.auth-disabled`
+
+### ACC-SRV-062: Validator: a failed config API check returns 401 and never leaks the token or JWT
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve over TLS with config_api.auth set to mtls, oidc and token, at log level trace; the real config_api_token, a wrong token and a JWT with a wrong aud registered as secrets for the output scan
+- **When:** PUT with the wrong token, with the wrong-aud JWT, with no credential, and with a client cert from another CA, over HTTP and over gRPC; scan every response body and header, every log line, GET /v1/config and /metrics
+- **Then:** each call answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID; the response and the log line name the method tried and carry the request ID; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built
+- **Features:** `servers.validator.auth-no-leak`
+
+### ACC-SRV-063: Validator: with the OIDC JWKS unreachable, oidc fails closed and the other methods keep working
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve over TLS with config_api.auth set to oidc, token and mtls; the issuer's JWKS endpoint refusing connections, then answering with a certificate no trusted CA signed, then reachable; a valid JWT, the valid token and a valid client cert
+- **When:** start the server with the endpoint refusing connections; PUT a reloadable change with each credential in each of the three states; read /healthz and GET /v1/config
+- **Then:** the server starts and keeps serving with the endpoint down; while it is down or answering with the untrusted certificate the JWT gets 401 and UNAUTHENTICATED naming oidc, is never accepted from unverified keys, and changes nothing; the token and the client cert still apply the change in all three states; once the endpoint is reachable the JWT works without a restart
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. The amendment does not say how long a cached JWKS stays usable during an outage or how often it refreshes, so this case starts with an empty cache
+- **Features:** `servers.validator.auth-jwks`
+
+### ACC-SRV-064: Validator: region is optional, restart-only, and labels logs and metrics when set
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve with no region in any form, then with region r set by flag, GLEIP_* variable, --env-file and --config file in turn; config_api.auth set to token; a config set with devices in regions r and s
+- **When:** start; validate the set with no request region and with region s in the request; read the logs, /metrics and GET /v1/config; PUT region with the bearer token
+- **Then:** with no region the server starts, with no exit 3, no log line or gleip_* series carries a region, and validation covers every region; with region r each form sets it, and GET /v1/config shows r, its source, and that it is not reloadable; every log line and gleip_* series carries region r; validation with no request region covers only region r devices (the default for WithRegion) and a request region s overrides it; PUT region gives 409 and FAILED_PRECONDITION naming region, set or not, and the effective value does not change
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. The amendment says region labels metrics, but the label list in ADR-0054 section 3 has no region. This case follows the amendment
+- **Features:** `servers.validator.region`
+
+### ACC-SRV-065: Validator: every API error follows the status table, as problem+json with a request ID
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** validator serve with config_api.auth set to token; a driver that can cause each case: a body that cannot be parsed, an invalid value, an unknown key, a literal for a secret key, no credential, a restart-only key, an unknown resource, a stale If-Match or expected hash on each call that takes one, a body over the size limit, a wrong content type, calls over a rate limit set low, an injected internal fault, a server that is not ready or shutting down, an unreachable storage backend
+- **When:** make each call over HTTP and the matching call over gRPC; start with a missing required key, a bad env file, an unknown GLEIP_ key, a backend without conditional writes, and an unreachable storage backend
+- **Then:** each case answers its row of the status table: 400 and INVALID_ARGUMENT for a body that cannot be parsed; 422 and INVALID_ARGUMENT for an invalid value, an unknown key and a literal for a secret key; 401 and UNAUTHENTICATED for no or a failed credential; 403 and PERMISSION_DENIED with the update call disabled; 404 and NOT_FOUND for an unknown resource; 409 and FAILED_PRECONDITION for a restart-only key; 412 and FAILED_PRECONDITION for a stale If-Match or expected hash; 413 and RESOURCE_EXHAUSTED for a body over the limit; 415 and INVALID_ARGUMENT for a wrong content type; 429 with Retry-After and RESOURCE_EXHAUSTED over the rate limit; 500 and INTERNAL for the fault; 503 with Retry-After and UNAVAILABLE when not ready, shutting down or storage is unreachable; every HTTP error body is application/problem+json with type, title, status, detail and the request ID, status equals the HTTP code, and detail holds no secret, token or rejected literal; every HTTP status seen is a standard RFC 9110 code; authentication is checked before the body, so an unauthenticated PUT with an invalid or restart-only body gets 401, and with the call disabled gets 403, never 422 or 409; success is 200 or 204 with gRPC OK; start-up with a missing required key, a bad env file, an unknown GLEIP_ key or a backend without conditional writes exits 3, start-up with storage unreachable exits 4, and neither serves
+- **Notes:** validator part is phase 1, but its ADR-0054 settings, storage and metrics work lands after; planned at phase 2 until built. The table is not one to one: 400, 415 and 422 all map to INVALID_ARGUMENT, 409 and 412 to FAILED_PRECONDITION, and 413 and 429 to RESOURCE_EXHAUSTED. This case checks HTTP to gRPC per row, not the reverse. The amendment does not say which calls take If-Match, how a storage timeout maps (503 or 504), whether other standard codes such as 405 are allowed, or whether a 401 carries WWW-Authenticate. The order of authentication and body checks is inferred. The shipped validator differs: POST validate answers 422 with a report body while gRPC returns OK with valid false (invalid-not-error), error bodies are a plain error object, and /readyz answers 503 with no Retry-After
+- **Features:** `servers.validator.status-codes`
+
+### ACC-SRV-066: Publisher: config API auth mtls passes with a client cert from client_ca and fails without one
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve over TLS with config_api.auth set to mtls and client_ca set; a client cert signed by that CA, a client cert signed by another CA, and a bearer token that would pass if the token method were enabled
+- **When:** PUT a reloadable change over HTTP and over the gRPC update call, with each client cert and with none; GET /v1/config with no client cert
+- **Then:** the CA-signed cert applies the change and gRPC answers OK; no client cert gets 401 and UNAUTHENTICATED, the response and the log name mtls, and nothing changes; a cert from another CA changes nothing and is refused, as a failed handshake or as 401 naming mtls; the bearer token alone gets 401 naming mtls, because a method that is not enabled never authenticates; GET /v1/config is not gated and works
+- **Notes:** The amendment says a failed check is 401, but a listener that must also serve token and OIDC callers cannot demand a client cert at the handshake; it does not say whether an untrusted cert fails the handshake or gets 401. It is also unclear whether client_ca keeps turning on server-wide mutual TLS (README, validator.grpc.mtls), which would gate GET as well. This case follows the amendment text
+- **Features:** `servers.publisher.auth-mtls`
+
+### ACC-SRV-067: Publisher: config API auth oidc passes with a valid JWT and fails on every defect
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve over TLS with config_api.auth set to oidc and oidc_issuer and oidc_audience set; a fake issuer serving a JWKS over TLS that the server trusts; JWTs signed by a key in the JWKS with the right iss and aud and an exp an hour ahead, and others with a wrong iss, a wrong aud, an exp an hour past, a signature by a key not in the JWKS, alg none, and a malformed token
+- **When:** PUT a reloadable change over HTTP and over gRPC with each JWT as the bearer credential, then with no credential; count the JWKS fetches
+- **Then:** the valid JWT applies the change; every other JWT, and no credential, gets 401 and UNAUTHENTICATED, the response and the log name oidc, and nothing changes; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **Features:** `servers.publisher.auth-oidc`
+
+### ACC-SRV-068: Publisher: config API auth token passes with the referenced secret and fails otherwise
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret
+- **When:** PUT a reloadable change over HTTP and over gRPC with the right bearer token, with a wrong token of the same length, with a prefix of the right token, with the right token plus one more character, with an empty bearer, and with no credential; then start with config_api_token set to a literal
+- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED, the response and the log name token, and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
+- **Notes:** Constant-time comparison cannot be observed in a black-box case. It needs a unit test on the compare function or a review. This case checks equality semantics only
+- **Features:** `servers.publisher.auth-token`
+
+### ACC-SRV-069: Publisher: config API auth with several methods enabled accepts any one that passes
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve over TLS with config_api.auth set to mtls, oidc and token, each fully configured, with a valid and an invalid credential of each kind
+- **When:** PUT a reloadable change over HTTP and over gRPC with only a valid client cert, with only a valid JWT, and with only the valid token; then with a valid client cert and an invalid bearer, with the valid token and a cert from another CA, and with no valid credential
+- **Then:** each valid credential alone applies the change; a request that passes any one method is authenticated even when its other credential is invalid; a bearer value is accepted if it passes oidc or token; with no valid credential the answer is 401 and UNAUTHENTICATED, nothing changes, and the response and the log name each enabled method and no credential
+- **Notes:** The amendment does not say which methods a 401 names when several are enabled, or when no credential was sent. This case expects every enabled method to be named
+- **Features:** `servers.publisher.auth-multiple`
+
+### ACC-SRV-070: Publisher: the config update call is 403 with no auth method, and always under insecure_http
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve (a) with TLS and no config_api.auth method, (b) with insecure_http and config_api.auth set to token and oidc, with the valid token and a valid JWT ready, (c) with TLS and config_api.auth set to token
+- **When:** PUT a reloadable change over HTTP and over gRPC with no credential, with a wrong token, and with the valid token (and in (b) the valid JWT); GET /v1/config in each setup
+- **Then:** in (a) and (b) every PUT gets 403 and PERMISSION_DENIED, never 401, and changes nothing, so the answer does not reveal whether a credential is right; in (b) the valid token and the valid JWT are refused too; no credential appears in a response or a log; GET /v1/config works in every setup; in (c) the same valid token applies the change, so only the setup made it 403
+- **Features:** `servers.publisher.auth-disabled`
+
+### ACC-SRV-071: Publisher: a failed config API check returns 401 and never leaks the token or JWT
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve over TLS with config_api.auth set to mtls, oidc and token, at log level trace; the real config_api_token, a wrong token and a JWT with a wrong aud registered as secrets for the output scan
+- **When:** PUT with the wrong token, with the wrong-aud JWT, with no credential, and with a client cert from another CA, over HTTP and over gRPC; scan every response body and header, every log line, GET /v1/config and /metrics
+- **Then:** each call answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID; the response and the log line name the method tried and carry the request ID; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Features:** `servers.publisher.auth-no-leak`
+
+### ACC-SRV-072: Publisher: with the OIDC JWKS unreachable, oidc fails closed and the other methods keep working
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve over TLS with config_api.auth set to oidc, token and mtls; the issuer's JWKS endpoint refusing connections, then answering with a certificate no trusted CA signed, then reachable; a valid JWT, the valid token and a valid client cert
+- **When:** start the server with the endpoint refusing connections; PUT a reloadable change with each credential in each of the three states; read /healthz and GET /v1/config
+- **Then:** the server starts and keeps serving with the endpoint down; while it is down or answering with the untrusted certificate the JWT gets 401 and UNAUTHENTICATED naming oidc, is never accepted from unverified keys, and changes nothing; the token and the client cert still apply the change in all three states; once the endpoint is reachable the JWT works without a restart
+- **Notes:** The amendment does not say how long a cached JWKS stays usable during an outage or how often it refreshes, so this case starts with an empty cache
+- **Features:** `servers.publisher.auth-jwks`
+
+### ACC-SRV-073: Publisher: region is optional, restart-only, and only labels logs and metrics
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve with no region in any form, then with region r set by flag, GLEIP_* variable, --env-file and --config file in turn; config_api.auth set to token; a config set with devices in regions r and s
+- **When:** start; publish the set; read the logs, /metrics and GET /v1/config; PUT region with the bearer token
+- **Then:** with no region the server starts, with no exit 3, and no log line or gleip_* series carries a region; with region r each form sets it, and GET /v1/config shows r, its source, and that it is not reloadable; every log line and gleip_* series carries region r; the published bundle and indexes cover regions r and s either way, because the publisher only labels; PUT region gives 409 and FAILED_PRECONDITION naming region, set or not, and the effective value does not change
+- **Notes:** The amendment says region labels metrics, but the label list in ADR-0054 section 3 has no region. This case follows the amendment. That the publisher does not filter by region is inferred from 'labels their logs and metrics' only
+- **Features:** `servers.publisher.region`
+
+### ACC-SRV-074: Publisher: every API error follows the status table, as problem+json with a request ID
+
+Phase 2 · level `fake` · **planned**
+
+- **Given:** publisher serve with config_api.auth set to token; a driver that can cause each case: a body that cannot be parsed, an invalid value, an unknown key, a literal for a secret key, no credential, a restart-only key, an unknown resource, a stale If-Match or expected hash on each call that takes one, a body over the size limit, a wrong content type, calls over a rate limit set low, an injected internal fault, a server that is not ready or shutting down, an unreachable storage backend and a push sink call that times out
+- **When:** make each call over HTTP and the matching call over gRPC; start with a missing required key, a bad env file, an unknown GLEIP_ key, a backend without conditional writes, and an unreachable storage backend
+- **Then:** each case answers its row of the status table: 400 and INVALID_ARGUMENT for a body that cannot be parsed; 422 and INVALID_ARGUMENT for an invalid value, an unknown key and a literal for a secret key; 401 and UNAUTHENTICATED for no or a failed credential; 403 and PERMISSION_DENIED with the update call disabled; 404 and NOT_FOUND for an unknown resource; 409 and FAILED_PRECONDITION for a restart-only key; 412 and FAILED_PRECONDITION for a stale If-Match or expected hash; 413 and RESOURCE_EXHAUSTED for a body over the limit; 415 and INVALID_ARGUMENT for a wrong content type; 429 with Retry-After and RESOURCE_EXHAUSTED over the rate limit; 500 and INTERNAL for the fault; 503 with Retry-After and UNAVAILABLE when not ready, shutting down or storage is unreachable, 504 and DEADLINE_EXCEEDED for the sink timeout; every HTTP error body is application/problem+json with type, title, status, detail and the request ID, status equals the HTTP code, and detail holds no secret, token or rejected literal; every HTTP status seen is a standard RFC 9110 code; authentication is checked before the body, so an unauthenticated PUT with an invalid or restart-only body gets 401, and with the call disabled gets 403, never 422 or 409; success is 200 or 204 with gRPC OK; a publish job accepted gives 202 and gRPC OK with a job ID; start-up with a missing required key, a bad env file, an unknown GLEIP_ key or a backend without conditional writes exits 3, start-up with storage unreachable exits 4, and neither serves
+- **Notes:** The table is not one to one: 400, 415 and 422 all map to INVALID_ARGUMENT, 409 and 412 to FAILED_PRECONDITION, and 413 and 429 to RESOURCE_EXHAUSTED. This case checks HTTP to gRPC per row, not the reverse. The amendment does not say which calls take If-Match, how a storage timeout maps (503 or 504), whether other standard codes such as 405 are allowed, or whether a 401 carries WWW-Authenticate. The order of authentication and body checks is inferred
+- **Features:** `servers.publisher.status-codes`
+
+### ACC-SRV-075: Executor: config API auth mtls passes with a client cert from client_ca and fails without one
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r over TLS with config_api.auth set to mtls and client_ca set; a client cert signed by that CA, a client cert signed by another CA, and a bearer token that would pass if the token method were enabled
+- **When:** PUT a reloadable change over HTTP and over the gRPC update call, with each client cert and with none; GET /v1/config with no client cert
+- **Then:** the CA-signed cert applies the change and gRPC answers OK; no client cert gets 401 and UNAUTHENTICATED, the response and the log name mtls, and nothing changes; a cert from another CA changes nothing and is refused, as a failed handshake or as 401 naming mtls; the bearer token alone gets 401 naming mtls, because a method that is not enabled never authenticates; GET /v1/config is not gated and works
+- **Notes:** The amendment says a failed check is 401, but a listener that must also serve token and OIDC callers cannot demand a client cert at the handshake; it does not say whether an untrusted cert fails the handshake or gets 401. It is also unclear whether client_ca keeps turning on server-wide mutual TLS (README, validator.grpc.mtls), which would gate GET as well. This case follows the amendment text
+- **Features:** `servers.executor.auth-mtls`
+
+### ACC-SRV-076: Executor: config API auth oidc passes with a valid JWT and fails on every defect
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r over TLS with config_api.auth set to oidc and oidc_issuer and oidc_audience set; a fake issuer serving a JWKS over TLS that the server trusts; JWTs signed by a key in the JWKS with the right iss and aud and an exp an hour ahead, and others with a wrong iss, a wrong aud, an exp an hour past, a signature by a key not in the JWKS, alg none, and a malformed token
+- **When:** PUT a reloadable change over HTTP and over gRPC with each JWT as the bearer credential, then with no credential; count the JWKS fetches
+- **Then:** the valid JWT applies the change; every other JWT, and no credential, gets 401 and UNAUTHENTICATED, the response and the log name oidc, and nothing changes; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **Features:** `servers.executor.auth-oidc`
+
+### ACC-SRV-077: Executor: config API auth token passes with the referenced secret and fails otherwise
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret
+- **When:** PUT a reloadable change over HTTP and over gRPC with the right bearer token, with a wrong token of the same length, with a prefix of the right token, with the right token plus one more character, with an empty bearer, and with no credential; then start with config_api_token set to a literal
+- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED, the response and the log name token, and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
+- **Notes:** Constant-time comparison cannot be observed in a black-box case. It needs a unit test on the compare function or a review. This case checks equality semantics only
+- **Features:** `servers.executor.auth-token`
+
+### ACC-SRV-078: Executor: config API auth with several methods enabled accepts any one that passes
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r over TLS with config_api.auth set to mtls, oidc and token, each fully configured, with a valid and an invalid credential of each kind
+- **When:** PUT a reloadable change over HTTP and over gRPC with only a valid client cert, with only a valid JWT, and with only the valid token; then with a valid client cert and an invalid bearer, with the valid token and a cert from another CA, and with no valid credential
+- **Then:** each valid credential alone applies the change; a request that passes any one method is authenticated even when its other credential is invalid; a bearer value is accepted if it passes oidc or token; with no valid credential the answer is 401 and UNAUTHENTICATED, nothing changes, and the response and the log name each enabled method and no credential
+- **Notes:** The amendment does not say which methods a 401 names when several are enabled, or when no credential was sent. This case expects every enabled method to be named
+- **Features:** `servers.executor.auth-multiple`
+
+### ACC-SRV-079: Executor: the config update call is 403 with no auth method, and always under insecure_http
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r (a) with TLS and no config_api.auth method, (b) with insecure_http and config_api.auth set to token and oidc, with the valid token and a valid JWT ready, (c) with TLS and config_api.auth set to token
+- **When:** PUT a reloadable change over HTTP and over gRPC with no credential, with a wrong token, and with the valid token (and in (b) the valid JWT); GET /v1/config in each setup
+- **Then:** in (a) and (b) every PUT gets 403 and PERMISSION_DENIED, never 401, and changes nothing, so the answer does not reveal whether a credential is right; in (b) the valid token and the valid JWT are refused too; no credential appears in a response or a log; GET /v1/config works in every setup; in (c) the same valid token applies the change, so only the setup made it 403
+- **Features:** `servers.executor.auth-disabled`
+
+### ACC-SRV-080: Executor: a failed config API check returns 401 and never leaks the token or JWT
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r over TLS with config_api.auth set to mtls, oidc and token, at log level trace; the real config_api_token, a wrong token and a JWT with a wrong aud registered as secrets for the output scan
+- **When:** PUT with the wrong token, with the wrong-aud JWT, with no credential, and with a client cert from another CA, over HTTP and over gRPC; scan every response body and header, every log line, GET /v1/config and /metrics
+- **Then:** each call answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID; the response and the log line name the method tried and carry the request ID; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Features:** `servers.executor.auth-no-leak`
+
+### ACC-SRV-081: Executor: with the OIDC JWKS unreachable, oidc fails closed and the other methods keep working
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r over TLS with config_api.auth set to oidc, token and mtls; the issuer's JWKS endpoint refusing connections, then answering with a certificate no trusted CA signed, then reachable; a valid JWT, the valid token and a valid client cert
+- **When:** start the server with the endpoint refusing connections; PUT a reloadable change with each credential in each of the three states; read /healthz and GET /v1/config
+- **Then:** the server starts and keeps serving with the endpoint down; while it is down or answering with the untrusted certificate the JWT gets 401 and UNAUTHENTICATED naming oidc, is never accepted from unverified keys, and changes nothing; the token and the client cert still apply the change in all three states; once the endpoint is reachable the JWT works without a restart
+- **Notes:** The amendment does not say how long a cached JWKS stays usable during an outage or how often it refreshes, so this case starts with an empty cache
+- **Features:** `servers.executor.auth-jwks`
+
+### ACC-SRV-082: Executor: region is required, restart-only, and labels every log line and series
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve with region unset in every form, then with region r set by flag, GLEIP_* variable, --env-file and --config file in turn; config_api.auth set to token
+- **When:** start; read the logs, /metrics and GET /v1/config; PUT region with the bearer token, with the same value and with another
+- **Then:** with no region the server exits 3 naming region, before any storage or device contact; with each form it starts in region r, and GET /v1/config shows r, its source, and that it is not reloadable; every log line and gleip_* series carries region r; each PUT region gives 409 and FAILED_PRECONDITION naming region, and r stays in force
+- **Notes:** The amendment says region labels metrics, but the label list in ADR-0054 section 3 has no region. This case follows the amendment
+- **Features:** `servers.executor.region`
+
+### ACC-SRV-083: Executor: every API error follows the status table, as problem+json with a request ID
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** executor serve --region r with config_api.auth set to token; a driver that can cause each case: a body that cannot be parsed, an invalid value, an unknown key, a literal for a secret key, no credential, a restart-only key, an unknown resource, a stale If-Match or expected hash on each call that takes one, a body over the size limit, a wrong content type, calls over a rate limit set low, an injected internal fault, a server that is not ready or shutting down, an unreachable storage backend and a device call that times out
+- **When:** make each call over HTTP and the matching call over gRPC; start with a missing required key, a bad env file, an unknown GLEIP_ key, a backend without conditional writes, and an unreachable storage backend
+- **Then:** each case answers its row of the status table: 400 and INVALID_ARGUMENT for a body that cannot be parsed; 422 and INVALID_ARGUMENT for an invalid value, an unknown key and a literal for a secret key; 401 and UNAUTHENTICATED for no or a failed credential; 403 and PERMISSION_DENIED with the update call disabled; 404 and NOT_FOUND for an unknown resource; 409 and FAILED_PRECONDITION for a restart-only key; 412 and FAILED_PRECONDITION for a stale If-Match or expected hash; 413 and RESOURCE_EXHAUSTED for a body over the limit; 415 and INVALID_ARGUMENT for a wrong content type; 429 with Retry-After and RESOURCE_EXHAUSTED over the rate limit; 500 and INTERNAL for the fault; 503 with Retry-After and UNAVAILABLE when not ready, shutting down or storage is unreachable, 504 and DEADLINE_EXCEEDED for the device timeout; every HTTP error body is application/problem+json with type, title, status, detail and the request ID, status equals the HTTP code, and detail holds no secret, token or rejected literal; every HTTP status seen is a standard RFC 9110 code; authentication is checked before the body, so an unauthenticated PUT with an invalid or restart-only body gets 401, and with the call disabled gets 403, never 422 or 409; success is 200 or 204 with gRPC OK; an apply job accepted gives 202 and gRPC OK with a job ID; start-up with a missing required key, a bad env file, an unknown GLEIP_ key or a backend without conditional writes exits 3, start-up with storage unreachable exits 4, and neither serves
+- **Notes:** The table is not one to one: 400, 415 and 422 all map to INVALID_ARGUMENT, 409 and 412 to FAILED_PRECONDITION, and 413 and 429 to RESOURCE_EXHAUSTED. This case checks HTTP to gRPC per row, not the reverse. The amendment does not say which calls take If-Match, how a storage timeout maps (503 or 504), whether other standard codes such as 405 are allowed, or whether a 401 carries WWW-Authenticate. The order of authentication and body checks is inferred
+- **Features:** `servers.executor.status-codes`
+
+### ACC-SRV-084: Poller: config API auth mtls passes with a client cert from client_ca and fails without one
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r over TLS with config_api.auth set to mtls and client_ca set; a client cert signed by that CA, a client cert signed by another CA, and a bearer token that would pass if the token method were enabled
+- **When:** PUT a reloadable change over HTTP and over the gRPC update call, with each client cert and with none; GET /v1/config with no client cert
+- **Then:** the CA-signed cert applies the change and gRPC answers OK; no client cert gets 401 and UNAUTHENTICATED, the response and the log name mtls, and nothing changes; a cert from another CA changes nothing and is refused, as a failed handshake or as 401 naming mtls; the bearer token alone gets 401 naming mtls, because a method that is not enabled never authenticates; GET /v1/config is not gated and works
+- **Notes:** The amendment says a failed check is 401, but a listener that must also serve token and OIDC callers cannot demand a client cert at the handshake; it does not say whether an untrusted cert fails the handshake or gets 401. It is also unclear whether client_ca keeps turning on server-wide mutual TLS (README, validator.grpc.mtls), which would gate GET as well. This case follows the amendment text
+- **Features:** `servers.poller.auth-mtls`
+
+### ACC-SRV-085: Poller: config API auth oidc passes with a valid JWT and fails on every defect
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r over TLS with config_api.auth set to oidc and oidc_issuer and oidc_audience set; a fake issuer serving a JWKS over TLS that the server trusts; JWTs signed by a key in the JWKS with the right iss and aud and an exp an hour ahead, and others with a wrong iss, a wrong aud, an exp an hour past, a signature by a key not in the JWKS, alg none, and a malformed token
+- **When:** PUT a reloadable change over HTTP and over gRPC with each JWT as the bearer credential, then with no credential; count the JWKS fetches
+- **Then:** the valid JWT applies the change; every other JWT, and no credential, gets 401 and UNAUTHENTICATED, the response and the log name oidc, and nothing changes; the JWKS is fetched over verified TLS and cached, so two valid calls cause one fetch
+- **Features:** `servers.poller.auth-oidc`
+
+### ACC-SRV-086: Poller: config API auth token passes with the referenced secret and fails otherwise
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r over TLS with config_api.auth set to token and config_api_token set to an env:// reference holding a registered secret
+- **When:** PUT a reloadable change over HTTP and over gRPC with the right bearer token, with a wrong token of the same length, with a prefix of the right token, with the right token plus one more character, with an empty bearer, and with no credential; then start with config_api_token set to a literal
+- **Then:** only the right token applies the change; every other call gets 401 and UNAUTHENTICATED, the response and the log name token, and nothing changes; the literal is refused at start-up with exit 3, and neither the error nor the log repeats it; GET /v1/config shows config_api_token as its reference
+- **Notes:** Constant-time comparison cannot be observed in a black-box case. It needs a unit test on the compare function or a review. This case checks equality semantics only
+- **Features:** `servers.poller.auth-token`
+
+### ACC-SRV-087: Poller: config API auth with several methods enabled accepts any one that passes
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r over TLS with config_api.auth set to mtls, oidc and token, each fully configured, with a valid and an invalid credential of each kind
+- **When:** PUT a reloadable change over HTTP and over gRPC with only a valid client cert, with only a valid JWT, and with only the valid token; then with a valid client cert and an invalid bearer, with the valid token and a cert from another CA, and with no valid credential
+- **Then:** each valid credential alone applies the change; a request that passes any one method is authenticated even when its other credential is invalid; a bearer value is accepted if it passes oidc or token; with no valid credential the answer is 401 and UNAUTHENTICATED, nothing changes, and the response and the log name each enabled method and no credential
+- **Notes:** The amendment does not say which methods a 401 names when several are enabled, or when no credential was sent. This case expects every enabled method to be named
+- **Features:** `servers.poller.auth-multiple`
+
+### ACC-SRV-088: Poller: the config update call is 403 with no auth method, and always under insecure_http
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r (a) with TLS and no config_api.auth method, (b) with insecure_http and config_api.auth set to token and oidc, with the valid token and a valid JWT ready, (c) with TLS and config_api.auth set to token
+- **When:** PUT a reloadable change over HTTP and over gRPC with no credential, with a wrong token, and with the valid token (and in (b) the valid JWT); GET /v1/config in each setup
+- **Then:** in (a) and (b) every PUT gets 403 and PERMISSION_DENIED, never 401, and changes nothing, so the answer does not reveal whether a credential is right; in (b) the valid token and the valid JWT are refused too; no credential appears in a response or a log; GET /v1/config works in every setup; in (c) the same valid token applies the change, so only the setup made it 403
+- **Features:** `servers.poller.auth-disabled`
+
+### ACC-SRV-089: Poller: a failed config API check returns 401 and never leaks the token or JWT
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r over TLS with config_api.auth set to mtls, oidc and token, at log level trace; the real config_api_token, a wrong token and a JWT with a wrong aud registered as secrets for the output scan
+- **When:** PUT with the wrong token, with the wrong-aud JWT, with no credential, and with a client cert from another CA, over HTTP and over gRPC; scan every response body and header, every log line, GET /v1/config and /metrics
+- **Then:** each call answers 401 and UNAUTHENTICATED; the HTTP body is application/problem+json with type, title, status, detail and the request ID; the response and the log line name the method tried and carry the request ID; none of the registered values, and no part of an Authorization header, appears anywhere that was scanned
+- **Features:** `servers.poller.auth-no-leak`
+
+### ACC-SRV-090: Poller: with the OIDC JWKS unreachable, oidc fails closed and the other methods keep working
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r over TLS with config_api.auth set to oidc, token and mtls; the issuer's JWKS endpoint refusing connections, then answering with a certificate no trusted CA signed, then reachable; a valid JWT, the valid token and a valid client cert
+- **When:** start the server with the endpoint refusing connections; PUT a reloadable change with each credential in each of the three states; read /healthz and GET /v1/config
+- **Then:** the server starts and keeps serving with the endpoint down; while it is down or answering with the untrusted certificate the JWT gets 401 and UNAUTHENTICATED naming oidc, is never accepted from unverified keys, and changes nothing; the token and the client cert still apply the change in all three states; once the endpoint is reachable the JWT works without a restart
+- **Notes:** The amendment does not say how long a cached JWKS stays usable during an outage or how often it refreshes, so this case starts with an empty cache
+- **Features:** `servers.poller.auth-jwks`
+
+### ACC-SRV-091: Poller: region is required, restart-only, and labels every log line and series
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve with region unset in every form, then with region r set by flag, GLEIP_* variable, --env-file and --config file in turn; config_api.auth set to token
+- **When:** start; read the logs, /metrics and GET /v1/config; PUT region with the bearer token, with the same value and with another
+- **Then:** with no region the server exits 3 naming region, before any storage or device contact; with each form it starts in region r, and GET /v1/config shows r, its source, and that it is not reloadable; every log line and gleip_* series carries region r; each PUT region gives 409 and FAILED_PRECONDITION naming region, and r stays in force
+- **Notes:** The amendment says region labels metrics, but the label list in ADR-0054 section 3 has no region. This case follows the amendment
+- **Features:** `servers.poller.region`
+
+### ACC-SRV-092: Poller: every API error follows the status table, as problem+json with a request ID
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** poller serve --region r with config_api.auth set to token; a driver that can cause each case: a body that cannot be parsed, an invalid value, an unknown key, a literal for a secret key, no credential, a restart-only key, an unknown resource, a stale If-Match or expected hash on each call that takes one, a body over the size limit, a wrong content type, calls over a rate limit set low, an injected internal fault, a server that is not ready or shutting down, an unreachable storage backend and a device call that times out
+- **When:** make each call over HTTP and the matching call over gRPC; start with a missing required key, a bad env file, an unknown GLEIP_ key, a backend without conditional writes, and an unreachable storage backend
+- **Then:** each case answers its row of the status table: 400 and INVALID_ARGUMENT for a body that cannot be parsed; 422 and INVALID_ARGUMENT for an invalid value, an unknown key and a literal for a secret key; 401 and UNAUTHENTICATED for no or a failed credential; 403 and PERMISSION_DENIED with the update call disabled; 404 and NOT_FOUND for an unknown resource; 409 and FAILED_PRECONDITION for a restart-only key; 412 and FAILED_PRECONDITION for a stale If-Match or expected hash; 413 and RESOURCE_EXHAUSTED for a body over the limit; 415 and INVALID_ARGUMENT for a wrong content type; 429 with Retry-After and RESOURCE_EXHAUSTED over the rate limit; 500 and INTERNAL for the fault; 503 with Retry-After and UNAVAILABLE when not ready, shutting down or storage is unreachable, 504 and DEADLINE_EXCEEDED for the device timeout; every HTTP error body is application/problem+json with type, title, status, detail and the request ID, status equals the HTTP code, and detail holds no secret, token or rejected literal; every HTTP status seen is a standard RFC 9110 code; authentication is checked before the body, so an unauthenticated PUT with an invalid or restart-only body gets 401, and with the call disabled gets 403, never 422 or 409; success is 200 or 204 with gRPC OK; a capture job accepted gives 202 and gRPC OK with a job ID; start-up with a missing required key, a bad env file, an unknown GLEIP_ key or a backend without conditional writes exits 3, start-up with storage unreachable exits 4, and neither serves
+- **Notes:** The table is not one to one: 400, 415 and 422 all map to INVALID_ARGUMENT, 409 and 412 to FAILED_PRECONDITION, and 413 and 429 to RESOURCE_EXHAUSTED. This case checks HTTP to gRPC per row, not the reverse. The amendment does not say which calls take If-Match, how a storage timeout maps (503 or 504), whether other standard codes such as 405 are allowed, or whether a 401 carries WWW-Authenticate. The order of authentication and body checks is inferred
+- **Features:** `servers.poller.status-codes`
 
 ## Feature index
 
@@ -2668,6 +3019,15 @@ Phase 3 · level `fake` · **planned**
 | `servers.validator.metrics-series` | ACC-SRV-012 |
 | `servers.validator.metrics-file` | ACC-SRV-013 |
 | `servers.validator.logging` | ACC-SRV-014 |
+| `servers.validator.auth-mtls` | ACC-SRV-057 |
+| `servers.validator.auth-oidc` | ACC-SRV-058 |
+| `servers.validator.auth-token` | ACC-SRV-059 |
+| `servers.validator.auth-multiple` | ACC-SRV-060 |
+| `servers.validator.auth-disabled` | ACC-SRV-061 |
+| `servers.validator.auth-no-leak` | ACC-SRV-062 |
+| `servers.validator.auth-jwks` | ACC-SRV-063 |
+| `servers.validator.region` | ACC-SRV-064 |
+| `servers.validator.status-codes` | ACC-SRV-065 |
 | `servers.publisher.settings-sources` | ACC-SRV-015 |
 | `servers.publisher.settings-precedence` | ACC-SRV-016 |
 | `servers.publisher.settings-env-file` | ACC-SRV-017 |
@@ -2682,6 +3042,15 @@ Phase 3 · level `fake` · **planned**
 | `servers.publisher.metrics-series` | ACC-SRV-026 |
 | `servers.publisher.metrics-file` | ACC-SRV-027 |
 | `servers.publisher.logging` | ACC-SRV-028 |
+| `servers.publisher.auth-mtls` | ACC-SRV-066 |
+| `servers.publisher.auth-oidc` | ACC-SRV-067 |
+| `servers.publisher.auth-token` | ACC-SRV-068 |
+| `servers.publisher.auth-multiple` | ACC-SRV-069 |
+| `servers.publisher.auth-disabled` | ACC-SRV-070 |
+| `servers.publisher.auth-no-leak` | ACC-SRV-071 |
+| `servers.publisher.auth-jwks` | ACC-SRV-072 |
+| `servers.publisher.region` | ACC-SRV-073 |
+| `servers.publisher.status-codes` | ACC-SRV-074 |
 | `servers.executor.settings-sources` | ACC-SRV-029 |
 | `servers.executor.settings-precedence` | ACC-SRV-030 |
 | `servers.executor.settings-env-file` | ACC-SRV-031 |
@@ -2696,6 +3065,15 @@ Phase 3 · level `fake` · **planned**
 | `servers.executor.metrics-series` | ACC-SRV-040 |
 | `servers.executor.metrics-file` | ACC-SRV-041 |
 | `servers.executor.logging` | ACC-SRV-042 |
+| `servers.executor.auth-mtls` | ACC-SRV-075 |
+| `servers.executor.auth-oidc` | ACC-SRV-076 |
+| `servers.executor.auth-token` | ACC-SRV-077 |
+| `servers.executor.auth-multiple` | ACC-SRV-078 |
+| `servers.executor.auth-disabled` | ACC-SRV-079 |
+| `servers.executor.auth-no-leak` | ACC-SRV-080 |
+| `servers.executor.auth-jwks` | ACC-SRV-081 |
+| `servers.executor.region` | ACC-SRV-082 |
+| `servers.executor.status-codes` | ACC-SRV-083 |
 | `servers.poller.settings-sources` | ACC-SRV-043 |
 | `servers.poller.settings-precedence` | ACC-SRV-044 |
 | `servers.poller.settings-env-file` | ACC-SRV-045 |
@@ -2710,6 +3088,15 @@ Phase 3 · level `fake` · **planned**
 | `servers.poller.metrics-series` | ACC-SRV-054 |
 | `servers.poller.metrics-file` | ACC-SRV-055 |
 | `servers.poller.logging` | ACC-SRV-056 |
+| `servers.poller.auth-mtls` | ACC-SRV-084 |
+| `servers.poller.auth-oidc` | ACC-SRV-085 |
+| `servers.poller.auth-token` | ACC-SRV-086 |
+| `servers.poller.auth-multiple` | ACC-SRV-087 |
+| `servers.poller.auth-disabled` | ACC-SRV-088 |
+| `servers.poller.auth-no-leak` | ACC-SRV-089 |
+| `servers.poller.auth-jwks` | ACC-SRV-090 |
+| `servers.poller.region` | ACC-SRV-091 |
+| `servers.poller.status-codes` | ACC-SRV-092 |
 | `publisher.previews-no-secrets` | ACC-PUB-003 |
 | `publisher.bundle.contents` | ACC-PUB-005 |
 | `publisher.bundle.resolved` | ACC-PUB-006 |
