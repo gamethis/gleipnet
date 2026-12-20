@@ -869,3 +869,54 @@ func TestCommitMsgHookAmend(t *testing.T) {
 		t.Errorf("amend that keeps the trailers rejected: %v", err)
 	}
 }
+
+// TestHookReposIgnoreInheritedGitEnv runs the hook tests with GIT_DIR,
+// GIT_WORK_TREE and GIT_INDEX_FILE pointing at a decoy repository, as a git
+// hook running these tests would (GN-12). The decoy must come out unchanged.
+func TestHookReposIgnoreInheritedGitEnv(t *testing.T) {
+	decoy := newHookRepo(t, "master")
+	state := func() string {
+		t.Helper()
+		var b strings.Builder
+		for _, args := range [][]string{
+			{"symbolic-ref", "HEAD"},
+			{"for-each-ref", "--format=%(refname) %(objectname)"},
+			{"config", "--local", "--list"},
+			{"ls-files", "--stage"},
+		} {
+			cmd := exec.Command("git", args...)
+			cmd.Dir = decoy.dir
+			cmd.Env = isolatedEnv()
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("git %v: %v\n%s", args, err, out)
+			}
+			b.Write(out)
+		}
+		return b.String()
+	}
+	before := state()
+	gitDir := filepath.Join(decoy.dir, ".git")
+	t.Setenv("GIT_DIR", gitDir)
+	t.Setenv("GIT_WORK_TREE", decoy.dir)
+	t.Setenv("GIT_INDEX_FILE", filepath.Join(gitDir, "index"))
+
+	// Control: a git that keeps the environment does find the decoy.
+	out, err := exec.Command("git", "rev-parse", "--absolute-git-dir").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := filepath.EvalSymlinks(gitDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := filepath.EvalSymlinks(strings.TrimSpace(string(out))); err != nil || got != want {
+		t.Fatalf("control git found %q (%v), want the decoy %q", got, err, want)
+	}
+
+	t.Run("hook", TestCommitMsgHookMain)
+	t.Run("amend", TestCommitMsgHookAmend)
+	if after := state(); after != before {
+		t.Errorf("decoy repository changed:\nbefore:\n%s\nafter:\n%s", before, after)
+	}
+}
