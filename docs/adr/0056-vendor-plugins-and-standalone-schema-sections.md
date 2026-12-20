@@ -1,6 +1,6 @@
 # 0056. Vendor platforms are build-time plugins, and schema sections are standalone packages
 
-- Status: Proposed (2026-12-20)
+- Status: Accepted (owner, 2026-12-20)
 - Date: 2026-12-20
 - Phase: 1 (decision); the migration runs before 1.0.0 is tagged, see Migration
 - Issue: [#84](https://github.com/gamethis/gleipnet/issues/84)
