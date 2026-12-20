@@ -28,7 +28,6 @@ devices:
       region: us-central1
       platform: frr
       model: frr
-      software_version: "10.2.1"
       mgmt_address: 10.50.0.1
       transport_preference:
         - vtysh
@@ -88,7 +87,6 @@ devices:
       region: us-central1
       platform: frr
       model: frr
-      software_version: "10.2.1"
       mgmt_address: 10.50.0.2
       transport_preference:   # CV3005: FRR uses vtysh
         - sshcli

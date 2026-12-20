@@ -28,7 +28,6 @@ devices:                     # required; one entry per device
       region: us-central1
       platform: iosxe
       model: C9300-48P
-      software_version: "17.12.4"
       mgmt_address: 10.0.0.11
     use:                     # groups to merge in, in order
       - baseline
@@ -40,9 +39,11 @@ devices:                     # required; one entry per device
 ## The parts of a device
 
 - **`target`** says which device this is and what hardware it is. The
-  required fields are `device`, `region`, `platform`, `model`,
-  `software_version` and `mgmt_address`. `device` must be unique across the
-  whole file, in every region (CV4001).
+  required fields are `device`, `region`, `platform`, `model` and
+  `mgmt_address`. `device` must be unique across the whole file, in every
+  region (CV4001). `software_version` is optional: the executor reads the
+  real version from the device ([ADR-0053](../adr/0053-software-version-detected-not-declared.md)).
+  Set it only to assert a version; a device running another one is refused.
 - **`use`** lists group names. Their intent is merged in, in the order listed.
   See [Groups and merge order](groups.md).
 - **`intent`** is the desired configuration in vendor-neutral terms. Sections

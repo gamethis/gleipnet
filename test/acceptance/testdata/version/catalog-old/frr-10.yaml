@@ -1,0 +1,29 @@
+# Pinned test copy of validate/models/frr-10.yaml (ACC-VER-006: no train has SRv6).
+# The supported list is fixed on purpose: it must not follow the real profile.
+apiVersion: gleipnet/v1
+kind: ModelProfile
+name: frr-10
+models:
+  - frr
+platform: frr
+# FRR is software on a Linux host (ADR-0046): no ports, licenses or PoE.
+# Release list checked against the FRR release index and the 10.0-10.7.0 notes.
+verified: true
+source:
+  url: "https://frrouting.org/release/"
+  checked: "2026-12-19"
+notes: >-
+  Releases 10.0 (2024-04-12) to 10.7.1 (2026-08-25). FRR states no support
+  policy; the Aug 2026 patch batch covered only 10.4-10.7, so 10.7.x is
+  recommended. Watch on upgrade: 10.0 enables enforce-first-as by default,
+  10.2 moves PIM under "router pim", 10.3 makes prefix lists honour ge/le,
+  10.4 stops BGP without a router ID, 10.5 rejects AS_SET by default.
+software:
+  supported:
+    - "10.0.x"
+    - "10.1.x"
+    - "10.2.x"
+  recommended: "10.2.x"
+  feature_min_version:
+    routing.segment_routing.srv6.static_sids: "10.3"   # staticd static-sids, FRR 10.3 notes
+    routing.segment_routing.srv6.ua: "10.4"            # staticd SRv6 uA behavior, FRR 10.4.0 notes

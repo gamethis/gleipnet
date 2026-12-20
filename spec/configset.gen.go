@@ -75,9 +75,11 @@ type Target struct {
 	// model profile disallows for this license are reported (CV5105; a warning while the
 	// profile is unverified).
 	License string `json:"license,omitempty"`
-	// Software version the caller says the device runs, for example 17.12.4. Required.
-	// The validator applies the model profile's firmware limits from it.
-	SoftwareVersion string `json:"software_version" req:"true" fmt:"version"`
+	// Software version the caller asserts the device runs, for example 17.12.4. Optional
+	// (ADR-0053): the executor reads the real version at precheck. When set, the validator
+	// checks it against the model profile and precheck refuses a device that runs another
+	// version. When unset, version-gated features are checked against every supported release.
+	SoftwareVersion string `json:"software_version,omitempty" fmt:"version"`
 	// Chassis serial number the caller expects. Optional. Compared with the serial the
 	// poller reads from the device to catch a wrong or swapped box. Cisco: show inventory
 	Serial string `json:"serial,omitempty"`
@@ -129,7 +131,7 @@ type InventoryItem struct {
 // Firmware requests a software upgrade or downgrade.
 type Firmware struct {
 	// Software version the device should run after the change, for example 17.12.5.
-	// Required. Same as or older than target.software_version is a warning (CV2015).
+	// Required. Same as or older than a set target.software_version is a warning (CV2015).
 	TargetVersion string `json:"target_version" req:"true" fmt:"version"`
 	// Location of the software image. Required. Never put credentials in it. Firmware
 	// changes run alone, never mixed with config changes (ADR-0016).

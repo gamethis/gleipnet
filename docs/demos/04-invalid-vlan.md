@@ -23,7 +23,6 @@ devices:
       region: us-central1
       platform: iosxe
       model: C9300-48P
-      software_version: "17.12.4"
       mgmt_address: 10.0.0.12
     intent:
       system:
@@ -89,11 +88,10 @@ gleip validate -f demo/04-invalid-vlan.yaml --output json
       "region": "us-central1",
       "platform": "iosxe",
       "model": "C9300-48P",
-      "software_version": "17.12.4",
       "model_profile": "catalyst-9300-48p",
       "profile_verified": false,
       "in_scope": true,
-      "resolved_sha256": "69d96d97f9d51801da516acd5611021f8420ac61cd58ca517192d08a7d511186",
+      "resolved_sha256": "5fa6cb3b65cfd65c01d0a94db0f5f441c6ef9b5f7d44059bc07fa26ad15dc9d6",
       "errors": 2,
       "warnings": 0
     }
