@@ -41,3 +41,36 @@ jobs:
             tools/go.sum
       - name: Gate
         run: go tool -modfile=tools/go.mod task ci
+
+  # Container acceptance level (ADR-0055 Amendment 1): beside the gate, not
+  # inside it. It only calls task test:container, so a local run on any host
+  # with a Docker engine runs the same code.
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: local
+      GLEIP_CONTAINER_OUT: ${{ github.workspace }}/container-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"   # same as the gate job
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: Container tests
+        shell: bash
+        run: |
+          mkdir -p "$GLEIP_CONTAINER_OUT"
+          go tool -modfile=tools/go.mod task test:container
+      # Evidence uploads only when the job passed. The folder holds only what
+      # the tests wrote after the registered-secret scan passed on it
+      # (ACC-CTR-004); the test output itself stays in the job log.
+      - name: Upload evidence
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-evidence
+          path: container-out/
+          if-no-files-found: error

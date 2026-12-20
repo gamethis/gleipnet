@@ -2,7 +2,7 @@
 id: GN-4
 title: Make target.software_version optional and drop it from fixtures
 type: feat
-status: done
+status: open
 phase: 1
 adrs:
   - ADR-0053
