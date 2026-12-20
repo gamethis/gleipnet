@@ -45,7 +45,7 @@ features:
   - publisher.server.metrics
   - poller.server.endpoints
   - poller.server.tls
-  - poller.server.parity
+  - poller.server.limits
   - poller.server.region
   - poller.server.secret-scan
   - poller.server.no-writes
@@ -206,7 +206,7 @@ features:
   - executor.source.supersede
   - executor.source.ordering
   - executor.source.config
-  - executor.source.dedupe
+  - executor.source.corrupt
   - executor.server.endpoints
   - executor.server.jobs
   - executor.server.correlation
@@ -667,7 +667,7 @@ cases:
     title: Publisher server endpoints
     given: publisher serve
     when: POST /v1/bundles, GET /v1/bundles/{id}, POST /v1/validate, GET /v1/schema, /healthz, /readyz, /version, /metrics
-    then: each answers as documented; unknown routes 404; wrong methods 405
+    then: /healthz, /readyz, /version and /metrics answer 200 (/metrics in Prometheus text); each /v1 route answers with its documented status; unknown routes 404; wrong methods 405
     phase: 2
     level: fake
     status: planned
@@ -686,9 +686,9 @@ cases:
       - validator.parity
   - id: ACC-PUB-030
     title: Publisher API uses verified TLS and optional mTLS
-    given: publisher serve with --tls-cert, then with --client-ca
-    when: call without TLS, with an untrusted cert, without and with a client cert
-    then: only verified TLS succeeds; with --client-ca only CA-signed clients succeed; --insecure-http logs a warning
+    given: publisher serve with --tls-cert and --tls-key, then with --client-ca added, then with --insecure-http
+    when: call over plain HTTP, from a client that does not trust the server certificate, from one that does; with --client-ca also with no client certificate, one signed by another CA, and one signed by the client CA
+    then: with TLS only the trusting client succeeds; with --client-ca only the CA-signed client certificate succeeds; with --insecure-http plain HTTP works and a warning is logged
     phase: 2
     level: fake
     status: planned
@@ -697,9 +697,9 @@ cases:
       - security.tls-verify-default
   - id: ACC-PUB-031
     title: Publisher rejects oversized and malformed requests
-    given: a body over max_body_bytes, wrong content type, and broken YAML
+    given: a body over max_body_bytes, a wrong content type, and a document with a YAML syntax error
     when: POST /v1/bundles
-    then: 413, 415 and 422 with a CV1xxx report; nothing published
+    then: 413, 415 and 422 (the report holds CV1001); no bundle is written to any sink and no index changes
     phase: 2
     level: fake
     status: planned
@@ -709,7 +709,7 @@ cases:
     title: Publisher shuts down without half-published bundles
     given: a publish in progress
     when: send SIGTERM
-    then: the publish finishes or leaves nothing behind in any sink; exit 0 within the shutdown timeout
+    then: the publish finishes, or stops with no sink holding a partial bundle or an index pointer to a missing bundle; the process exits 0 within shutdown_timeout
     phase: 2
     level: fake
     status: planned
@@ -720,7 +720,7 @@ cases:
     title: Publisher metrics and request ids
     given: a valid and an invalid publish
     when: GET /metrics and read logs
-    then: counts of published, rejected and sink failures; every log line has request_id and bundle_id; no config text or secrets in labels
+    then: counts of published, rejected and failed-sink publishes; every log line of those two requests has request_id, and bundle_id once one exists; labels hold no device names, paths, config text or secrets
     phase: 2
     level: fake
     status: planned
@@ -1870,8 +1870,8 @@ cases:
 
   - id: ACC-EXE-123
     title: Local folder source picks up new bundles
-    given: executor --source local:./dir; a bundle and index written by the publisher local sink
-    when: wait one poll interval
+    given: executor serve --source file://<dir>; a bundle and index written by the publisher local sink
+    when: advance the clock one poll interval
     then: the bundle is processed once; its job id appears in GET /v1/jobs
     phase: 3
     level: fake
@@ -1880,9 +1880,9 @@ cases:
       - executor.source.local
   - id: ACC-EXE-124
     title: Local source ignores partial and foreign files
-    given: temp files, a half-written bundle, a non-bundle JSON file and a file for another region in the folder
-    when: poll
-    then: none is processed; the malformed bundle is reported with its path; the executor keeps running
+    given: "in the folder: a temp file, a bundle truncated mid-write, a JSON file that is not a bundle, and a bundle whose devices are all in another region"
+    when: poll; then finish writing the truncated bundle and poll again
+    then: the temp file is ignored; the truncated and non-bundle files are logged with their paths and cause; the other-region bundle is a no-op listing its devices out_of_region (ACC-EXE-038); no device is contacted by the first poll; the completed bundle is then processed once; the executor keeps running
     phase: 3
     level: fake
     status: planned
@@ -1892,7 +1892,7 @@ cases:
     title: HTTP push source accepts a bundle and returns a job
     given: executor serve with TLS; POST /v1/bundles with a valid bundle
     when: push
-    then: 202 with a job id and Location header; GET /v1/jobs/{id} shows the job; the body is re-validated before any device contact
+    then: 202 with a job id and a Location header; GET on that Location shows the job and its bundle id
     phase: 3
     level: fake
     status: planned
@@ -1900,9 +1900,9 @@ cases:
       - executor.source.push
   - id: ACC-EXE-126
     title: Push rejects bad bundles with a clear status
-    given: an invalid bundle, an unknown schema_version, a body over the size limit, and wrong content type
+    given: a bundle whose hash is correct but whose config fails validation, an unknown schema_version, a body over the size limit, and a wrong content type
     when: push each
-    then: 422 with the validator report; 422 naming the schema version; 413; 415; no job created
+    then: 422 with the validator report, before any device contact; 422 naming the schema version; 413; 415; no job created
     phase: 3
     level: fake
     status: planned
@@ -1911,7 +1911,7 @@ cases:
       - publisher.bundle.integrity
   - id: ACC-EXE-127
     title: GCS source polls the index for its region only
-    given: a fake GCS with indexes for three regions; executor --source gcs://bucket --region us-central1
+    given: a fake GCS with indexes for three regions; executor --source gs://bucket --region us-central1
     when: poll
     then: only devices/us-central1/ is listed and read; bundles are fetched once each; nothing outside the region is read
     phase: 4
@@ -1943,9 +1943,9 @@ cases:
       - executor.source.static-stability
   - id: ACC-EXE-130
     title: A newer bundle supersedes a queued older one
-    given: two bundles for the same device arriving while the device is busy
-    when: process
-    then: only the newer is applied after the running job; the older is reported superseded with zero writes
+    given: device d busy with bundle B1; B2 and then B3 (later created) queued for d
+    when: B1 finishes
+    then: only B3 is applied; B2 is reported superseded with zero writes (a single queued bundle is applied, as in ACC-EXE-046)
     phase: 3
     level: fake
     status: planned
@@ -1963,30 +1963,29 @@ cases:
       - executor.source.ordering
   - id: ACC-EXE-132
     title: Only configured sources are active
-    given: executor started with only --source local
+    given: executor serve with only --source file://<dir>
     when: push a bundle to /v1/bundles
-    then: 404 or 405 for push; nothing processed; the configured sources are listed at startup and in /version
+    then: 404 because the route is not registered; nothing processed; the configured sources are logged at startup and listed in /version
     phase: 3
     level: fake
     status: planned
     features:
       - executor.source.config
   - id: ACC-EXE-133
-    title: Several sources at once are deduplicated
-    given: the same bundle id arriving from local, push and GCS
-    when: process
-    then: one job per device; repeats report the existing job id
+    title: A missing or corrupt bundle in the source is skipped, not fatal
+    given: a fake GCS whose index points at a missing bundle object for one device, a truncated one for a second, and a valid bundle for a third
+    when: poll twice
+    then: the third device is applied; the first two are logged with the object name and cause, nothing is contacted for them, and the next poll tries them again; the executor keeps running and /readyz does not report it down
     phase: 4
     level: fake
     status: planned
     features:
-      - executor.source.dedupe
-      - executor.idempotent.redelivery
+      - executor.source.corrupt
   - id: ACC-EXE-134
     title: Executor server endpoints exist and are documented
     given: executor serve
-    when: GET /healthz, /readyz, /version, /metrics and the /v1 routes
-    then: each answers as documented in the reference; unknown routes 404; wrong methods 405
+    when: GET /healthz, /readyz, /version and /metrics, then POST /v1/bundles, POST /v1/plan, GET /v1/jobs, GET /v1/jobs/{id}, GET /v1/devices/{name}, POST /v1/devices/{name}/drift-check and POST /v1/devices/{name}/baseline/accept
+    then: /healthz, /readyz, /version and /metrics answer 200 (/metrics in Prometheus text); each /v1 route answers with its documented status; unknown routes 404; wrong methods 405
     phase: 3
     level: fake
     status: planned
@@ -1996,7 +1995,7 @@ cases:
     title: Jobs are asynchronous and traceable
     given: a push that touches three devices
     when: GET /v1/jobs/{id} until done
-    then: status moves queued, running, done or failed; per-device status, timings and the bundle id are shown; jobs are kept for job_retention
+    then: status moves queued, running, then done when every device has a result; per-device status, timings and the bundle id are shown; a job older than job_retention (fake clock) returns 404 and a younger one is still returned
     phase: 3
     level: fake
     status: planned
@@ -2004,9 +2003,9 @@ cases:
       - executor.server.jobs
   - id: ACC-EXE-136
     title: Every log line of a job carries its ids
-    given: a job over three devices
+    given: a push carrying X-Request-ID r1 that touches three devices, and a job started from the local source
     when: read the JSON logs
-    then: each line has request_id, job_id, device, region and bundle_id where they apply
+    then: every line of the push job has request_id r1, job_id and region; lines about one device also have device and bundle_id; the local-source job gets a generated request_id; the X-Request-ID response header on the push equals r1
     phase: 3
     level: fake
     status: planned
@@ -2014,9 +2013,9 @@ cases:
       - executor.server.correlation
   - id: ACC-EXE-137
     title: TLS and mTLS on the executor API
-    given: executor serve with --tls-cert, then with --client-ca
-    when: call without TLS, with an untrusted cert, without and with a client cert
-    then: only verified TLS succeeds; with --client-ca only a CA-signed client cert succeeds; --insecure-http logs a warning
+    given: executor serve with --tls-cert and --tls-key, then with --client-ca added, then with --insecure-http
+    when: call over plain HTTP, from a client that does not trust the server certificate, from one that does; with --client-ca also with no client certificate, one signed by another CA, and one signed by the client CA
+    then: with TLS only the trusting client succeeds; with --client-ca only the CA-signed client certificate succeeds; with --insecure-http plain HTTP works and a warning is logged
     phase: 3
     level: fake
     status: planned
@@ -2037,7 +2036,7 @@ cases:
     title: Health reflects work, not just liveness
     given: a running executor with an unreachable source, then a full worker queue
     when: GET /healthz and /readyz
-    then: healthz stays 200; readyz names the degraded part; neither touches a device
+    then: healthz stays 200; readyz stays 200 and its body names the degraded part (the source, then the queue); neither touches a device
     phase: 3
     level: fake
     status: planned
@@ -2047,7 +2046,7 @@ cases:
     title: Metrics cover applies, drift, rollbacks and locks
     given: a run with one applied, one drifted, one rolled back device
     when: GET /metrics
-    then: counters and histograms for each outcome, per region; no device secrets or config text in labels
+    then: counters and histograms for each outcome; no device names, paths, secrets or config text in labels (ADR-0054)
     phase: 3
     level: fake
     status: planned
@@ -2057,7 +2056,7 @@ cases:
     title: Results files are written per device and bundle
     given: a three-device apply
     when: read results/<region>/<device>/<bundle>.json
-    then: one file per device with status, phase, transport, timings, diff summary, backup ref and post-check; written atomically
+    then: one file per device with status, phase, transport, timings, diff summary, backup ref and post-check; written to a temp file and renamed, so a reader never sees a partial file
     phase: 3
     level: fake
     status: planned
@@ -2065,9 +2064,9 @@ cases:
       - executor.results.files
   - id: ACC-EXE-142
     title: Exit codes mean the same thing everywhere
-    given: runs ending in success, no change, partial failure, total failure, usage error, precondition failure, internal error
+    given: runs ending in success, no change, some devices failing, every device failing, an unknown flag, a drift block, and an unwritable --results-file
     when: gleip apply and gleip plan
-    then: 0, 0, 1, 2, 3, 4, 5 respectively; the code table in the reference matches
+    then: 0, 0, 1, 2, 3, 4, 5 respectively; the table in docs/concepts/exit-codes.md matches
     phase: 3
     level: fake
     status: planned
@@ -2077,7 +2076,7 @@ cases:
     title: Results summary table and JSON agree
     given: a mixed run
     when: "--output table, json, yaml"
-    then: same counts and statuses; table on a TTY, JSON otherwise
+    then: the same counts and statuses in all three; table is the default, as for gleip validate
     phase: 3
     level: fake
     status: planned
@@ -2085,9 +2084,9 @@ cases:
       - executor.results.formats
   - id: ACC-EXE-144
     title: Every status has a documented meaning
-    given: the set of statuses the executor can emit
-    when: compare with the reference page
-    then: each status (applied, no_change, failed, blocked_drift, blocked_no_baseline, blocked_stale_base, blocked_unsupported_version, blocked_lock_unavailable, locked_by, out_of_region, rollback_failed, plan_stale, device_busy, not_implemented, superseded, stale_bundle) is documented and no undocumented one appears
+    given: every status seen in the results of the executor cases in this catalog
+    when: compare with the statuses table in the results reference
+    then: each status seen (applied, no_change, failed, blocked_drift, blocked_no_baseline, blocked_stale_base, blocked_unsupported_version, blocked_feature_version, blocked_lock_unavailable, locked_by, out_of_region, rollback_failed, device_busy, not_implemented, superseded, stale_bundle, waiting_for_reload) is documented with its meaning, and no undocumented status appears
     phase: 3
     level: fake
     status: planned
@@ -2117,7 +2116,7 @@ cases:
     title: A registered secret never appears in any output
     given: real secret values registered for every ref in a bundle; apply with drift, a failure and a rollback
     when: scan logs, results, job responses, metrics, backups metadata, plan output and error messages
-    then: no registered value appears anywhere except the backup file content, which is 0600 and encrypted at rest
+    then: no registered value appears anywhere except the backup file content, which is 0600 locally and encrypted at rest in a bucket (ACC-EXE-090)
     phase: 3
     level: fake
     status: planned
@@ -2135,10 +2134,10 @@ cases:
     features:
       - executor.logging.device-errors
   - id: ACC-EXE-149
-    title: Debug logging stays redacted
-    given: "--log-level debug"
+    title: Debug and trace logging stay redacted
+    given: "--log-level debug, then --log-level trace"
     when: apply and scan
-    then: request and response bodies are logged only with secrets replaced; no auth headers or tokens appear
+    then: device request and response bodies are logged only at trace, and only with secrets replaced; no auth headers or tokens appear at either level (ADR-0054)
     phase: 3
     level: fake
     status: planned
@@ -2177,9 +2176,9 @@ cases:
       - executor.firmware.space
   - id: ACC-EXE-153
     title: Reload policy is obeyed
-    given: reload immediate, scheduled with a window, and manual
-    when: apply each
-    then: immediate reloads now; scheduled waits for the window and refuses outside it; manual stages and activates, then reports waiting_for_reload with zero reloads
+    given: reload immediate; reload scheduled with a reload_window time; reload manual
+    when: apply each, with a fake clock for the scheduled one
+    then: immediate reloads once the image is staged; scheduled stages and activates now and reloads at reload_window, never before; manual stages and activates, then reports waiting_for_reload with zero reloads
     phase: 9
     level: fake
     status: planned
@@ -2198,7 +2197,7 @@ cases:
       - executor.order.firmware
   - id: ACC-EXE-155
     title: A target version outside the supported list is refused
-    given: firmware.target_version not in the profile software.supported
+    given: firmware.target_version not in the software.supported list of a verified model profile
     when: validate and apply
     then: the validator gives CV5102; the executor refuses before staging; zero changes
     phase: 9
@@ -2210,7 +2209,7 @@ cases:
     title: Firmware upgrades on every platform
     given: fakes for IOS XE, NX-OS, IOS XR and classic IOS
     when: apply an upgrade
-    then: each uses its platform install method and ends on the target version
+    then: each records its own platform install steps in its result and ends on the target version with config unchanged
     phase: 9
     level: fake
     status: planned
@@ -2219,9 +2218,9 @@ cases:
       - executor.firmware.platforms
   - id: ACC-EXE-157
     title: The worker pool caps concurrent devices
-    given: 50 devices in a bundle; workers 5
+    given: 50 fakes in one region that each hold their session for 1 s; workers 5
     when: apply
-    then: never more than 5 device sessions at once
+    then: the fakes never see more than 5 open sessions at once; all 50 are applied
     phase: 3
     level: fake
     status: planned
@@ -2231,7 +2230,7 @@ cases:
     title: Per-site rate limit holds during apply
     given: 20 devices at one site, rate limit 2 per second
     when: apply
-    then: the site never sees more; other sites are not slowed
+    then: no more than 2 sessions begin at that site in any 1-second window; devices at other sites start without delay
     phase: 3
     level: fake
     status: planned
@@ -2241,7 +2240,7 @@ cases:
     title: Per-device timeout ends a stuck apply with rollback
     given: a fake that hangs mid-apply; apply_timeout 10s
     when: apply
-    then: the apply stops at 10 s, rolls back, frees the worker; status failed with cause timeout
+    then: the apply stops at 10 s (fake clock), rolls back, and frees the worker for the next queued device; status failed with cause timeout
     phase: 3
     level: fake
     status: planned
@@ -2860,7 +2859,7 @@ cases:
     title: Poller server endpoints
     given: poller serve --region r
     when: POST /v1/capture, POST /v1/devices, GET /v1/devices/{name}/capture and /report, /healthz, /readyz, /version, /metrics
-    then: each answers as documented; unknown routes 404; wrong methods 405
+    then: /healthz, /readyz, /version and /metrics answer 200 (/metrics in Prometheus text); each /v1 route answers with its documented status; unknown routes 404; wrong methods 405
     phase: 3
     level: fake
     status: planned
@@ -2868,9 +2867,9 @@ cases:
       - poller.server.endpoints
   - id: ACC-POL-042
     title: Poller API uses verified TLS and optional mTLS
-    given: poller serve with --tls-cert, then with --client-ca
-    when: call without TLS, with an untrusted cert, without and with a client cert
-    then: only verified TLS succeeds; with --client-ca only CA-signed clients succeed; --insecure-http logs a warning
+    given: poller serve with --tls-cert and --tls-key, then with --client-ca added, then with --insecure-http
+    when: call over plain HTTP, from a client that does not trust the server certificate, from one that does; with --client-ca also with no client certificate, one signed by another CA, and one signed by the client CA
+    then: with TLS only the trusting client succeeds; with --client-ca only the CA-signed client certificate succeeds; with --insecure-http plain HTTP works and a warning is logged
     phase: 3
     level: fake
     status: planned
@@ -2878,16 +2877,15 @@ cases:
       - poller.server.tls
       - security.tls-verify-default
   - id: ACC-POL-043
-    title: Poller CLI and server give the same capture
-    given: the same fake
-    when: gleip capture, and POST /v1/capture then GET the capture and report
-    then: identical YAML and report apart from captured_at
+    title: Poller server rejects malformed, oversized and unknown requests
+    given: poller serve with a small max_body_bytes and one known device
+    when: POST /v1/capture with broken JSON, with a body over the limit, and for an unknown device; GET /v1/devices/{name}/capture for an unknown device
+    then: 400, 413, 404 and 404, each with a JSON error body; no device is contacted and no capture is written; the server stays up
     phase: 3
     level: fake
     status: planned
     features:
-      - poller.server.parity
-      - poller.capture.parity
+      - poller.server.limits
   - id: ACC-POL-044
     title: Poller refuses devices outside its region
     given: poller --region us-central1
