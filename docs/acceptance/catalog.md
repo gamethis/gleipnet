@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 183 cases: 17 implemented, 166 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 196 cases: 17 implemented, 179 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -930,6 +930,126 @@ Phase 3 · level `fake` · **planned**
 - **Then:** the 9 free devices proceed in parallel up to the worker limit; only the locked device waits or is skipped
 - **Features:** `executor.lock.per-device`
 
+### ACC-EXE-058: Every config field is idempotent
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** the all-fields set (device-all-options.yaml and test/acceptance/testdata/all-fields), each device on a fake of its platform
+- **When:** apply, then plan, then apply again
+- **Then:** the plan is empty and the second apply makes zero write calls; a field that keeps producing a diff fails with its path
+- **Notes:** IOS XE fields in phase 3; NX-OS, IOS XR and IOS fields in phases 7, 8 and 10
+- **Features:** `executor.idempotent.every-field`
+
+### ACC-EXE-059: Idempotent on every platform
+
+Phase 7 · level `fake` · **planned**
+
+- **Given:** the mock estate device for each platform
+- **When:** apply twice
+- **Then:** second apply writes nothing on IOS XE, NX-OS, IOS XR and classic IOS
+- **Notes:** IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10
+- **Features:** `executor.idempotent.platforms`
+
+### ACC-EXE-060: Idempotent on every transport, and across transports
+
+Phase 5 · level `fake` · **planned**
+
+- **Given:** one IOS XE device reachable by RESTCONF, NETCONF and SSH CLI
+- **When:** apply by one transport, then plan and apply by each of the others
+- **Then:** every plan is empty and no transport writes; the stored hash does not depend on the transport used
+- **Notes:** SSH CLI half in phase 10
+- **Features:** `executor.idempotent.transports`
+
+### ACC-EXE-061: Same bundle hash but a different live config is not skipped silently
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a device applied from bundle B; then changed out of band
+- **When:** bundle B is delivered again
+- **Then:** the executor does not skip on hash alone; the drift guard reports blocked_drift (default), or the change is re-applied with on_drift overwrite or reconcile_drift true
+- **Features:** `executor.idempotent.hash-unchanged-live-changed`, `executor.drift.block`
+
+### ACC-EXE-062: Device defaults and normalisation never cause a diff
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** intent that sets values equal to device defaults, short interface names, upper and lower case, CIDR vs mask, ranges vs lists of VLANs
+- **When:** apply twice
+- **Then:** the second plan is empty; the device form and the intent form compare equal
+- **Features:** `executor.idempotent.device-defaults`
+
+### ACC-EXE-063: Order of unordered lists does not matter; order of ordered lists does
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** NTP servers, VLANs and trunk VLANs reordered in the bundle; ACL entries and route-map entries reordered by sequence number
+- **When:** apply the reordered bundle
+- **Then:** zero writes for the unordered lists; ACL and route-map order follows sequence numbers, not file order, and also writes nothing
+- **Features:** `executor.idempotent.list-order`
+
+### ACC-EXE-064: managed full and managed merge are both idempotent
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a device with extra unlisted users, VLANs and NTP servers
+- **When:** apply twice with merge, then twice with full
+- **Then:** merge keeps the extras and the second apply writes nothing; full removes them once and the next apply writes nothing
+- **Features:** `executor.idempotent.managed-modes`, `executor.order.remove`
+
+### ACC-EXE-065: Secrets do not cause a diff on every run
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** passwords and keys that the device stores hashed or encrypted (type 7, type 8/9, encrypted BGP passwords)
+- **When:** apply twice with the same secret ref; then rotate the secret behind the ref
+- **Then:** the second apply writes nothing; after rotation exactly the changed secret is written once; no secret value appears in the plan or results
+- **Features:** `executor.idempotent.secrets`, `security.secrets-never-logged`
+
+### ACC-EXE-066: The same bundle delivered several ways is applied once
+
+Phase 4 · level `fake` · **planned**
+
+- **Given:** the same bundle id arriving by push, local folder and GCS within one second, and a push retried after a timeout
+- **When:** the executor processes them
+- **Then:** one job per device; the repeats report no_change or the existing job id; zero extra writes
+- **Features:** `executor.idempotent.redelivery`
+
+### ACC-EXE-067: Retrying after a failure converges
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** an apply that rolled back on a post-check failure; the cause is then fixed
+- **When:** apply the same bundle again
+- **Then:** the device is applied fully once; a further apply writes nothing
+- **Features:** `executor.idempotent.retry-after-failure`, `executor.rollback`
+
+### ACC-EXE-068: Random intents are idempotent
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a seeded generator of valid intents (1000 per platform, seed logged)
+- **When:** apply each to a fresh fake, then plan
+- **Then:** every plan is empty; a failure prints the seed and the smallest failing intent
+- **Features:** `executor.idempotent.property`
+
+### ACC-EXE-069: A no-op run is reported as no_change
+
+Phase 3 · level `fake` · **planned**
+
+- **Given:** a bundle with nothing to change
+- **When:** gleip apply, and POST /v1/bundles
+- **Then:** every device status no_change; exit 0; the baseline and its history are not rewritten; no backup is taken when the hash check already proves nothing changed
+- **Features:** `executor.idempotent.no-change-status`
+
+### ACC-EXE-070: Real devices are idempotent
+
+Phase 10 · level `lab` · **planned**
+
+- **Given:** containerlab Cat8000v, XRd and Nexus 9000v
+- **When:** apply the all-fields set each supports, twice
+- **Then:** the second apply writes nothing on each device
+- **Features:** `executor.idempotent.lab`
+
 ## Apply order
 
 ### ACC-ORD-001: Referenced objects are created before their users
@@ -1684,7 +1804,20 @@ Phase 10 · level `lab` · **planned**
 | `executor.region.move` | ACC-EXE-045 |
 | `executor.apply-changed-only` | ACC-PUB-008, ACC-EXE-002 |
 | `executor.idempotent` | ACC-EXE-002 |
-| `executor.drift.block` | ACC-EXE-003, ACC-EXE-008 |
+| `executor.idempotent.every-field` | ACC-EXE-058 |
+| `executor.idempotent.platforms` | ACC-EXE-059 |
+| `executor.idempotent.transports` | ACC-EXE-060 |
+| `executor.idempotent.hash-unchanged-live-changed` | ACC-EXE-061 |
+| `executor.idempotent.device-defaults` | ACC-EXE-062 |
+| `executor.idempotent.list-order` | ACC-EXE-063 |
+| `executor.idempotent.managed-modes` | ACC-EXE-064 |
+| `executor.idempotent.secrets` | ACC-EXE-065 |
+| `executor.idempotent.redelivery` | ACC-EXE-066 |
+| `executor.idempotent.retry-after-failure` | ACC-EXE-067 |
+| `executor.idempotent.property` | ACC-EXE-068 |
+| `executor.idempotent.no-change-status` | ACC-EXE-069 |
+| `executor.idempotent.lab` | ACC-EXE-070 |
+| `executor.drift.block` | ACC-EXE-003, ACC-EXE-008, ACC-EXE-061 |
 | `executor.drift.warn` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.drift.overwrite` | ACC-EXE-003, ACC-EXE-010 |
 | `executor.expected-base` | ACC-EXE-003, ACC-EXE-011 |
@@ -1700,7 +1833,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.drift.lock-window` | ACC-EXE-017 |
 | `executor.baseline.stored-after-success` | ACC-EXE-018 |
 | `executor.baseline.protected` | ACC-EXE-019 |
-| `executor.rollback` | ACC-EXE-005, ACC-EXE-021, ACC-ORD-011 |
+| `executor.rollback` | ACC-EXE-005, ACC-EXE-021, ACC-EXE-067, ACC-ORD-011 |
 | `executor.rollback.backup-first` | ACC-EXE-020 |
 | `executor.rollback.verified` | ACC-EXE-021 |
 | `executor.rollback.restconf` | ACC-EXE-022 |
@@ -1717,7 +1850,7 @@ Phase 10 · level `lab` · **planned**
 | `executor.rollback.lab` | ACC-EXE-033 |
 | `executor.concurrent-change` | ACC-EXE-005, ACC-EXE-017 |
 | `executor.order.create` | ACC-ORD-001 |
-| `executor.order.remove` | ACC-ORD-002, ACC-ORD-008 |
+| `executor.order.remove` | ACC-EXE-064, ACC-ORD-002, ACC-ORD-008 |
 | `executor.order.management-last` | ACC-ORD-003, ACC-ORD-015 |
 | `executor.order.deterministic` | ACC-ORD-004, ACC-ORD-010 |
 | `executor.order.replace` | ACC-ORD-006 |
@@ -1808,6 +1941,6 @@ Phase 10 · level `lab` · **planned**
 | `tester.parity` | ACC-TST-013 |
 | `tester.static-stability` | ACC-TST-014 |
 | `tester.platforms` | ACC-TST-015 |
-| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-POL-008 |
+| `security.secrets-never-logged` | ACC-PUB-003, ACC-EXE-007, ACC-EXE-013, ACC-EXE-019, ACC-EXE-030, ACC-EXE-065, ACC-POL-008 |
 | `security.tls-verify-default` | ACC-VAL-007, ACC-VAL-013 |
 | `security.tls-insecure-warns` | ACC-VAL-015, ACC-EXE-007 |

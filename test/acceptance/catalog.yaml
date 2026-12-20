@@ -64,6 +64,19 @@ features:
   - executor.region.move
   - executor.apply-changed-only
   - executor.idempotent
+  - executor.idempotent.every-field
+  - executor.idempotent.platforms
+  - executor.idempotent.transports
+  - executor.idempotent.hash-unchanged-live-changed
+  - executor.idempotent.device-defaults
+  - executor.idempotent.list-order
+  - executor.idempotent.managed-modes
+  - executor.idempotent.secrets
+  - executor.idempotent.redelivery
+  - executor.idempotent.retry-after-failure
+  - executor.idempotent.property
+  - executor.idempotent.no-change-status
+  - executor.idempotent.lab
   - executor.drift.block
   - executor.drift.warn
   - executor.drift.overwrite
@@ -1012,6 +1025,127 @@ cases:
     level: fake
     status: planned
     features: [executor.lock.per-device]
+
+  - id: ACC-EXE-058
+    title: Every config field is idempotent
+    given: the all-fields set (device-all-options.yaml and test/acceptance/testdata/all-fields), each device on a fake of its platform
+    when: apply, then plan, then apply again
+    then: the plan is empty and the second apply makes zero write calls; a field that keeps producing a diff fails with its path
+    phase: 3
+    level: fake
+    status: planned
+    notes: IOS XE fields in phase 3; NX-OS, IOS XR and IOS fields in phases 7, 8 and 10
+    features: [executor.idempotent.every-field]
+  - id: ACC-EXE-059
+    title: Idempotent on every platform
+    given: the mock estate device for each platform
+    when: apply twice
+    then: second apply writes nothing on IOS XE, NX-OS, IOS XR and classic IOS
+    phase: 7
+    level: fake
+    status: planned
+    notes: IOS XE in phase 3; NX-OS 7, IOS XR 8, IOS 10
+    features: [executor.idempotent.platforms]
+  - id: ACC-EXE-060
+    title: Idempotent on every transport, and across transports
+    given: one IOS XE device reachable by RESTCONF, NETCONF and SSH CLI
+    when: apply by one transport, then plan and apply by each of the others
+    then: every plan is empty and no transport writes; the stored hash does not depend on the transport used
+    phase: 5
+    level: fake
+    status: planned
+    notes: SSH CLI half in phase 10
+    features: [executor.idempotent.transports]
+  - id: ACC-EXE-061
+    title: Same bundle hash but a different live config is not skipped silently
+    given: a device applied from bundle B; then changed out of band
+    when: bundle B is delivered again
+    then: the executor does not skip on hash alone; the drift guard reports blocked_drift (default), or the change is re-applied with on_drift overwrite or reconcile_drift true
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.idempotent.hash-unchanged-live-changed, executor.drift.block]
+  - id: ACC-EXE-062
+    title: Device defaults and normalisation never cause a diff
+    given: intent that sets values equal to device defaults, short interface names, upper and lower case, CIDR vs mask, ranges vs lists of VLANs
+    when: apply twice
+    then: the second plan is empty; the device form and the intent form compare equal
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.idempotent.device-defaults]
+  - id: ACC-EXE-063
+    title: Order of unordered lists does not matter; order of ordered lists does
+    given: NTP servers, VLANs and trunk VLANs reordered in the bundle; ACL entries and route-map entries reordered by sequence number
+    when: apply the reordered bundle
+    then: zero writes for the unordered lists; ACL and route-map order follows sequence numbers, not file order, and also writes nothing
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.idempotent.list-order]
+  - id: ACC-EXE-064
+    title: managed full and managed merge are both idempotent
+    given: a device with extra unlisted users, VLANs and NTP servers
+    when: apply twice with merge, then twice with full
+    then: merge keeps the extras and the second apply writes nothing; full removes them once and the next apply writes nothing
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.idempotent.managed-modes, executor.order.remove]
+  - id: ACC-EXE-065
+    title: Secrets do not cause a diff on every run
+    given: passwords and keys that the device stores hashed or encrypted (type 7, type 8/9, encrypted BGP passwords)
+    when: apply twice with the same secret ref; then rotate the secret behind the ref
+    then: the second apply writes nothing; after rotation exactly the changed secret is written once; no secret value appears in the plan or results
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.idempotent.secrets, security.secrets-never-logged]
+  - id: ACC-EXE-066
+    title: The same bundle delivered several ways is applied once
+    given: the same bundle id arriving by push, local folder and GCS within one second, and a push retried after a timeout
+    when: the executor processes them
+    then: one job per device; the repeats report no_change or the existing job id; zero extra writes
+    phase: 4
+    level: fake
+    status: planned
+    features: [executor.idempotent.redelivery]
+  - id: ACC-EXE-067
+    title: Retrying after a failure converges
+    given: an apply that rolled back on a post-check failure; the cause is then fixed
+    when: apply the same bundle again
+    then: the device is applied fully once; a further apply writes nothing
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.idempotent.retry-after-failure, executor.rollback]
+  - id: ACC-EXE-068
+    title: Random intents are idempotent
+    given: a seeded generator of valid intents (1000 per platform, seed logged)
+    when: apply each to a fresh fake, then plan
+    then: every plan is empty; a failure prints the seed and the smallest failing intent
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.idempotent.property]
+  - id: ACC-EXE-069
+    title: A no-op run is reported as no_change
+    given: a bundle with nothing to change
+    when: gleip apply, and POST /v1/bundles
+    then: every device status no_change; exit 0; the baseline and its history are not rewritten; no backup is taken when the hash check already proves nothing changed
+    phase: 3
+    level: fake
+    status: planned
+    features: [executor.idempotent.no-change-status]
+  - id: ACC-EXE-070
+    title: Real devices are idempotent
+    given: containerlab Cat8000v, XRd and Nexus 9000v
+    when: apply the all-fields set each supports, twice
+    then: the second apply writes nothing on each device
+    phase: 10
+    level: lab
+    status: planned
+    features: [executor.idempotent.lab]
 
   # ---------------- apply order (phase 3) ----------------
   - id: ACC-ORD-001
