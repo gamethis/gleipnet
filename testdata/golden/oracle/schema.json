@@ -14,7 +14,7 @@
         },
         "enable_secret": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "new_model": {
           "type": "boolean"
@@ -90,14 +90,14 @@
         },
         "address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "auth_port": {
           "type": "integer"
         },
         "key": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "name": {
           "type": "string"
@@ -190,7 +190,7 @@
         },
         "address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "maximum_prefix": {
           "type": "integer"
@@ -224,7 +224,7 @@
         },
         "vlans": {
           "type": "string",
-          "x-ciscoctl-format": "vlanlist"
+          "x-gleipnet-format": "vlanlist"
         }
       },
       "type": "object"
@@ -273,11 +273,11 @@
       "properties": {
         "end": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         },
         "start": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         }
       },
       "required": [
@@ -291,7 +291,7 @@
       "properties": {
         "prefix": {
           "type": "string",
-          "x-ciscoctl-format": "prefix"
+          "x-gleipnet-format": "prefix"
         },
         "summary_only": {
           "type": "boolean"
@@ -392,7 +392,7 @@
         },
         "router_id": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         },
         "timers": {
           "$ref": "#/$defs/BGPTimers"
@@ -431,7 +431,7 @@
         "networks": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "prefix"
+            "x-gleipnet-format": "prefix"
           },
           "type": "array"
         },
@@ -455,7 +455,7 @@
       "properties": {
         "address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "bfd": {
           "type": "boolean"
@@ -468,7 +468,7 @@
         },
         "password": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "peer_group": {
           "type": "string"
@@ -681,7 +681,7 @@
         },
         "peer": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "seq": {
           "type": "integer"
@@ -709,14 +709,14 @@
         "default_router": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "ipv4"
+            "x-gleipnet-format": "ipv4"
           },
           "type": "array"
         },
         "dns": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "ip"
+            "x-gleipnet-format": "ip"
           },
           "type": "array"
         },
@@ -731,7 +731,7 @@
         },
         "network": {
           "type": "string",
-          "x-ciscoctl-format": "prefix"
+          "x-gleipnet-format": "prefix"
         }
       },
       "required": [
@@ -781,7 +781,7 @@
         },
         "vlans": {
           "type": "string",
-          "x-ciscoctl-format": "vlanlist"
+          "x-gleipnet-format": "vlanlist"
         }
       },
       "type": "object"
@@ -901,13 +901,13 @@
         "networks": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "cidr"
+            "x-gleipnet-format": "cidr"
           },
           "type": "array"
         },
         "router_id": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         }
       },
       "required": [
@@ -921,7 +921,7 @@
       "properties": {
         "auth": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "group": {
           "type": "integer"
@@ -948,7 +948,7 @@
         },
         "vip": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         }
       },
       "required": [
@@ -976,7 +976,7 @@
         },
         "software_version": {
           "type": "string",
-          "x-ciscoctl-format": "version"
+          "x-gleipnet-format": "version"
         },
         "uptime_s": {
           "type": "integer"
@@ -1016,7 +1016,7 @@
         },
         "target_version": {
           "type": "string",
-          "x-ciscoctl-format": "version"
+          "x-gleipnet-format": "version"
         }
       },
       "required": [
@@ -1034,7 +1034,7 @@
         "peers": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "ip"
+            "x-gleipnet-format": "ip"
           },
           "type": "array"
         },
@@ -1063,7 +1063,7 @@
       "properties": {
         "destination": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "name": {
           "type": "string"
@@ -1184,7 +1184,7 @@
         "querier_vlans": {
           "items": {
             "type": "integer",
-            "x-ciscoctl-format": "vlan"
+            "x-gleipnet-format": "vlan"
           },
           "type": "array"
         }
@@ -1356,7 +1356,7 @@
       "properties": {
         "destination": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "frequency_s": {
           "type": "integer"
@@ -1456,12 +1456,12 @@
       "properties": {
         "address": {
           "type": "string",
-          "x-ciscoctl-format": "cidr"
+          "x-gleipnet-format": "cidr"
         },
         "secondary": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "cidr"
+            "x-gleipnet-format": "cidr"
           },
           "type": "array"
         }
@@ -1474,7 +1474,7 @@
         "addresses": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "cidr"
+            "x-gleipnet-format": "cidr"
           },
           "type": "array"
         },
@@ -1603,7 +1603,7 @@
       "properties": {
         "access_vlan": {
           "type": "integer",
-          "x-ciscoctl-format": "vlan"
+          "x-gleipnet-format": "vlan"
         },
         "acl_in": {
           "type": "string"
@@ -1642,12 +1642,12 @@
         },
         "encapsulation_dot1q": {
           "type": "integer",
-          "x-ciscoctl-format": "vlan"
+          "x-gleipnet-format": "vlan"
         },
         "helper_addresses": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "ip"
+            "x-gleipnet-format": "ip"
           },
           "type": "array"
         },
@@ -1686,7 +1686,7 @@
         },
         "native_vlan": {
           "type": "integer",
-          "x-ciscoctl-format": "vlan"
+          "x-gleipnet-format": "vlan"
         },
         "ospf": {
           "$ref": "#/$defs/InterfaceOSPF"
@@ -1724,7 +1724,7 @@
         "trunk_vlans": {
           "items": {
             "type": "integer",
-            "x-ciscoctl-format": "vlan"
+            "x-gleipnet-format": "vlan"
           },
           "type": "array"
         },
@@ -1744,7 +1744,7 @@
         },
         "voice_vlan": {
           "type": "integer",
-          "x-ciscoctl-format": "vlan"
+          "x-gleipnet-format": "vlan"
         },
         "vrf": {
           "type": "string"
@@ -1866,7 +1866,7 @@
         },
         "pre_shared_key": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         }
       },
       "required": [
@@ -2198,7 +2198,7 @@
       "properties": {
         "end": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         },
         "name": {
           "type": "string"
@@ -2208,7 +2208,7 @@
         },
         "start": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         }
       },
       "required": [
@@ -2224,7 +2224,7 @@
       "properties": {
         "auth": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "network_id": {
           "type": "integer"
@@ -2263,11 +2263,11 @@
         },
         "nbma": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "nhs": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         }
       },
       "required": [
@@ -2342,7 +2342,7 @@
         },
         "key": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "trusted": {
           "type": "boolean"
@@ -2360,7 +2360,7 @@
       "properties": {
         "address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "key": {
           "type": "integer"
@@ -2510,7 +2510,7 @@
         },
         "router_id": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         },
         "vrf": {
           "type": "string"
@@ -2603,7 +2603,7 @@
         },
         "rp_address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         }
       },
       "type": "object"
@@ -2833,7 +2833,7 @@
         },
         "prefix": {
           "type": "string",
-          "x-ciscoctl-format": "prefix"
+          "x-gleipnet-format": "prefix"
         },
         "seq": {
           "type": "integer"
@@ -2868,7 +2868,7 @@
         "associations": {
           "items": {
             "type": "integer",
-            "x-ciscoctl-format": "vlan"
+            "x-gleipnet-format": "vlan"
           },
           "type": "array"
         },
@@ -3031,7 +3031,7 @@
         },
         "next_hop": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "tag": {
           "type": "integer"
@@ -3177,7 +3177,7 @@
       "properties": {
         "collector": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "interfaces": {
           "items": {
@@ -3295,7 +3295,7 @@
         },
         "name": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         }
       },
       "required": [
@@ -3336,7 +3336,7 @@
       "properties": {
         "key": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "protocol": {
           "enum": [
@@ -3365,11 +3365,11 @@
       "properties": {
         "address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "community": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "security": {
           "enum": [
@@ -3486,7 +3486,7 @@
         },
         "vlan": {
           "type": "integer",
-          "x-ciscoctl-format": "vlan"
+          "x-gleipnet-format": "vlan"
         }
       },
       "type": "object"
@@ -3520,7 +3520,7 @@
         },
         "vlans": {
           "type": "string",
-          "x-ciscoctl-format": "vlanlist"
+          "x-gleipnet-format": "vlanlist"
         }
       },
       "required": [
@@ -3744,11 +3744,11 @@
         },
         "mac": {
           "type": "string",
-          "x-ciscoctl-format": "mac"
+          "x-gleipnet-format": "mac"
         },
         "vlan": {
           "type": "integer",
-          "x-ciscoctl-format": "vlan"
+          "x-gleipnet-format": "vlan"
         }
       },
       "required": [
@@ -3766,11 +3766,11 @@
         },
         "inside_global": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         },
         "inside_local": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         },
         "local_port": {
           "type": "integer"
@@ -3803,11 +3803,11 @@
         },
         "next_hop": {
           "type": "string",
-          "x-ciscoctl-format": "nexthop"
+          "x-gleipnet-format": "nexthop"
         },
         "prefix": {
           "type": "string",
-          "x-ciscoctl-format": "prefix"
+          "x-gleipnet-format": "prefix"
         },
         "track": {
           "type": "integer"
@@ -3954,7 +3954,7 @@
       "properties": {
         "address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "port": {
           "type": "integer"
@@ -4006,12 +4006,12 @@
         },
         "hostname": {
           "type": "string",
-          "x-ciscoctl-format": "hostname"
+          "x-gleipnet-format": "hostname"
         },
         "name_servers": {
           "items": {
             "type": "string",
-            "x-ciscoctl-format": "ip"
+            "x-gleipnet-format": "ip"
           },
           "type": "array"
         },
@@ -4054,14 +4054,14 @@
       "properties": {
         "device": {
           "type": "string",
-          "x-ciscoctl-format": "hostname"
+          "x-gleipnet-format": "hostname"
         },
         "license": {
           "type": "string"
         },
         "mgmt_address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "mgmt_vrf": {
           "type": "string"
@@ -4099,7 +4099,7 @@
         },
         "software_version": {
           "type": "string",
-          "x-ciscoctl-format": "version"
+          "x-gleipnet-format": "version"
         },
         "tls_insecure": {
           "type": "boolean"
@@ -4146,7 +4146,7 @@
       "properties": {
         "address": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "port": {
           "type": "integer"
@@ -4323,7 +4323,7 @@
       "properties": {
         "certificate": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "enrollment": {
           "enum": [
@@ -4338,7 +4338,7 @@
         },
         "private_key": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         },
         "url": {
           "type": "string"
@@ -4354,7 +4354,7 @@
       "properties": {
         "destination": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "ipsec_profile": {
           "type": "string"
@@ -4420,7 +4420,7 @@
         },
         "secret": {
           "type": "string",
-          "x-ciscoctl-secret": true
+          "x-gleipnet-secret": true
         }
       },
       "required": [
@@ -4433,7 +4433,7 @@
       "properties": {
         "id": {
           "type": "integer",
-          "x-ciscoctl-format": "vlan"
+          "x-gleipnet-format": "vlan"
         },
         "name": {
           "type": "string"
@@ -4462,11 +4462,11 @@
         },
         "multicast_group": {
           "type": "string",
-          "x-ciscoctl-format": "ipv4"
+          "x-gleipnet-format": "ipv4"
         },
         "vlan": {
           "type": "integer",
-          "x-ciscoctl-format": "vlan"
+          "x-gleipnet-format": "vlan"
         },
         "vni": {
           "type": "integer"
@@ -4491,7 +4491,7 @@
         },
         "peer_keepalive": {
           "type": "string",
-          "x-ciscoctl-format": "ip"
+          "x-gleipnet-format": "ip"
         },
         "peer_link": {
           "type": "string"
@@ -4584,7 +4584,7 @@
       "properties": {
         "anycast_gateway_mac": {
           "type": "string",
-          "x-ciscoctl-format": "mac"
+          "x-gleipnet-format": "mac"
         },
         "source_interface": {
           "type": "string"
@@ -4732,7 +4732,7 @@
       "type": "object"
     }
   },
-  "$id": "https://ciscoctl.local/schema/v1/configset.json",
+  "$id": "https://gleipnet.local/schema/v1/configset.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
@@ -4766,6 +4766,6 @@
     "kind",
     "devices"
   ],
-  "title": "ciscoctl ConfigSet v1",
+  "title": "Gleipnet ConfigSet v1",
   "type": "object"
 }

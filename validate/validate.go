@@ -1,4 +1,4 @@
-// Package validate checks a ciscoctl ConfigSet in five layers: schema,
+// Package validate checks a Gleipnet ConfigSet in five layers: schema,
 // semantics, platform capability, cross-device consistency, and model and
 // firmware limits. It is the shared validator used by the publisher and the
 // executor, and it can be imported by any other Go application.
@@ -10,7 +10,7 @@ import (
 	"context"
 	"io/fs"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 // Version of the validator. Bundles record it.

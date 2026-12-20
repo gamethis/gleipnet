@@ -19,10 +19,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"ciscoctl.local/ciscoctl/internal/config"
-	"ciscoctl.local/ciscoctl/internal/output"
-	"ciscoctl.local/ciscoctl/spec"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/internal/config"
+	"gleipnet.local/gleipnet/internal/output"
+	"gleipnet.local/gleipnet/spec"
+	"gleipnet.local/gleipnet/validate"
 )
 
 // Service serves validation over HTTP.
@@ -171,11 +171,11 @@ func (s *Service) models(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Service) metrics(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	fmt.Fprintf(w, "# TYPE ciscoctl_validator_requests_total counter\nciscoctl_validator_requests_total %d\n", s.requests.Load())
-	fmt.Fprintf(w, "# TYPE ciscoctl_validator_results_total counter\n")
-	fmt.Fprintf(w, "ciscoctl_validator_results_total{valid=\"true\"} %d\n", s.valid.Load())
-	fmt.Fprintf(w, "ciscoctl_validator_results_total{valid=\"false\"} %d\n", s.invalid.Load())
-	fmt.Fprintf(w, "# TYPE ciscoctl_validator_rejected_total counter\nciscoctl_validator_rejected_total{reason=\"too_large\"} %d\n", s.tooLarge.Load())
+	fmt.Fprintf(w, "# TYPE gleipnet_validator_requests_total counter\ngleipnet_validator_requests_total %d\n", s.requests.Load())
+	fmt.Fprintf(w, "# TYPE gleipnet_validator_results_total counter\n")
+	fmt.Fprintf(w, "gleipnet_validator_results_total{valid=\"true\"} %d\n", s.valid.Load())
+	fmt.Fprintf(w, "gleipnet_validator_results_total{valid=\"false\"} %d\n", s.invalid.Load())
+	fmt.Fprintf(w, "# TYPE gleipnet_validator_rejected_total counter\ngleipnet_validator_rejected_total{reason=\"too_large\"} %d\n", s.tooLarge.Load())
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

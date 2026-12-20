@@ -50,8 +50,8 @@ func TestApplyPrecedence(t *testing.T) {
 		t.Fatal(err)
 	}
 	env := map[string]string{
-		"CISCOCTL_REGION": "from-env", "CISCOCTL_LISTEN": "from-env",
-		"CISCOCTL_STRICT": "true", "CISCOCTL_TIMEOUT": "3s", "CISCOCTL_SIZE": "7",
+		"GLEIP_REGION": "from-env", "GLEIP_LISTEN": "from-env",
+		"GLEIP_STRICT": "true", "GLEIP_TIMEOUT": "3s", "GLEIP_SIZE": "7",
 	}
 	err := Apply(fs, func(k string) string { return env[k] }, []Binding{
 		{Flag: "region", Env: "REGION", Set: String(&region)},
@@ -84,7 +84,7 @@ func TestApplyErrors(t *testing.T) {
 		"int":      {"many", Binding{Env: "V", Set: Int64(&n)}},
 	} {
 		err := Apply(fs, func(string) string { return tc.env }, []Binding{tc.bind})
-		if err == nil || !strings.Contains(err.Error(), "CISCOCTL_V") {
+		if err == nil || !strings.Contains(err.Error(), "GLEIP_V") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}

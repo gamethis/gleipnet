@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"ciscoctl.local/ciscoctl/internal/testutil"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/internal/testutil"
+	"gleipnet.local/gleipnet/validate"
 )
 
 type result struct {
@@ -51,8 +51,8 @@ func TestValidateExitCodes(t *testing.T) {
 	}{
 		{"valid", []string{"validate", "-f", estate}, nil, ExitOK, "VALID: 5 device(s), 0 error(s), 1 warning(s)"},
 		{"strict flag", []string{"validate", "-f", estate, "--strict"}, nil, ExitPartial, "INVALID"},
-		{"strict env", []string{"validate", "-f", estate}, map[string]string{"CISCOCTL_VALIDATOR_STRICT": "true"}, ExitPartial, "INVALID"},
-		{"flag beats env", []string{"validate", "-f", estate, "--strict=false"}, map[string]string{"CISCOCTL_VALIDATOR_STRICT": "true"}, ExitOK, "VALID"},
+		{"strict env", []string{"validate", "-f", estate}, map[string]string{"GLEIP_VALIDATOR_STRICT": "true"}, ExitPartial, "INVALID"},
+		{"flag beats env", []string{"validate", "-f", estate, "--strict=false"}, map[string]string{"GLEIP_VALIDATOR_STRICT": "true"}, ExitOK, "VALID"},
 		{"region", []string{"validate", "-f", estate, "--region", "us-east4", "--strict"}, nil, ExitOK, "(other region)"},
 		{"invalid", []string{"validate", "-f", fixturePath(t, "invalid", "vlan-4095.yaml")}, nil, ExitPartial, "CV2002"},
 		{"json", []string{"validate", "-f", estate, "--output", "json"}, nil, ExitOK, `"valid": true`},
@@ -62,7 +62,7 @@ func TestValidateExitCodes(t *testing.T) {
 		{"help", []string{"validate", "-h"}, nil, ExitUsage, ""},
 		{"bad output", []string{"validate", "-f", estate, "--output", "xml"}, nil, ExitUsage, ""},
 		{"bad config", []string{"validate", "-f", estate, "--config", "nope.yaml"}, nil, ExitUsage, ""},
-		{"bad env", []string{"validate", "-f", estate}, map[string]string{"CISCOCTL_VALIDATOR_STRICT": "maybe"}, ExitUsage, ""},
+		{"bad env", []string{"validate", "-f", estate}, map[string]string{"GLEIP_VALIDATOR_STRICT": "maybe"}, ExitUsage, ""},
 		{"bad catalog", []string{"validate", "-f", estate, "--model-catalog", t.TempDir() + "/nope"}, nil, ExitUsage, ""},
 	}
 	for _, tc := range cases {

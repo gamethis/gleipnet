@@ -1,4 +1,4 @@
-// Package cli implements the ciscoctl command line: one-shot commands and
+// Package cli implements the gleip command line: one-shot commands and
 // server modes, sharing the same service code.
 package cli
 
@@ -14,11 +14,11 @@ import (
 	"os"
 	"strings"
 
-	"ciscoctl.local/ciscoctl/internal/config"
-	"ciscoctl.local/ciscoctl/internal/output"
-	"ciscoctl.local/ciscoctl/internal/validatorsvc"
-	"ciscoctl.local/ciscoctl/spec"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/internal/config"
+	"gleipnet.local/gleipnet/internal/output"
+	"gleipnet.local/gleipnet/internal/validatorsvc"
+	"gleipnet.local/gleipnet/spec"
+	"gleipnet.local/gleipnet/validate"
 )
 
 // Exit codes shared by every command.
@@ -46,16 +46,16 @@ func OSEnv() Env {
 	return Env{Getenv: os.Getenv, Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Listen: net.Listen}
 }
 
-const usage = `ciscoctl - Cisco configuration layer
+const usage = `gleip - Cisco configuration layer
 
 Usage:
-  ciscoctl validate -f FILE [--region R] [--strict] [--output table|json|yaml|sarif]
-  ciscoctl validator serve [--listen ADDR] [--tls-cert F --tls-key F] [--client-ca F]
-  ciscoctl schema
-  ciscoctl rules [--output table|json]
-  ciscoctl version
+  gleip validate -f FILE [--region R] [--strict] [--output table|json|yaml|sarif]
+  gleip validator serve [--listen ADDR] [--tls-cert F --tls-key F] [--client-ca F]
+  gleip schema
+  gleip rules [--output table|json]
+  gleip version
 
-Common flags: --config FILE (settings file), env CISCOCTL_* overrides the file,
+Common flags: --config FILE (settings file), env GLEIP_* overrides the file,
 flags override env.
 
 Exit codes: 0 ok, 1 invalid/partial, 2 total failure, 3 usage or parse error,
@@ -73,7 +73,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 		return runValidate(ctx, args[1:], env)
 	case "validator":
 		if len(args) < 2 || args[1] != "serve" {
-			fmt.Fprintln(env.Stderr, "usage: ciscoctl validator serve [flags]")
+			fmt.Fprintln(env.Stderr, "usage: gleip validator serve [flags]")
 			return ExitUsage
 		}
 		return runValidatorServe(ctx, args[2:], env)
@@ -84,7 +84,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	case "rules":
 		return runRules(args[1:], env)
 	case "version":
-		fmt.Fprintf(env.Stdout, "ciscoctl validator %s schema %s\n", validate.Version, spec.SchemaVersion)
+		fmt.Fprintf(env.Stdout, "gleip validator %s schema %s\n", validate.Version, spec.SchemaVersion)
 		return ExitOK
 	case "help", "-h", "--help":
 		fmt.Fprint(env.Stdout, usage)

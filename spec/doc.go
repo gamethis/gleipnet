@@ -1,4 +1,4 @@
-// Package spec defines the ciscoctl configuration model: a ConfigSet holds
+// Package spec defines the gleip configuration model: a ConfigSet holds
 // shared groups and many devices, and each device carries its target
 // (identity, model, firmware), optional facts captured from the device, an
 // optional firmware request and its intent.
@@ -20,7 +20,7 @@
 package spec
 
 // APIVersion is the only configuration API version this build understands.
-const APIVersion = "ciscoctl/v1"
+const APIVersion = "gleipnet/v1"
 
 // SchemaVersion is the version of the schema the types describe.
 const SchemaVersion = "v1"

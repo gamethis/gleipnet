@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 var (

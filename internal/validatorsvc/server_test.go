@@ -17,9 +17,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"ciscoctl.local/ciscoctl/internal/config"
-	"ciscoctl.local/ciscoctl/internal/testutil"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/internal/config"
+	"gleipnet.local/gleipnet/internal/testutil"
+	"gleipnet.local/gleipnet/validate"
 )
 
 func newSvc(t *testing.T, mut func(*config.Validator)) (*Service, *bytes.Buffer) {
@@ -80,7 +80,7 @@ func TestValidateEndpoint(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	m := rec.Body.String()
 	if rec.Header().Get("X-Request-ID") != "given-id" ||
-		!strings.Contains(m, "ciscoctl_validator_requests_total 9") ||
+		!strings.Contains(m, "gleipnet_validator_requests_total 9") ||
 		!strings.Contains(m, `{valid="true"} 5`) || !strings.Contains(m, `{valid="false"} 2`) {
 		t.Fatalf("metrics:\n%s", m)
 	}

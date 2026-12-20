@@ -11,8 +11,8 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 
-	"ciscoctl.local/ciscoctl/internal/gen/validatorv1"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/internal/gen/validatorv1"
+	"gleipnet.local/gleipnet/validate"
 )
 
 // grpcAPI implements validatorv1.ValidatorServiceServer on top of Service, so

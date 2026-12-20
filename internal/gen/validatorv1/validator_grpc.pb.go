@@ -2,10 +2,10 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             (unknown)
-// source: ciscoctl/validator/v1/validator.proto
+// source: gleipnet/validator/v1/validator.proto
 
-// Package ciscoctl.validator.v1 is the validator's gRPC API. It returns the
-// same report as the CLI (ciscoctl validate) and HTTP (POST /v1/validate).
+// Package gleipnet.validator.v1 is the validator's gRPC API. It returns the
+// same report as the CLI (gleip validate) and HTTP (POST /v1/validate).
 
 package validatorv1
 
@@ -22,15 +22,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ValidatorService_Validate_FullMethodName  = "/ciscoctl.validator.v1.ValidatorService/Validate"
-	ValidatorService_ListRules_FullMethodName = "/ciscoctl.validator.v1.ValidatorService/ListRules"
+	ValidatorService_Validate_FullMethodName  = "/gleipnet.validator.v1.ValidatorService/Validate"
+	ValidatorService_ListRules_FullMethodName = "/gleipnet.validator.v1.ValidatorService/ListRules"
 )
 
 // ValidatorServiceClient is the client API for ValidatorService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// ValidatorService checks ciscoctl config files.
+// ValidatorService checks gleip config files.
 type ValidatorServiceClient interface {
 	// Validate checks one YAML or JSON ConfigSet document. An invalid document
 	// is a normal response with report.valid false, not an RPC error.
@@ -71,7 +71,7 @@ func (c *validatorServiceClient) ListRules(ctx context.Context, in *ListRulesReq
 // All implementations must embed UnimplementedValidatorServiceServer
 // for forward compatibility.
 //
-// ValidatorService checks ciscoctl config files.
+// ValidatorService checks gleip config files.
 type ValidatorServiceServer interface {
 	// Validate checks one YAML or JSON ConfigSet document. An invalid document
 	// is a normal response with report.valid false, not an RPC error.
@@ -155,7 +155,7 @@ func _ValidatorService_ListRules_Handler(srv interface{}, ctx context.Context, d
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var ValidatorService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "ciscoctl.validator.v1.ValidatorService",
+	ServiceName: "gleipnet.validator.v1.ValidatorService",
 	HandlerType: (*ValidatorServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -168,5 +168,5 @@ var ValidatorService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "ciscoctl/validator/v1/validator.proto",
+	Metadata: "gleipnet/validator/v1/validator.proto",
 }

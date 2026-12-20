@@ -1,4 +1,4 @@
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ModelProfile
 name: catalyst-9300-48p
 models: [C9300-48P]

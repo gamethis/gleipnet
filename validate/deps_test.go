@@ -11,13 +11,13 @@ import (
 // must never pull in device drivers, gRPC or cloud SDKs.
 func TestDependencyBoundary(t *testing.T) {
 	out, err := exec.Command("go", "list", "-deps", "-f", "{{if not .Standard}}{{.ImportPath}}{{end}}",
-		"ciscoctl.local/ciscoctl/spec", "ciscoctl.local/ciscoctl/validate").Output()
+		"gleipnet.local/gleipnet/spec", "gleipnet.local/gleipnet/validate").Output()
 	if err != nil {
 		t.Skipf("go list unavailable: %v", err)
 	}
 	allowed := map[string]bool{
-		"ciscoctl.local/ciscoctl/spec":     true,
-		"ciscoctl.local/ciscoctl/validate": true,
+		"gleipnet.local/gleipnet/spec":     true,
+		"gleipnet.local/gleipnet/validate": true,
 		"gopkg.in/yaml.v3":                 true,
 	}
 	for _, p := range strings.Fields(string(out)) {

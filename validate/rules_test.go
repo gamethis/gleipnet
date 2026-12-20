@@ -10,7 +10,7 @@ import (
 func dev(platform, model, version, intent string, extra ...string) string {
 	t := fmt.Sprintf(`{device: r1, region: r, platform: %s, model: %s, software_version: "%s", mgmt_address: 10.0.0.1%s}`,
 		platform, model, version, strings.Join(extra, ""))
-	doc := "apiVersion: ciscoctl/v1\nkind: ConfigSet\ndevices:\n  - target: " + t + "\n"
+	doc := "apiVersion: gleipnet/v1\nkind: ConfigSet\ndevices:\n  - target: " + t + "\n"
 	if intent != "" {
 		doc += "    intent:\n" + indent(intent, 6)
 	}

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 func seedCorpus(f *testing.F) {
@@ -20,7 +20,7 @@ func seedCorpus(f *testing.F) {
 	})
 	f.Add([]byte(""))
 	f.Add([]byte("{}"))
-	f.Add([]byte("apiVersion: ciscoctl/v1\nkind: ConfigSet\ndevices: [{target: *x}]\n"))
+	f.Add([]byte("apiVersion: gleipnet/v1\nkind: ConfigSet\ndevices: [{target: *x}]\n"))
 }
 
 // FuzzValidateBytes checks that no input makes the validator panic, and that

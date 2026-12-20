@@ -8,7 +8,7 @@ Write an ADR when a change:
 
 - adds a runtime dependency, or lets a public package (`spec`, `validate`) import something new;
 - changes a public API, the bundle format, the YAML schema version, a rule code's meaning, or an exit code;
-- moves the line between what ciscoctl does and what the upstream app does;
+- moves the line between what Gleipnet does and what the upstream app does;
 - changes a safety default (drift guard, TLS verify, secret handling, rollback);
 - picks a transport, library or test strategy a later phase depends on.
 
@@ -28,6 +28,7 @@ Template: [template.md](./template.md). Use the `adr` skill to write one.
 | [0010](./0010-gnmi-library.md) | gNMI client library | Proposed |
 | [0011](./0011-controller-platforms-out-of-scope.md) | Controller-managed platforms are out of scope | Accepted |
 | [0012](./0012-project-goals.md) | Project goals decide trade-offs (safety first) | Accepted |
-| [0013](./0013-proto-is-the-schema-source.md) | Protobuf is the schema source and the API contract | Accepted, spike pending |
+| [0013](./0013-proto-is-the-schema-source.md) | Protobuf is the schema source and the API contract | Accepted (spike done) |
 | [0014](./0014-docs-site-on-github-pages.md) | Documentation site on GitHub Pages from docs/ | Accepted |
 | [0016](./0016-acceptance-tests.md) | Every feature and config item has an acceptance test; apply order is tested | Accepted |
+| [0017](./0017-product-name-gleipnet.md) | The product is named Gleipnet, with the CLI `gleip` | Accepted |

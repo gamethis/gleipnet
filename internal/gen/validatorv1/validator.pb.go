@@ -2,10 +2,10 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: ciscoctl/validator/v1/validator.proto
+// source: gleipnet/validator/v1/validator.proto
 
-// Package ciscoctl.validator.v1 is the validator's gRPC API. It returns the
-// same report as the CLI (ciscoctl validate) and HTTP (POST /v1/validate).
+// Package gleipnet.validator.v1 is the validator's gRPC API. It returns the
+// same report as the CLI (gleip validate) and HTTP (POST /v1/validate).
 
 package validatorv1
 
@@ -40,7 +40,7 @@ type ValidateRequest struct {
 
 func (x *ValidateRequest) Reset() {
 	*x = ValidateRequest{}
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[0]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -52,7 +52,7 @@ func (x *ValidateRequest) String() string {
 func (*ValidateRequest) ProtoMessage() {}
 
 func (x *ValidateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[0]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -65,7 +65,7 @@ func (x *ValidateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateRequest.ProtoReflect.Descriptor instead.
 func (*ValidateRequest) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_validator_v1_validator_proto_rawDescGZIP(), []int{0}
+	return file_gleipnet_validator_v1_validator_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ValidateRequest) GetDocument() []byte {
@@ -100,7 +100,7 @@ type ValidateResponse struct {
 
 func (x *ValidateResponse) Reset() {
 	*x = ValidateResponse{}
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[1]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -112,7 +112,7 @@ func (x *ValidateResponse) String() string {
 func (*ValidateResponse) ProtoMessage() {}
 
 func (x *ValidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[1]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -125,7 +125,7 @@ func (x *ValidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateResponse.ProtoReflect.Descriptor instead.
 func (*ValidateResponse) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_validator_v1_validator_proto_rawDescGZIP(), []int{1}
+	return file_gleipnet_validator_v1_validator_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ValidateResponse) GetReport() *Report {
@@ -144,7 +144,7 @@ type ListRulesRequest struct {
 
 func (x *ListRulesRequest) Reset() {
 	*x = ListRulesRequest{}
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[2]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -156,7 +156,7 @@ func (x *ListRulesRequest) String() string {
 func (*ListRulesRequest) ProtoMessage() {}
 
 func (x *ListRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[2]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -169,7 +169,7 @@ func (x *ListRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRulesRequest.ProtoReflect.Descriptor instead.
 func (*ListRulesRequest) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_validator_v1_validator_proto_rawDescGZIP(), []int{2}
+	return file_gleipnet_validator_v1_validator_proto_rawDescGZIP(), []int{2}
 }
 
 // ListRulesResponse lists every issue code.
@@ -183,7 +183,7 @@ type ListRulesResponse struct {
 
 func (x *ListRulesResponse) Reset() {
 	*x = ListRulesResponse{}
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[3]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -195,7 +195,7 @@ func (x *ListRulesResponse) String() string {
 func (*ListRulesResponse) ProtoMessage() {}
 
 func (x *ListRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[3]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -208,7 +208,7 @@ func (x *ListRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRulesResponse.ProtoReflect.Descriptor instead.
 func (*ListRulesResponse) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_validator_v1_validator_proto_rawDescGZIP(), []int{3}
+	return file_gleipnet_validator_v1_validator_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListRulesResponse) GetRules() []*Rule {
@@ -235,7 +235,7 @@ type Rule struct {
 
 func (x *Rule) Reset() {
 	*x = Rule{}
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[4]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -247,7 +247,7 @@ func (x *Rule) String() string {
 func (*Rule) ProtoMessage() {}
 
 func (x *Rule) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[4]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -260,7 +260,7 @@ func (x *Rule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rule.ProtoReflect.Descriptor instead.
 func (*Rule) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_validator_v1_validator_proto_rawDescGZIP(), []int{4}
+	return file_gleipnet_validator_v1_validator_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Rule) GetCode() string {
@@ -318,7 +318,7 @@ type Report struct {
 
 func (x *Report) Reset() {
 	*x = Report{}
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[5]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -330,7 +330,7 @@ func (x *Report) String() string {
 func (*Report) ProtoMessage() {}
 
 func (x *Report) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[5]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -343,7 +343,7 @@ func (x *Report) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Report.ProtoReflect.Descriptor instead.
 func (*Report) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_validator_v1_validator_proto_rawDescGZIP(), []int{5}
+	return file_gleipnet_validator_v1_validator_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Report) GetValid() bool {
@@ -440,7 +440,7 @@ type DeviceResult struct {
 
 func (x *DeviceResult) Reset() {
 	*x = DeviceResult{}
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[6]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -452,7 +452,7 @@ func (x *DeviceResult) String() string {
 func (*DeviceResult) ProtoMessage() {}
 
 func (x *DeviceResult) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[6]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -465,7 +465,7 @@ func (x *DeviceResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceResult.ProtoReflect.Descriptor instead.
 func (*DeviceResult) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_validator_v1_validator_proto_rawDescGZIP(), []int{6}
+	return file_gleipnet_validator_v1_validator_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeviceResult) GetDevice() string {
@@ -568,7 +568,7 @@ type Issue struct {
 
 func (x *Issue) Reset() {
 	*x = Issue{}
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[7]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -580,7 +580,7 @@ func (x *Issue) String() string {
 func (*Issue) ProtoMessage() {}
 
 func (x *Issue) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_validator_v1_validator_proto_msgTypes[7]
+	mi := &file_gleipnet_validator_v1_validator_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -593,7 +593,7 @@ func (x *Issue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Issue.ProtoReflect.Descriptor instead.
 func (*Issue) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_validator_v1_validator_proto_rawDescGZIP(), []int{7}
+	return file_gleipnet_validator_v1_validator_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Issue) GetCode() string {
@@ -645,20 +645,20 @@ func (x *Issue) GetMessage() string {
 	return ""
 }
 
-var File_ciscoctl_validator_v1_validator_proto protoreflect.FileDescriptor
+var File_gleipnet_validator_v1_validator_proto protoreflect.FileDescriptor
 
-const file_ciscoctl_validator_v1_validator_proto_rawDesc = "" +
+const file_gleipnet_validator_v1_validator_proto_rawDesc = "" +
 	"\n" +
-	"%ciscoctl/validator/v1/validator.proto\x12\x15ciscoctl.validator.v1\"]\n" +
+	"%gleipnet/validator/v1/validator.proto\x12\x15gleipnet.validator.v1\"]\n" +
 	"\x0fValidateRequest\x12\x1a\n" +
 	"\bdocument\x18\x01 \x01(\fR\bdocument\x12\x16\n" +
 	"\x06region\x18\x02 \x01(\tR\x06region\x12\x16\n" +
 	"\x06strict\x18\x03 \x01(\bR\x06strict\"I\n" +
 	"\x10ValidateResponse\x125\n" +
-	"\x06report\x18\x01 \x01(\v2\x1d.ciscoctl.validator.v1.ReportR\x06report\"\x12\n" +
+	"\x06report\x18\x01 \x01(\v2\x1d.gleipnet.validator.v1.ReportR\x06report\"\x12\n" +
 	"\x10ListRulesRequest\"F\n" +
 	"\x11ListRulesResponse\x121\n" +
-	"\x05rules\x18\x01 \x03(\v2\x1b.ciscoctl.validator.v1.RuleR\x05rules\"f\n" +
+	"\x05rules\x18\x01 \x03(\v2\x1b.gleipnet.validator.v1.RuleR\x05rules\"f\n" +
 	"\x04Rule\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x14\n" +
 	"\x05layer\x18\x02 \x01(\x05R\x05layer\x12\x1a\n" +
@@ -672,8 +672,8 @@ const file_ciscoctl_validator_v1_validator_proto_rawDesc = "" +
 	"\x11validator_version\x18\x05 \x01(\tR\x10validatorVersion\x12\x16\n" +
 	"\x06errors\x18\x06 \x01(\x05R\x06errors\x12\x1a\n" +
 	"\bwarnings\x18\a \x01(\x05R\bwarnings\x12=\n" +
-	"\adevices\x18\b \x03(\v2#.ciscoctl.validator.v1.DeviceResultR\adevices\x124\n" +
-	"\x06issues\x18\t \x03(\v2\x1c.ciscoctl.validator.v1.IssueR\x06issues\"\xe3\x02\n" +
+	"\adevices\x18\b \x03(\v2#.gleipnet.validator.v1.DeviceResultR\adevices\x124\n" +
+	"\x06issues\x18\t \x03(\v2\x1c.gleipnet.validator.v1.IssueR\x06issues\"\xe3\x02\n" +
 	"\fDeviceResult\x12\x16\n" +
 	"\x06device\x18\x01 \x01(\tR\x06device\x12\x16\n" +
 	"\x06region\x18\x02 \x01(\tR\x06region\x12\x1a\n" +
@@ -696,41 +696,41 @@ const file_ciscoctl_validator_v1_validator_proto_rawDesc = "" +
 	"\x06column\x18\x06 \x01(\x05R\x06column\x12\x18\n" +
 	"\amessage\x18\a \x01(\tR\amessage2\xcf\x01\n" +
 	"\x10ValidatorService\x12[\n" +
-	"\bValidate\x12&.ciscoctl.validator.v1.ValidateRequest\x1a'.ciscoctl.validator.v1.ValidateResponse\x12^\n" +
-	"\tListRules\x12'.ciscoctl.validator.v1.ListRulesRequest\x1a(.ciscoctl.validator.v1.ListRulesResponseB2Z0ciscoctl.local/ciscoctl/internal/gen/validatorv1b\x06proto3"
+	"\bValidate\x12&.gleipnet.validator.v1.ValidateRequest\x1a'.gleipnet.validator.v1.ValidateResponse\x12^\n" +
+	"\tListRules\x12'.gleipnet.validator.v1.ListRulesRequest\x1a(.gleipnet.validator.v1.ListRulesResponseB2Z0gleipnet.local/gleipnet/internal/gen/validatorv1b\x06proto3"
 
 var (
-	file_ciscoctl_validator_v1_validator_proto_rawDescOnce sync.Once
-	file_ciscoctl_validator_v1_validator_proto_rawDescData []byte
+	file_gleipnet_validator_v1_validator_proto_rawDescOnce sync.Once
+	file_gleipnet_validator_v1_validator_proto_rawDescData []byte
 )
 
-func file_ciscoctl_validator_v1_validator_proto_rawDescGZIP() []byte {
-	file_ciscoctl_validator_v1_validator_proto_rawDescOnce.Do(func() {
-		file_ciscoctl_validator_v1_validator_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_ciscoctl_validator_v1_validator_proto_rawDesc), len(file_ciscoctl_validator_v1_validator_proto_rawDesc)))
+func file_gleipnet_validator_v1_validator_proto_rawDescGZIP() []byte {
+	file_gleipnet_validator_v1_validator_proto_rawDescOnce.Do(func() {
+		file_gleipnet_validator_v1_validator_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_gleipnet_validator_v1_validator_proto_rawDesc), len(file_gleipnet_validator_v1_validator_proto_rawDesc)))
 	})
-	return file_ciscoctl_validator_v1_validator_proto_rawDescData
+	return file_gleipnet_validator_v1_validator_proto_rawDescData
 }
 
-var file_ciscoctl_validator_v1_validator_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
-var file_ciscoctl_validator_v1_validator_proto_goTypes = []any{
-	(*ValidateRequest)(nil),   // 0: ciscoctl.validator.v1.ValidateRequest
-	(*ValidateResponse)(nil),  // 1: ciscoctl.validator.v1.ValidateResponse
-	(*ListRulesRequest)(nil),  // 2: ciscoctl.validator.v1.ListRulesRequest
-	(*ListRulesResponse)(nil), // 3: ciscoctl.validator.v1.ListRulesResponse
-	(*Rule)(nil),              // 4: ciscoctl.validator.v1.Rule
-	(*Report)(nil),            // 5: ciscoctl.validator.v1.Report
-	(*DeviceResult)(nil),      // 6: ciscoctl.validator.v1.DeviceResult
-	(*Issue)(nil),             // 7: ciscoctl.validator.v1.Issue
+var file_gleipnet_validator_v1_validator_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_gleipnet_validator_v1_validator_proto_goTypes = []any{
+	(*ValidateRequest)(nil),   // 0: gleipnet.validator.v1.ValidateRequest
+	(*ValidateResponse)(nil),  // 1: gleipnet.validator.v1.ValidateResponse
+	(*ListRulesRequest)(nil),  // 2: gleipnet.validator.v1.ListRulesRequest
+	(*ListRulesResponse)(nil), // 3: gleipnet.validator.v1.ListRulesResponse
+	(*Rule)(nil),              // 4: gleipnet.validator.v1.Rule
+	(*Report)(nil),            // 5: gleipnet.validator.v1.Report
+	(*DeviceResult)(nil),      // 6: gleipnet.validator.v1.DeviceResult
+	(*Issue)(nil),             // 7: gleipnet.validator.v1.Issue
 }
-var file_ciscoctl_validator_v1_validator_proto_depIdxs = []int32{
-	5, // 0: ciscoctl.validator.v1.ValidateResponse.report:type_name -> ciscoctl.validator.v1.Report
-	4, // 1: ciscoctl.validator.v1.ListRulesResponse.rules:type_name -> ciscoctl.validator.v1.Rule
-	6, // 2: ciscoctl.validator.v1.Report.devices:type_name -> ciscoctl.validator.v1.DeviceResult
-	7, // 3: ciscoctl.validator.v1.Report.issues:type_name -> ciscoctl.validator.v1.Issue
-	0, // 4: ciscoctl.validator.v1.ValidatorService.Validate:input_type -> ciscoctl.validator.v1.ValidateRequest
-	2, // 5: ciscoctl.validator.v1.ValidatorService.ListRules:input_type -> ciscoctl.validator.v1.ListRulesRequest
-	1, // 6: ciscoctl.validator.v1.ValidatorService.Validate:output_type -> ciscoctl.validator.v1.ValidateResponse
-	3, // 7: ciscoctl.validator.v1.ValidatorService.ListRules:output_type -> ciscoctl.validator.v1.ListRulesResponse
+var file_gleipnet_validator_v1_validator_proto_depIdxs = []int32{
+	5, // 0: gleipnet.validator.v1.ValidateResponse.report:type_name -> gleipnet.validator.v1.Report
+	4, // 1: gleipnet.validator.v1.ListRulesResponse.rules:type_name -> gleipnet.validator.v1.Rule
+	6, // 2: gleipnet.validator.v1.Report.devices:type_name -> gleipnet.validator.v1.DeviceResult
+	7, // 3: gleipnet.validator.v1.Report.issues:type_name -> gleipnet.validator.v1.Issue
+	0, // 4: gleipnet.validator.v1.ValidatorService.Validate:input_type -> gleipnet.validator.v1.ValidateRequest
+	2, // 5: gleipnet.validator.v1.ValidatorService.ListRules:input_type -> gleipnet.validator.v1.ListRulesRequest
+	1, // 6: gleipnet.validator.v1.ValidatorService.Validate:output_type -> gleipnet.validator.v1.ValidateResponse
+	3, // 7: gleipnet.validator.v1.ValidatorService.ListRules:output_type -> gleipnet.validator.v1.ListRulesResponse
 	6, // [6:8] is the sub-list for method output_type
 	4, // [4:6] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name
@@ -738,26 +738,26 @@ var file_ciscoctl_validator_v1_validator_proto_depIdxs = []int32{
 	0, // [0:4] is the sub-list for field type_name
 }
 
-func init() { file_ciscoctl_validator_v1_validator_proto_init() }
-func file_ciscoctl_validator_v1_validator_proto_init() {
-	if File_ciscoctl_validator_v1_validator_proto != nil {
+func init() { file_gleipnet_validator_v1_validator_proto_init() }
+func file_gleipnet_validator_v1_validator_proto_init() {
+	if File_gleipnet_validator_v1_validator_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ciscoctl_validator_v1_validator_proto_rawDesc), len(file_ciscoctl_validator_v1_validator_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gleipnet_validator_v1_validator_proto_rawDesc), len(file_gleipnet_validator_v1_validator_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_ciscoctl_validator_v1_validator_proto_goTypes,
-		DependencyIndexes: file_ciscoctl_validator_v1_validator_proto_depIdxs,
-		MessageInfos:      file_ciscoctl_validator_v1_validator_proto_msgTypes,
+		GoTypes:           file_gleipnet_validator_v1_validator_proto_goTypes,
+		DependencyIndexes: file_gleipnet_validator_v1_validator_proto_depIdxs,
+		MessageInfos:      file_gleipnet_validator_v1_validator_proto_msgTypes,
 	}.Build()
-	File_ciscoctl_validator_v1_validator_proto = out.File
-	file_ciscoctl_validator_v1_validator_proto_goTypes = nil
-	file_ciscoctl_validator_v1_validator_proto_depIdxs = nil
+	File_gleipnet_validator_v1_validator_proto = out.File
+	file_gleipnet_validator_v1_validator_proto_goTypes = nil
+	file_gleipnet_validator_v1_validator_proto_depIdxs = nil
 }

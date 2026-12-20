@@ -1,5 +1,5 @@
-// Package config resolves settings with one precedence for every ciscoctl
-// mode: command-line flags, then CISCOCTL_* environment variables, then the
+// Package config resolves settings with one precedence for every Gleipnet
+// mode: command-line flags, then GLEIP_* environment variables, then the
 // --config file, then built-in defaults.
 package config
 
@@ -15,8 +15,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// EnvPrefix is the prefix of every environment variable ciscoctl reads.
-const EnvPrefix = "CISCOCTL_"
+// EnvPrefix is the prefix of every environment variable Gleipnet reads.
+const EnvPrefix = "GLEIP_"
 
 // Server holds settings shared by every server mode.
 type Server struct {

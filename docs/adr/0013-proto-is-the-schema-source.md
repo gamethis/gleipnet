@@ -8,14 +8,14 @@
 
 ## Context
 
-The owner chose protobuf as part of how ciscoctl works: the config model is
+The owner chose protobuf as part of how Gleipnet works: the config model is
 defined in `.proto` files and the parts talk over gRPC. Phase 1 defined the
 model as hand-written Go structs with tags. The owner also requires a glossary
 entry for every schema item.
 
 ## Decision
 
-- The ConfigSet model lives in `proto/ciscoctl/config/v1/*.proto`. Go types
+- The ConfigSet model lives in `proto/gleipnet/config/v1/*.proto`. Go types
   are generated into `spec` (or a `spec/configpb` subpackage). Services live in
   separate files and a separate `go_package`, so the library never imports gRPC.
 - People still write YAML or JSON. The strict loader keeps its yaml.v3 node
@@ -43,9 +43,9 @@ The spike passed its bar: every test, golden, oracle report and per-device
 hash is byte-identical to the hand-written model. It settled the open
 questions with a simpler design than the one above:
 
-- A local plugin, `tools/protoc-gen-ciscoctl`, generates the **same tagged Go
+- A local plugin, `tools/protoc-gen-gleipnet`, generates the **same tagged Go
   structs** into `spec/*.gen.go` from the `.proto` files and their custom
-  options (`proto/ciscoctl/options/v1`). The loader, `Resolve`, `Hash` and
+  options (`proto/gleipnet/options/v1`). The loader, `Resolve`, `Hash` and
   the rules are unchanged. So the public library imports **no** protobuf:
   its dependency list stays stdlib + `gopkg.in/yaml.v3`.
 - Managed lists are `repeated T` with the field option `managed: true`; the

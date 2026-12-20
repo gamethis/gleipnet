@@ -1,4 +1,4 @@
-# ciscoctl agents
+# Gleipnet agents
 
 Specialists that only make sense in this repo. Generic work (test authoring,
 fresh-eyes review, release) uses the org-level workers (`tester`, `reviewer`,

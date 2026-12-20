@@ -1,4 +1,4 @@
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ModelProfile
 name: catalyst-2960x-24ps-l
 models: [WS-C2960X-24PS-L]

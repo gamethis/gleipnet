@@ -6,7 +6,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 func parseResolve(t *testing.T, doc string) (spec.ResolvedDevice, *spec.ConfigSet) {
@@ -24,7 +24,7 @@ func parseResolve(t *testing.T, doc string) (spec.ResolvedDevice, *spec.ConfigSe
 
 // pair builds a two-device document.
 func pair(a, b string) string {
-	return "apiVersion: ciscoctl/v1\nkind: ConfigSet\ndevices:\n" + a + b
+	return "apiVersion: gleipnet/v1\nkind: ConfigSet\ndevices:\n" + a + b
 }
 
 func node(name, mgmt, region, intent string) string {
@@ -84,7 +84,7 @@ func TestUndefinedGroupIssue(t *testing.T) {
 	}
 }
 
-const verifiedProfile = `apiVersion: ciscoctl/v1
+const verifiedProfile = `apiVersion: gleipnet/v1
 kind: ModelProfile
 name: test-switch
 models: [TEST-SW]

@@ -1,11 +1,11 @@
 ---
 name: phase-gate
-description: Close a ciscoctl build phase — run the full gate in WSL, audit safety, and write the tested / not-tested report, then stop for the owner's go-ahead. Use when a phase's code is written, or when asked whether a phase is done.
+description: Close a Gleipnet build phase — run the full gate in WSL, audit safety, and write the tested / not-tested report, then stop for the owner's go-ahead. Use when a phase's code is written, or when asked whether a phase is done.
 ---
 
 # Closing a phase
 
-The plan builds ciscoctl in phases (0-10). A phase is done only when all of
+The plan builds Gleipnet in phases (0-10). A phase is done only when all of
 this is true, and the next phase never starts without the owner's go-ahead.
 
 ## Steps

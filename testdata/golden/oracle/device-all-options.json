@@ -16,7 +16,7 @@
         "model_profile": "catalyst-9300-48p",
         "profile_verified": false,
         "in_scope": true,
-        "resolved_sha256": "6f5dbbebe2afb6ab6acc246cc394aa8d9a3f3a3595deee5a9225ab1b1b22da8e",
+        "resolved_sha256": "fe8c46aa338d38744f22877c921174da13cc3e3beb6e95e1faa82f24877b866a",
         "errors": 0,
         "warnings": 5
       }
@@ -62,7 +62,7 @@
   "hashes": [
     {
       "device": "c9300-dc1-core01",
-      "hash": "6f5dbbebe2afb6ab6acc246cc394aa8d9a3f3a3595deee5a9225ab1b1b22da8e"
+      "hash": "fe8c46aa338d38744f22877c921174da13cc3e3beb6e95e1faa82f24877b866a"
     }
   ]
 }

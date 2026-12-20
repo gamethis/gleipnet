@@ -1,5 +1,5 @@
 // Command importer is a stand-in for another application that imports the
-// ciscoctl validator as a library. It must build with only the public
+// gleip validator as a library. It must build with only the public
 // packages; task test:importer builds and runs it.
 package main
 
@@ -9,7 +9,7 @@ import (
 	"io"
 	"os"
 
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/validate"
 )
 
 func main() {

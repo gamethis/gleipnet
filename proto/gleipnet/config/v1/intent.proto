@@ -1,14 +1,14 @@
 syntax = "proto3";
 
-package ciscoctl.config.v1;
+package gleipnet.config.v1;
 
-import "ciscoctl/config/v1/interfaces.proto";
-import "ciscoctl/config/v1/routing.proto";
-import "ciscoctl/config/v1/security.proto";
-import "ciscoctl/config/v1/services.proto";
-import "ciscoctl/options/v1/options.proto";
+import "gleipnet/config/v1/interfaces.proto";
+import "gleipnet/config/v1/routing.proto";
+import "gleipnet/config/v1/security.proto";
+import "gleipnet/config/v1/services.proto";
+import "gleipnet/options/v1/options.proto";
 
-option go_package = "ciscoctl.local/ciscoctl/spec";
+option go_package = "gleipnet.local/gleipnet/spec";
 
 // Intent is the desired configuration of one device (or a reusable group).
 // Every section is optional; an absent section is left untouched on the device
@@ -30,7 +30,7 @@ message Intent {
   Stacking stacking = 6;
   // Physical and logical interfaces. Managed list: a plain list merges (unlisted
   // interfaces are not touched); managed: full removes unlisted ones, as does scope full.
-  repeated Interface interfaces = 7 [(ciscoctl.options.v1.field) = {managed: true}];
+  repeated Interface interfaces = 7 [(gleipnet.options.v1.field) = {managed: true}];
   // Routing: static routes, dynamic protocols, route maps and prefix lists.
   Routing routing = 8;
   // Security features: access lists and related policy.
@@ -46,7 +46,7 @@ message Intent {
   // Visibility features such as flow export and traffic monitoring.
   Visibility visibility = 14;
   // NX-OS specific settings, such as features and vPC. Ignored on other platforms.
-  NXOS nxos = 15 [(ciscoctl.options.v1.field) = {go_name: "NXOS"}];
+  NXOS nxos = 15 [(gleipnet.options.v1.field) = {go_name: "NXOS"}];
   // Native escape hatch (raw CLI, YANG or NX-API payloads) for settings the schema does
   // not model yet. Raw CLI warns (CV2011): its idempotency is best-effort. Use sparingly.
   Native native = 16;
@@ -57,16 +57,16 @@ enum IntentScope {
   // No value set.
   INTENT_SCOPE_UNSPECIFIED = 0;
   // Apply only the declared items and leave everything else on the device alone.
-  INTENT_SCOPE_MERGE = 1 [(ciscoctl.options.v1.value).yaml = "merge"];
+  INTENT_SCOPE_MERGE = 1 [(gleipnet.options.v1.value).yaml = "merge"];
   // The intent is the whole truth: anything on the device not in it is removed.
   // Warns when management access is missing from the file (CV2010).
-  INTENT_SCOPE_FULL = 2 [(ciscoctl.options.v1.value).yaml = "full"];
+  INTENT_SCOPE_FULL = 2 [(gleipnet.options.v1.value).yaml = "full"];
 }
 
 // System holds device-wide identity and service settings.
 message System {
   // Device hostname. Must be a valid hostname label. Cisco: hostname <name>
-  string hostname = 1 [(ciscoctl.options.v1.field) = {fmt: "hostname"}];
+  string hostname = 1 [(gleipnet.options.v1.field) = {fmt: "hostname"}];
   // DNS domain suffix appended to unqualified names. Cisco: ip domain name <name>
   // (NX-OS: ip domain-name).
   string domain_name = 2;
@@ -74,7 +74,7 @@ message System {
   // Cisco: ip domain lookup / no ip domain lookup
   optional bool domain_lookup = 3;
   // DNS server IP addresses, in order of preference. Cisco: ip name-server <ip>
-  repeated string name_servers = 4 [(ciscoctl.options.v1.field) = {fmt: "ip"}];
+  repeated string name_servers = 4 [(gleipnet.options.v1.field) = {fmt: "ip"}];
   // Clock time zone and optional daylight-saving rule.
   Timezone timezone = 5;
   // Login, message-of-the-day and exec banners shown to users.
@@ -89,7 +89,7 @@ message System {
 message Timezone {
   // Time zone abbreviation shown in logs and show clock, e.g. "CST".
   // Cisco: clock timezone <name> <offset>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Offset from UTC in whole hours (negative for west of UTC).
   int32 offset_hours = 2;
   // Daylight-saving rule applied on top of the base zone. Omit for no summer time.
@@ -100,7 +100,7 @@ message Timezone {
 message SummerTime {
   // Zone abbreviation used while summer time is active, e.g. "CDT".
   // Cisco: clock summer-time <name> ...
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true}];
   // When true, the rule repeats every year using the device's default recurrence.
   bool recurring = 2;
 }
@@ -110,7 +110,7 @@ message Banners {
   // Text shown before the login prompt. Cisco: banner login
   string login = 1;
   // Message of the day, shown at connection time. Cisco: banner motd
-  string motd = 2 [(ciscoctl.options.v1.field) = {go_name: "MOTD"}];
+  string motd = 2 [(gleipnet.options.v1.field) = {go_name: "MOTD"}];
   // Text shown after a user starts an exec session. Cisco: banner exec
   string exec = 3;
 }
@@ -131,11 +131,11 @@ enum SystemServicesTimestampsLog {
   // No value set.
   SYSTEM_SERVICES_TIMESTAMPS_LOG_UNSPECIFIED = 0;
   // Stamp log lines with the date and time of day.
-  SYSTEM_SERVICES_TIMESTAMPS_LOG_DATETIME = 1 [(ciscoctl.options.v1.value).yaml = "datetime"];
+  SYSTEM_SERVICES_TIMESTAMPS_LOG_DATETIME = 1 [(gleipnet.options.v1.value).yaml = "datetime"];
   // Stamp log lines with date and time including milliseconds.
-  SYSTEM_SERVICES_TIMESTAMPS_LOG_DATETIME_MSEC = 2 [(ciscoctl.options.v1.value).yaml = "datetime-msec"];
+  SYSTEM_SERVICES_TIMESTAMPS_LOG_DATETIME_MSEC = 2 [(gleipnet.options.v1.value).yaml = "datetime-msec"];
   // Stamp log lines with time since the device booted.
-  SYSTEM_SERVICES_TIMESTAMPS_LOG_UPTIME = 3 [(ciscoctl.options.v1.value).yaml = "uptime"];
+  SYSTEM_SERVICES_TIMESTAMPS_LOG_UPTIME = 3 [(gleipnet.options.v1.value).yaml = "uptime"];
 }
 
 // Allowed values of SystemServices.timestamps_debug.
@@ -143,18 +143,18 @@ enum SystemServicesTimestampsDebug {
   // No value set.
   SYSTEM_SERVICES_TIMESTAMPS_DEBUG_UNSPECIFIED = 0;
   // Stamp debug lines with the date and time of day.
-  SYSTEM_SERVICES_TIMESTAMPS_DEBUG_DATETIME = 1 [(ciscoctl.options.v1.value).yaml = "datetime"];
+  SYSTEM_SERVICES_TIMESTAMPS_DEBUG_DATETIME = 1 [(gleipnet.options.v1.value).yaml = "datetime"];
   // Stamp debug lines with date and time including milliseconds.
-  SYSTEM_SERVICES_TIMESTAMPS_DEBUG_DATETIME_MSEC = 2 [(ciscoctl.options.v1.value).yaml = "datetime-msec"];
+  SYSTEM_SERVICES_TIMESTAMPS_DEBUG_DATETIME_MSEC = 2 [(gleipnet.options.v1.value).yaml = "datetime-msec"];
   // Stamp debug lines with time since the device booted.
-  SYSTEM_SERVICES_TIMESTAMPS_DEBUG_UPTIME = 3 [(ciscoctl.options.v1.value).yaml = "uptime"];
+  SYSTEM_SERVICES_TIMESTAMPS_DEBUG_UPTIME = 3 [(gleipnet.options.v1.value).yaml = "uptime"];
 }
 
 // Archive configures config archiving.
 message Archive {
   // Storage location for archived configurations, e.g. flash:archive.
   // Cisco: archive / path <url>
-  string path = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string path = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Number of archived configurations to keep before the oldest is dropped.
   // Cisco: archive / maximum <n>
   int32 maximum = 2;
@@ -170,9 +170,9 @@ message Management {
   // HTTP and HTTPS server settings.
   HTTP http = 2;
   // Enable the RESTCONF API. Unset leaves it unchanged. Cisco: restconf
-  optional bool restconf = 3 [(ciscoctl.options.v1.field) = {go_name: "RESTCONF"}];
+  optional bool restconf = 3 [(gleipnet.options.v1.field) = {go_name: "RESTCONF"}];
   // Enable the NETCONF-YANG API. Unset leaves it unchanged. Cisco: netconf-yang
-  optional bool netconf = 4 [(ciscoctl.options.v1.field) = {go_name: "NETCONF"}];
+  optional bool netconf = 4 [(gleipnet.options.v1.field) = {go_name: "NETCONF"}];
   // Enable the NX-API HTTP interface. NX-OS only. Cisco: feature nxapi
   optional bool nxapi = 5;
   // gNMI telemetry and configuration server settings.
@@ -184,7 +184,7 @@ message Management {
 // SSH server settings.
 message SSH {
   // SSH protocol version. Only 2 is accepted. Cisco: ip ssh version 2
-  int32 version = 1 [(ciscoctl.options.v1.field) = {int_enum: "2"}];
+  int32 version = 1 [(gleipnet.options.v1.field) = {int_enum: "2"}];
   // Seconds the device waits for SSH negotiation to finish. Cisco: ip ssh time-out <s>
   int32 timeout_s = 2;
   // Number of authentication attempts allowed per SSH connection.
@@ -209,9 +209,9 @@ enum HTTPAuthentication {
   // No value set.
   HTTP_AUTHENTICATION_UNSPECIFIED = 0;
   // Authenticate against the device's local user database.
-  HTTP_AUTHENTICATION_LOCAL = 1 [(ciscoctl.options.v1.value).yaml = "local"];
+  HTTP_AUTHENTICATION_LOCAL = 1 [(gleipnet.options.v1.value).yaml = "local"];
   // Authenticate through AAA (for example TACACS+ or RADIUS).
-  HTTP_AUTHENTICATION_AAA = 2 [(ciscoctl.options.v1.value).yaml = "aaa"];
+  HTTP_AUTHENTICATION_AAA = 2 [(gleipnet.options.v1.value).yaml = "aaa"];
 }
 
 // GNMI server settings.
@@ -231,7 +231,7 @@ message Lines {
   // Settings for the console line.
   Line console = 1;
   // Virtual terminal (remote login) line ranges, keyed by range.
-  repeated VTYLine vty = 2 [(ciscoctl.options.v1.field) = {go_name: "VTY"}];
+  repeated VTYLine vty = 2 [(gleipnet.options.v1.field) = {go_name: "VTY"}];
 }
 
 // Line is a console line.
@@ -247,15 +247,15 @@ enum LineLogin {
   // No value set.
   LINE_LOGIN_UNSPECIFIED = 0;
   // Log in with a user from the local user database.
-  LINE_LOGIN_LOCAL = 1 [(ciscoctl.options.v1.value).yaml = "local"];
+  LINE_LOGIN_LOCAL = 1 [(gleipnet.options.v1.value).yaml = "local"];
   // Log in through AAA authentication.
-  LINE_LOGIN_AAA = 2 [(ciscoctl.options.v1.value).yaml = "aaa"];
+  LINE_LOGIN_AAA = 2 [(gleipnet.options.v1.value).yaml = "aaa"];
 }
 
 // VTYLine is a range of vty lines.
 message VTYLine {
   // Range of vty line numbers this entry covers, e.g. "0 4". Cisco: line vty <first> <last>
-  string range = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string range = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Protocols allowed for inbound connections. Cisco: transport input ...
   repeated VTYLineTransportInput transport_input = 2;
   // Name of the access list that limits who may connect. Cisco: access-class <acl> in
@@ -269,11 +269,11 @@ enum VTYLineTransportInput {
   // No value set.
   VTY_LINE_TRANSPORT_INPUT_UNSPECIFIED = 0;
   // Allow inbound SSH.
-  VTY_LINE_TRANSPORT_INPUT_SSH = 1 [(ciscoctl.options.v1.value).yaml = "ssh"];
+  VTY_LINE_TRANSPORT_INPUT_SSH = 1 [(gleipnet.options.v1.value).yaml = "ssh"];
   // Allow inbound Telnet. Unencrypted; avoid outside a lab.
-  VTY_LINE_TRANSPORT_INPUT_TELNET = 2 [(ciscoctl.options.v1.value).yaml = "telnet"];
+  VTY_LINE_TRANSPORT_INPUT_TELNET = 2 [(gleipnet.options.v1.value).yaml = "telnet"];
   // Allow no inbound remote login on these lines.
-  VTY_LINE_TRANSPORT_INPUT_NONE = 3 [(ciscoctl.options.v1.value).yaml = "none"];
+  VTY_LINE_TRANSPORT_INPUT_NONE = 3 [(gleipnet.options.v1.value).yaml = "none"];
 }
 
 // AAA covers users, servers and method lists.
@@ -282,14 +282,14 @@ message AAA {
   optional bool new_model = 1;
   // Secret protecting privileged (enable) mode, as a reference (env://, file://,
   // vault://, gsm://), never a literal. Cisco: enable secret
-  string enable_secret = 2 [(ciscoctl.options.v1.field) = {secret: true}];
+  string enable_secret = 2 [(gleipnet.options.v1.field) = {secret: true}];
   // Local user accounts. Managed list: a plain list merges; managed: full removes users
   // not listed.
-  repeated User users = 3 [(ciscoctl.options.v1.field) = {managed: true}];
+  repeated User users = 3 [(gleipnet.options.v1.field) = {managed: true}];
   // TACACS+ servers and server groups.
-  ServerSet tacacs = 4 [(ciscoctl.options.v1.field) = {go_name: "TACACS"}];
+  ServerSet tacacs = 4 [(gleipnet.options.v1.field) = {go_name: "TACACS"}];
   // RADIUS servers and server groups.
-  ServerSet radius = 5 [(ciscoctl.options.v1.field) = {go_name: "RADIUS"}];
+  ServerSet radius = 5 [(gleipnet.options.v1.field) = {go_name: "RADIUS"}];
   // Method lists that decide how users prove who they are. Cisco: aaa authentication ...
   MethodLists authentication = 6;
   // Method lists that decide what users may do. Cisco: aaa authorization ...
@@ -301,13 +301,13 @@ message AAA {
 // User is a local account.
 message User {
   // Username. Unique within the device. Cisco: username <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Privilege level of the user, 0 to 15 (15 is full access); the validator does not
   // check the range. Cisco: username <n> privilege <level>
   int32 privilege = 2;
   // Password or hash as a reference (env://, file://, vault://, gsm://), never a literal.
   // Cisco: username <n> secret <value>
-  string secret = 3 [(ciscoctl.options.v1.field) = {secret: true}];
+  string secret = 3 [(gleipnet.options.v1.field) = {secret: true}];
   // Role assigned to the user. NX-OS: username <n> role <role>
   string role = 4;
 }
@@ -316,7 +316,7 @@ message User {
 message ServerSet {
   // Individual servers. Managed list: a plain list merges; managed: full removes servers
   // not listed.
-  repeated AAAServer servers = 1 [(ciscoctl.options.v1.field) = {managed: true}];
+  repeated AAAServer servers = 1 [(gleipnet.options.v1.field) = {managed: true}];
   // Named groups of servers that method lists can refer to. Cisco: aaa group server ...
   repeated AAAGroup groups = 2;
 }
@@ -324,11 +324,11 @@ message ServerSet {
 // AAAServer is one TACACS+ or RADIUS server.
 message AAAServer {
   // Name of the server on the device. Unique within its set.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // IP address of the server.
-  string address = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string address = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // Shared key as a reference (env://, file://, vault://, gsm://), never a literal.
-  string key = 3 [(ciscoctl.options.v1.field) = {secret: true}];
+  string key = 3 [(gleipnet.options.v1.field) = {secret: true}];
   // UDP port for RADIUS authentication requests. Meant for RADIUS servers; the
   // validator does not check which set the server is in.
   int32 auth_port = 4;
@@ -343,9 +343,9 @@ message AAAServer {
 // AAAGroup is a named server group.
 message AAAGroup {
   // Name of the group, used by method lists to refer to it.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Names of the servers in the group, in the order they are tried.
-  repeated string servers = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string servers = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Interface whose address is the source of packets sent to the group's servers.
   string source_interface = 3;
   // VRF used to reach the group's servers. Empty means the global routing table.
@@ -371,13 +371,13 @@ message MethodLists {
 // MethodList is one AAA method list.
 message MethodList {
   // Name of the list, e.g. "default". Lines and services refer to it by name.
-  string list = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string list = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Privilege level the list applies to, for command lists.
   int32 level = 2;
   // What to record in an accounting list.
   MethodListRecord record = 3;
   // Ordered methods tried until one answers, e.g. group names, "local" or "none".
-  repeated string methods = 4 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string methods = 4 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of MethodList.record.
@@ -385,11 +385,11 @@ enum MethodListRecord {
   // No value set.
   METHOD_LIST_RECORD_UNSPECIFIED = 0;
   // Send accounting records at the start and at the end of the activity.
-  METHOD_LIST_RECORD_START_STOP = 1 [(ciscoctl.options.v1.value).yaml = "start-stop"];
+  METHOD_LIST_RECORD_START_STOP = 1 [(gleipnet.options.v1.value).yaml = "start-stop"];
   // Send an accounting record only at the end of the activity.
-  METHOD_LIST_RECORD_STOP_ONLY = 2 [(ciscoctl.options.v1.value).yaml = "stop-only"];
+  METHOD_LIST_RECORD_STOP_ONLY = 2 [(gleipnet.options.v1.value).yaml = "stop-only"];
   // Send no accounting records.
-  METHOD_LIST_RECORD_NONE = 3 [(ciscoctl.options.v1.value).yaml = "none"];
+  METHOD_LIST_RECORD_NONE = 3 [(gleipnet.options.v1.value).yaml = "none"];
 }
 
 // Layer2 covers switching features.
@@ -398,7 +398,7 @@ message Layer2 {
   Layer2VTPMode vtp_mode = 1;
   // VLANs on the device. Managed list: a plain list merges; managed: full removes VLANs
   // not listed.
-  repeated VLAN vlans = 2 [(ciscoctl.options.v1.field) = {managed: true}];
+  repeated VLAN vlans = 2 [(gleipnet.options.v1.field) = {managed: true}];
   // Global spanning tree settings.
   SpanningTree spanning_tree = 3;
   // Global LACP (link aggregation) settings.
@@ -412,7 +412,7 @@ message Layer2 {
   // DHCP snooping, which drops DHCP replies from untrusted ports.
   DHCPSnooping dhcp_snooping = 8;
   // Dynamic ARP inspection, which drops forged ARP packets on untrusted ports.
-  ARPInspection arp_inspection = 9 [(ciscoctl.options.v1.field) = {go_name: "ARPInspection"}];
+  ARPInspection arp_inspection = 9 [(gleipnet.options.v1.field) = {go_name: "ARPInspection"}];
   // IP source guard, which drops traffic whose source IP does not match the binding.
   IPSourceGuard ip_source_guard = 10;
 }
@@ -422,20 +422,20 @@ enum Layer2VTPMode {
   // No value set.
   LAYER2VTP_MODE_UNSPECIFIED = 0;
   // Keep a local VLAN database and pass VTP messages on without applying them.
-  LAYER2VTP_MODE_TRANSPARENT = 1 [(ciscoctl.options.v1.value).yaml = "transparent"];
+  LAYER2VTP_MODE_TRANSPARENT = 1 [(gleipnet.options.v1.value).yaml = "transparent"];
   // Create and change VLANs and advertise them to the VTP domain.
-  LAYER2VTP_MODE_SERVER = 2 [(ciscoctl.options.v1.value).yaml = "server"];
+  LAYER2VTP_MODE_SERVER = 2 [(gleipnet.options.v1.value).yaml = "server"];
   // Accept VLANs advertised by a VTP server; VLANs cannot be edited locally.
-  LAYER2VTP_MODE_CLIENT = 3 [(ciscoctl.options.v1.value).yaml = "client"];
+  LAYER2VTP_MODE_CLIENT = 3 [(gleipnet.options.v1.value).yaml = "client"];
   // Turn VTP off: no VTP messages are sent, received or forwarded.
-  LAYER2VTP_MODE_OFF = 4 [(ciscoctl.options.v1.value).yaml = "off"];
+  LAYER2VTP_MODE_OFF = 4 [(gleipnet.options.v1.value).yaml = "off"];
 }
 
 // VLAN is one VLAN.
 message VLAN {
   // VLAN ID, 1 to 4094 (CV2002). On iosxe and ios, 1002-1005 are reserved and rejected
   // (CV2002). Cisco: vlan <id>
-  int32 id = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, fmt: "vlan"}];
+  int32 id = 1 [(gleipnet.options.v1.field) = {required: true, key: true, fmt: "vlan"}];
   // Name of the VLAN. Cisco: name <name>
   string name = 2;
   // Whether the VLAN is passing traffic. Cisco: state active|suspend
@@ -449,18 +449,18 @@ enum VLANState {
   // No value set.
   VLAN_STATE_UNSPECIFIED = 0;
   // The VLAN forwards traffic.
-  VLAN_STATE_ACTIVE = 1 [(ciscoctl.options.v1.value).yaml = "active"];
+  VLAN_STATE_ACTIVE = 1 [(gleipnet.options.v1.value).yaml = "active"];
   // The VLAN exists but forwards no traffic.
-  VLAN_STATE_SUSPEND = 2 [(ciscoctl.options.v1.value).yaml = "suspend"];
+  VLAN_STATE_SUSPEND = 2 [(gleipnet.options.v1.value).yaml = "suspend"];
 }
 
 // PrivateVLAN configures a private VLAN role.
 message PrivateVLAN {
   // Role of the VLAN in the private VLAN. Cisco: private-vlan primary|isolated|community
-  PrivateVLANType type = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  PrivateVLANType type = 1 [(gleipnet.options.v1.field) = {required: true}];
   // For a primary VLAN, the secondary VLAN IDs associated with it.
   // Cisco: private-vlan association <list>
-  repeated int32 associations = 2 [(ciscoctl.options.v1.field) = {fmt: "vlan"}];
+  repeated int32 associations = 2 [(gleipnet.options.v1.field) = {fmt: "vlan"}];
 }
 
 // Allowed values of PrivateVLAN.type.
@@ -468,11 +468,11 @@ enum PrivateVLANType {
   // No value set.
   PRIVATE_VLAN_TYPE_UNSPECIFIED = 0;
   // The primary VLAN: carries traffic from promiscuous ports to the secondary VLANs.
-  PRIVATE_VLAN_TYPE_PRIMARY = 1 [(ciscoctl.options.v1.value).yaml = "primary"];
+  PRIVATE_VLAN_TYPE_PRIMARY = 1 [(gleipnet.options.v1.value).yaml = "primary"];
   // A secondary VLAN whose ports talk only to promiscuous ports, not to each other.
-  PRIVATE_VLAN_TYPE_ISOLATED = 2 [(ciscoctl.options.v1.value).yaml = "isolated"];
+  PRIVATE_VLAN_TYPE_ISOLATED = 2 [(gleipnet.options.v1.value).yaml = "isolated"];
   // A secondary VLAN whose ports talk to each other and to promiscuous ports.
-  PRIVATE_VLAN_TYPE_COMMUNITY = 3 [(ciscoctl.options.v1.value).yaml = "community"];
+  PRIVATE_VLAN_TYPE_COMMUNITY = 3 [(gleipnet.options.v1.value).yaml = "community"];
 }
 
 // SpanningTree global settings.
@@ -486,10 +486,10 @@ message SpanningTree {
   optional bool portfast_default = 3;
   // Shut down portfast ports that receive a BPDU.
   // Cisco: spanning-tree portfast bpduguard default. Unset leaves it unchanged.
-  optional bool bpduguard_default = 4 [(ciscoctl.options.v1.field) = {go_name: "BPDUGuardDefault"}];
+  optional bool bpduguard_default = 4 [(gleipnet.options.v1.field) = {go_name: "BPDUGuardDefault"}];
   // Block ports that stop receiving BPDUs, to prevent loops.
   // Cisco: spanning-tree loopguard default. Unset leaves it unchanged.
-  optional bool loopguard_default = 5 [(ciscoctl.options.v1.field) = {go_name: "LoopGuardDefault"}];
+  optional bool loopguard_default = 5 [(gleipnet.options.v1.field) = {go_name: "LoopGuardDefault"}];
 }
 
 // Allowed values of SpanningTree.mode.
@@ -497,20 +497,20 @@ enum SpanningTreeMode {
   // No value set.
   SPANNING_TREE_MODE_UNSPECIFIED = 0;
   // Per-VLAN spanning tree (classic 802.1D, slow convergence).
-  SPANNING_TREE_MODE_PVST = 1 [(ciscoctl.options.v1.value).yaml = "pvst"];
+  SPANNING_TREE_MODE_PVST = 1 [(gleipnet.options.v1.value).yaml = "pvst"];
   // Per-VLAN rapid spanning tree (802.1w, fast convergence).
-  SPANNING_TREE_MODE_RAPID_PVST = 2 [(ciscoctl.options.v1.value).yaml = "rapid-pvst"];
+  SPANNING_TREE_MODE_RAPID_PVST = 2 [(gleipnet.options.v1.value).yaml = "rapid-pvst"];
   // Multiple spanning tree (802.1s): VLANs are grouped into a few instances.
-  SPANNING_TREE_MODE_MST = 3 [(ciscoctl.options.v1.value).yaml = "mst"];
+  SPANNING_TREE_MODE_MST = 3 [(gleipnet.options.v1.value).yaml = "mst"];
 }
 
 // STPPriority sets bridge priority for a VLAN list.
 message STPPriority {
   // VLANs the priority applies to, as a list such as "10,20-30".
-  string vlans = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "vlanlist"}];
+  string vlans = 1 [(gleipnet.options.v1.field) = {required: true, fmt: "vlanlist"}];
   // Bridge priority, a multiple of 4096 (0 to 61440); the validator does not check it.
   // Lower becomes root. 0 is kept. Cisco: spanning-tree vlan <list> priority <n>
-  int32 priority = 2 [(ciscoctl.options.v1.field) = {keep_zero: true}];
+  int32 priority = 2 [(gleipnet.options.v1.field) = {keep_zero: true}];
 }
 
 // LACP global settings.
@@ -523,7 +523,7 @@ message LACP {
 // Toggle is an on/off feature.
 message Toggle {
   // True turns the feature on, false turns it off. An explicit false is kept.
-  bool enabled = 1 [(ciscoctl.options.v1.field) = {keep_zero: true}];
+  bool enabled = 1 [(gleipnet.options.v1.field) = {keep_zero: true}];
 }
 
 // MACAddressTable settings.
@@ -538,12 +538,12 @@ message MACAddressTable {
 // StaticMAC is a static MAC entry.
 message StaticMAC {
   // MAC address of the host, e.g. 0011.2233.4455.
-  string mac = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, fmt: "mac"}];
+  string mac = 1 [(gleipnet.options.v1.field) = {required: true, key: true, fmt: "mac"}];
   // VLAN the entry belongs to, 1 to 4094.
-  int32 vlan = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "vlan"}];
+  int32 vlan = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "vlan"}];
   // Interface the MAC address is pinned to, e.g. GigabitEthernet1/0/1.
   // Cisco: mac address-table static <mac> vlan <id> interface <if>
-  string interface = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  string interface = 3 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // DHCPSnooping settings.
@@ -552,7 +552,7 @@ message DHCPSnooping {
   bool enabled = 1;
   // VLANs where snooping is active, as a list such as "10,20-30".
   // Cisco: ip dhcp snooping vlan <list>
-  string vlans = 2 [(ciscoctl.options.v1.field) = {fmt: "vlanlist"}];
+  string vlans = 2 [(gleipnet.options.v1.field) = {fmt: "vlanlist"}];
   // Interfaces allowed to send DHCP server replies, usually uplinks.
   // Cisco: ip dhcp snooping trust (per interface)
   repeated string trusted_interfaces = 3;
@@ -562,7 +562,7 @@ message DHCPSnooping {
 message ARPInspection {
   // VLANs where dynamic ARP inspection is active, as a list such as "10,20-30".
   // Cisco: ip arp inspection vlan <list>
-  string vlans = 1 [(ciscoctl.options.v1.field) = {fmt: "vlanlist"}];
+  string vlans = 1 [(gleipnet.options.v1.field) = {fmt: "vlanlist"}];
   // Interfaces whose ARP packets are not inspected, usually uplinks.
   // Cisco: ip arp inspection trust (per interface)
   repeated string trusted_interfaces = 2;
@@ -586,7 +586,7 @@ message Stacking {
 // StackMember sets one stack member's priority.
 message StackMember {
   // Switch number of the stack member. Cisco: switch <number>
-  int32 number = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  int32 number = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Priority of the member, 1 to 15; the validator does not check the range. Higher is
   // preferred for the active role. Cisco: switch <number> priority <n>
   int32 priority = 2;
@@ -595,10 +595,10 @@ message StackMember {
 // StackwiseVirtual configures a StackWise Virtual pair.
 message StackwiseVirtual {
   // StackWise Virtual domain number shared by both chassis. Cisco: stackwise-virtual / domain <n>
-  int32 domain = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 domain = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Interfaces that form the StackWise Virtual Link between the two chassis.
   repeated string links = 2;
   // Interfaces used as dual-active detection links, which stop both chassis acting as active
   // if the main link fails.
-  repeated string dad_links = 3 [(ciscoctl.options.v1.field) = {go_name: "DADLinks"}];
+  repeated string dad_links = 3 [(gleipnet.options.v1.field) = {go_name: "DADLinks"}];
 }

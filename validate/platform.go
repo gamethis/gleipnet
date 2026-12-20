@@ -124,7 +124,7 @@ func checkPlatform(c *Context, i int, emit emitter) {
 
 	if d.Target.Mode == "controller" {
 		emit(CodeControllerMode, SeverityError, "target.mode",
-			"controller-mode devices are configured only through SD-WAN Manager; ciscoctl manages autonomous mode only")
+			"controller-mode devices are configured only through SD-WAN Manager; Gleipnet manages autonomous mode only")
 	}
 	reported := map[string]bool{}
 	for _, u := range Features(d) {

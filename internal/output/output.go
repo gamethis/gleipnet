@@ -11,7 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/validate"
 )
 
 // Formats accepted by Render.
@@ -143,7 +143,7 @@ func sarif(r *validate.Report) map[string]any {
 		"version": "2.1.0",
 		"runs": []any{map[string]any{
 			"tool": map[string]any{"driver": map[string]any{
-				"name": "ciscoctl-validate", "version": r.ValidatorVersion, "rules": rules,
+				"name": "gleipnet-validate", "version": r.ValidatorVersion, "rules": rules,
 			}},
 			"results": results,
 		}},

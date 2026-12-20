@@ -12,7 +12,7 @@ controller.
 
 ## Decision
 
-ciscoctl does not attempt them. The validator rejects `target.mode: controller`
+Gleipnet does not attempt them. The validator rejects `target.mode: controller`
 (CV3001). Autonomous-mode WAN overlays (GRE, IPsec, IKEv2, DMVPN, FlexVPN) are in
 scope as normal resources.
 

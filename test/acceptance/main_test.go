@@ -1,5 +1,5 @@
 // Package acceptance holds black-box acceptance tests (ADR-0016). They build
-// the real ciscoctl binary once and drive it only through its CLI, HTTP
+// the real gleip binary once and drive it only through its CLI, HTTP
 // endpoints and files. The catalog of cases is catalog.yaml.
 package acceptance
 
@@ -22,20 +22,20 @@ import (
 var bin string
 
 func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "ciscoctl-acc-")
+	dir, err := os.MkdirTemp("", "gleip-acc-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	bin = filepath.Join(dir, "ciscoctl")
+	bin = filepath.Join(dir, "gleip")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	build := exec.Command("go", "build", "-o", bin, "./cmd/ciscoctl")
+	build := exec.Command("go", "build", "-o", bin, "./cmd/gleip")
 	build.Dir = repoRoot()
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
-		fmt.Fprintf(os.Stderr, "build ciscoctl: %v\n%s", err, out)
+		fmt.Fprintf(os.Stderr, "build gleip: %v\n%s", err, out)
 		os.Exit(2)
 	}
 	code := m.Run()
@@ -57,13 +57,13 @@ type result struct {
 	stdout, stderr string
 }
 
-// run executes the built binary with a clean CISCOCTL_* environment.
+// run executes the built binary with a clean GLEIP_* environment.
 func run(t *testing.T, stdin io.Reader, args ...string) result {
 	t.Helper()
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = repoRoot()
 	for _, e := range os.Environ() {
-		if !strings.HasPrefix(e, "CISCOCTL_") {
+		if !strings.HasPrefix(e, "GLEIP_") {
 			cmd.Env = append(cmd.Env, e)
 		}
 	}
@@ -82,7 +82,7 @@ func run(t *testing.T, stdin io.Reader, args ...string) result {
 	return result{code, out.String(), errb.String()}
 }
 
-// serve starts "ciscoctl validator serve" with extra args on a free port and
+// serve starts "gleip validator serve" with extra args on a free port and
 // returns its base URL. The process is stopped when the test ends.
 func serve(t *testing.T, extra ...string) string {
 	t.Helper()

@@ -83,7 +83,7 @@ func codes(errs []FieldError) string {
 	return strings.Join(c, ",")
 }
 
-const header = "apiVersion: ciscoctl/v1\nkind: ConfigSet\n"
+const header = "apiVersion: gleipnet/v1\nkind: ConfigSet\n"
 
 const minimalDevice = `devices:
   - target: {device: r1, region: r, platform: iosxe, model: M, software_version: "17.1.1", mgmt_address: 10.0.0.1}
@@ -119,7 +119,7 @@ func TestParseErrors(t *testing.T) {
 		{"required empty string", header + `devices:
   - target: {device: "", region: r, platform: iosxe, model: M, software_version: "1", mgmt_address: 10.0.0.1}
 `, "CV1005@devices[0].target.device"},
-		{"bad apiVersion", "apiVersion: ciscoctl/v9\nkind: ConfigSet\n" + minimalDevice, "CV1006@apiVersion"},
+		{"bad apiVersion", "apiVersion: gleipnet/v9\nkind: ConfigSet\n" + minimalDevice, "CV1006@apiVersion"},
 		{"duplicate key", header + minimalDevice + "kind: ConfigSet\n", "CV1007@kind"},
 		{"duplicate map key", header + minimalDevice + "groups:\n  a: {}\n  a: {}\n", "CV1007@groups.a"},
 		{"map wrong type", header + minimalDevice + "groups: 3\n", "CV1003@groups"},

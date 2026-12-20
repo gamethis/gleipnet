@@ -2,10 +2,10 @@
 // versions:
 // 	protoc-gen-go v1.37.0-rc.1
 // 	protoc        (unknown)
-// source: ciscoctl/options/v1/options.proto
+// source: gleipnet/options/v1/options.proto
 
-// Package ciscoctl.options.v1 defines the custom options that carry ciscoctl's
-// schema rules on the config model. The protoc-gen-ciscoctl plugin reads them
+// Package gleipnet.options.v1 defines the custom options that carry Gleipnet's
+// schema rules on the config model. The protoc-gen-gleipnet plugin reads them
 // to generate the Go types in package spec and their struct tags.
 
 package optionspb
@@ -59,7 +59,7 @@ type FieldRules struct {
 
 func (x *FieldRules) Reset() {
 	*x = FieldRules{}
-	mi := &file_ciscoctl_options_v1_options_proto_msgTypes[0]
+	mi := &file_gleipnet_options_v1_options_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -71,7 +71,7 @@ func (x *FieldRules) String() string {
 func (*FieldRules) ProtoMessage() {}
 
 func (x *FieldRules) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_options_v1_options_proto_msgTypes[0]
+	mi := &file_gleipnet_options_v1_options_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -84,7 +84,7 @@ func (x *FieldRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FieldRules.ProtoReflect.Descriptor instead.
 func (*FieldRules) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_options_v1_options_proto_rawDescGZIP(), []int{0}
+	return file_gleipnet_options_v1_options_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *FieldRules) GetRequired() bool {
@@ -168,7 +168,7 @@ type MessageRules struct {
 
 func (x *MessageRules) Reset() {
 	*x = MessageRules{}
-	mi := &file_ciscoctl_options_v1_options_proto_msgTypes[1]
+	mi := &file_gleipnet_options_v1_options_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -180,7 +180,7 @@ func (x *MessageRules) String() string {
 func (*MessageRules) ProtoMessage() {}
 
 func (x *MessageRules) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_options_v1_options_proto_msgTypes[1]
+	mi := &file_gleipnet_options_v1_options_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -193,7 +193,7 @@ func (x *MessageRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageRules.ProtoReflect.Descriptor instead.
 func (*MessageRules) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_options_v1_options_proto_rawDescGZIP(), []int{1}
+	return file_gleipnet_options_v1_options_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *MessageRules) GetGoName() string {
@@ -214,7 +214,7 @@ type EnumValueRules struct {
 
 func (x *EnumValueRules) Reset() {
 	*x = EnumValueRules{}
-	mi := &file_ciscoctl_options_v1_options_proto_msgTypes[2]
+	mi := &file_gleipnet_options_v1_options_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -226,7 +226,7 @@ func (x *EnumValueRules) String() string {
 func (*EnumValueRules) ProtoMessage() {}
 
 func (x *EnumValueRules) ProtoReflect() protoreflect.Message {
-	mi := &file_ciscoctl_options_v1_options_proto_msgTypes[2]
+	mi := &file_gleipnet_options_v1_options_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -239,7 +239,7 @@ func (x *EnumValueRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnumValueRules.ProtoReflect.Descriptor instead.
 func (*EnumValueRules) Descriptor() ([]byte, []int) {
-	return file_ciscoctl_options_v1_options_proto_rawDescGZIP(), []int{2}
+	return file_gleipnet_options_v1_options_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *EnumValueRules) GetYaml() string {
@@ -249,30 +249,30 @@ func (x *EnumValueRules) GetYaml() string {
 	return ""
 }
 
-var file_ciscoctl_options_v1_options_proto_extTypes = []protoimpl.ExtensionInfo{
+var file_gleipnet_options_v1_options_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.FieldOptions)(nil),
 		ExtensionType: (*FieldRules)(nil),
 		Field:         51001,
-		Name:          "ciscoctl.options.v1.field",
+		Name:          "gleipnet.options.v1.field",
 		Tag:           "bytes,51001,opt,name=field",
-		Filename:      "ciscoctl/options/v1/options.proto",
+		Filename:      "gleipnet/options/v1/options.proto",
 	},
 	{
 		ExtendedType:  (*descriptorpb.MessageOptions)(nil),
 		ExtensionType: (*MessageRules)(nil),
 		Field:         51002,
-		Name:          "ciscoctl.options.v1.message",
+		Name:          "gleipnet.options.v1.message",
 		Tag:           "bytes,51002,opt,name=message",
-		Filename:      "ciscoctl/options/v1/options.proto",
+		Filename:      "gleipnet/options/v1/options.proto",
 	},
 	{
 		ExtendedType:  (*descriptorpb.EnumValueOptions)(nil),
 		ExtensionType: (*EnumValueRules)(nil),
 		Field:         51003,
-		Name:          "ciscoctl.options.v1.value",
+		Name:          "gleipnet.options.v1.value",
 		Tag:           "bytes,51003,opt,name=value",
-		Filename:      "ciscoctl/options/v1/options.proto",
+		Filename:      "gleipnet/options/v1/options.proto",
 	},
 }
 
@@ -280,31 +280,31 @@ var file_ciscoctl_options_v1_options_proto_extTypes = []protoimpl.ExtensionInfo{
 var (
 	// Schema rules for a config field.
 	//
-	// optional ciscoctl.options.v1.FieldRules field = 51001;
-	E_Field = &file_ciscoctl_options_v1_options_proto_extTypes[0]
+	// optional gleipnet.options.v1.FieldRules field = 51001;
+	E_Field = &file_gleipnet_options_v1_options_proto_extTypes[0]
 )
 
 // Extension fields to descriptorpb.MessageOptions.
 var (
 	// Generation hints for a config message.
 	//
-	// optional ciscoctl.options.v1.MessageRules message = 51002;
-	E_Message = &file_ciscoctl_options_v1_options_proto_extTypes[1]
+	// optional gleipnet.options.v1.MessageRules message = 51002;
+	E_Message = &file_gleipnet_options_v1_options_proto_extTypes[1]
 )
 
 // Extension fields to descriptorpb.EnumValueOptions.
 var (
 	// YAML spelling of an enum value.
 	//
-	// optional ciscoctl.options.v1.EnumValueRules value = 51003;
-	E_Value = &file_ciscoctl_options_v1_options_proto_extTypes[2]
+	// optional gleipnet.options.v1.EnumValueRules value = 51003;
+	E_Value = &file_gleipnet_options_v1_options_proto_extTypes[2]
 )
 
-var File_ciscoctl_options_v1_options_proto protoreflect.FileDescriptor
+var File_gleipnet_options_v1_options_proto protoreflect.FileDescriptor
 
-const file_ciscoctl_options_v1_options_proto_rawDesc = "" +
+const file_gleipnet_options_v1_options_proto_rawDesc = "" +
 	"\n" +
-	"!ciscoctl/options/v1/options.proto\x12\x13ciscoctl.options.v1\x1a google/protobuf/descriptor.proto\"\xf9\x01\n" +
+	"!gleipnet/options/v1/options.proto\x12\x13gleipnet.options.v1\x1a google/protobuf/descriptor.proto\"\xf9\x01\n" +
 	"\n" +
 	"FieldRules\x12\x1a\n" +
 	"\brequired\x18\x01 \x01(\bR\brequired\x12\x10\n" +
@@ -322,38 +322,38 @@ const file_ciscoctl_options_v1_options_proto_rawDesc = "" +
 	"\ago_name\x18\x01 \x01(\tR\x06goName\"$\n" +
 	"\x0eEnumValueRules\x12\x12\n" +
 	"\x04yaml\x18\x01 \x01(\tR\x04yaml:V\n" +
-	"\x05field\x12\x1d.google.protobuf.FieldOptions\x18\xb9\x8e\x03 \x01(\v2\x1f.ciscoctl.options.v1.FieldRulesR\x05field:^\n" +
-	"\amessage\x12\x1f.google.protobuf.MessageOptions\x18\xba\x8e\x03 \x01(\v2!.ciscoctl.options.v1.MessageRulesR\amessage:^\n" +
-	"\x05value\x12!.google.protobuf.EnumValueOptions\x18\xbb\x8e\x03 \x01(\v2#.ciscoctl.options.v1.EnumValueRulesR\x05valueB=Z;ciscoctl.local/ciscoctl/tools/protoc-gen-ciscoctl/optionspbb\x06proto3"
+	"\x05field\x12\x1d.google.protobuf.FieldOptions\x18\xb9\x8e\x03 \x01(\v2\x1f.gleipnet.options.v1.FieldRulesR\x05field:^\n" +
+	"\amessage\x12\x1f.google.protobuf.MessageOptions\x18\xba\x8e\x03 \x01(\v2!.gleipnet.options.v1.MessageRulesR\amessage:^\n" +
+	"\x05value\x12!.google.protobuf.EnumValueOptions\x18\xbb\x8e\x03 \x01(\v2#.gleipnet.options.v1.EnumValueRulesR\x05valueB=Z;gleipnet.local/gleipnet/tools/protoc-gen-gleipnet/optionspbb\x06proto3"
 
 var (
-	file_ciscoctl_options_v1_options_proto_rawDescOnce sync.Once
-	file_ciscoctl_options_v1_options_proto_rawDescData []byte
+	file_gleipnet_options_v1_options_proto_rawDescOnce sync.Once
+	file_gleipnet_options_v1_options_proto_rawDescData []byte
 )
 
-func file_ciscoctl_options_v1_options_proto_rawDescGZIP() []byte {
-	file_ciscoctl_options_v1_options_proto_rawDescOnce.Do(func() {
-		file_ciscoctl_options_v1_options_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_ciscoctl_options_v1_options_proto_rawDesc), len(file_ciscoctl_options_v1_options_proto_rawDesc)))
+func file_gleipnet_options_v1_options_proto_rawDescGZIP() []byte {
+	file_gleipnet_options_v1_options_proto_rawDescOnce.Do(func() {
+		file_gleipnet_options_v1_options_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_gleipnet_options_v1_options_proto_rawDesc), len(file_gleipnet_options_v1_options_proto_rawDesc)))
 	})
-	return file_ciscoctl_options_v1_options_proto_rawDescData
+	return file_gleipnet_options_v1_options_proto_rawDescData
 }
 
-var file_ciscoctl_options_v1_options_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
-var file_ciscoctl_options_v1_options_proto_goTypes = []any{
-	(*FieldRules)(nil),                    // 0: ciscoctl.options.v1.FieldRules
-	(*MessageRules)(nil),                  // 1: ciscoctl.options.v1.MessageRules
-	(*EnumValueRules)(nil),                // 2: ciscoctl.options.v1.EnumValueRules
+var file_gleipnet_options_v1_options_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_gleipnet_options_v1_options_proto_goTypes = []any{
+	(*FieldRules)(nil),                    // 0: gleipnet.options.v1.FieldRules
+	(*MessageRules)(nil),                  // 1: gleipnet.options.v1.MessageRules
+	(*EnumValueRules)(nil),                // 2: gleipnet.options.v1.EnumValueRules
 	(*descriptorpb.FieldOptions)(nil),     // 3: google.protobuf.FieldOptions
 	(*descriptorpb.MessageOptions)(nil),   // 4: google.protobuf.MessageOptions
 	(*descriptorpb.EnumValueOptions)(nil), // 5: google.protobuf.EnumValueOptions
 }
-var file_ciscoctl_options_v1_options_proto_depIdxs = []int32{
-	3, // 0: ciscoctl.options.v1.field:extendee -> google.protobuf.FieldOptions
-	4, // 1: ciscoctl.options.v1.message:extendee -> google.protobuf.MessageOptions
-	5, // 2: ciscoctl.options.v1.value:extendee -> google.protobuf.EnumValueOptions
-	0, // 3: ciscoctl.options.v1.field:type_name -> ciscoctl.options.v1.FieldRules
-	1, // 4: ciscoctl.options.v1.message:type_name -> ciscoctl.options.v1.MessageRules
-	2, // 5: ciscoctl.options.v1.value:type_name -> ciscoctl.options.v1.EnumValueRules
+var file_gleipnet_options_v1_options_proto_depIdxs = []int32{
+	3, // 0: gleipnet.options.v1.field:extendee -> google.protobuf.FieldOptions
+	4, // 1: gleipnet.options.v1.message:extendee -> google.protobuf.MessageOptions
+	5, // 2: gleipnet.options.v1.value:extendee -> google.protobuf.EnumValueOptions
+	0, // 3: gleipnet.options.v1.field:type_name -> gleipnet.options.v1.FieldRules
+	1, // 4: gleipnet.options.v1.message:type_name -> gleipnet.options.v1.MessageRules
+	2, // 5: gleipnet.options.v1.value:type_name -> gleipnet.options.v1.EnumValueRules
 	6, // [6:6] is the sub-list for method output_type
 	6, // [6:6] is the sub-list for method input_type
 	3, // [3:6] is the sub-list for extension type_name
@@ -361,27 +361,27 @@ var file_ciscoctl_options_v1_options_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_ciscoctl_options_v1_options_proto_init() }
-func file_ciscoctl_options_v1_options_proto_init() {
-	if File_ciscoctl_options_v1_options_proto != nil {
+func init() { file_gleipnet_options_v1_options_proto_init() }
+func file_gleipnet_options_v1_options_proto_init() {
+	if File_gleipnet_options_v1_options_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ciscoctl_options_v1_options_proto_rawDesc), len(file_ciscoctl_options_v1_options_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gleipnet_options_v1_options_proto_rawDesc), len(file_gleipnet_options_v1_options_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   3,
 			NumExtensions: 3,
 			NumServices:   0,
 		},
-		GoTypes:           file_ciscoctl_options_v1_options_proto_goTypes,
-		DependencyIndexes: file_ciscoctl_options_v1_options_proto_depIdxs,
-		MessageInfos:      file_ciscoctl_options_v1_options_proto_msgTypes,
-		ExtensionInfos:    file_ciscoctl_options_v1_options_proto_extTypes,
+		GoTypes:           file_gleipnet_options_v1_options_proto_goTypes,
+		DependencyIndexes: file_gleipnet_options_v1_options_proto_depIdxs,
+		MessageInfos:      file_gleipnet_options_v1_options_proto_msgTypes,
+		ExtensionInfos:    file_gleipnet_options_v1_options_proto_extTypes,
 	}.Build()
-	File_ciscoctl_options_v1_options_proto = out.File
-	file_ciscoctl_options_v1_options_proto_goTypes = nil
-	file_ciscoctl_options_v1_options_proto_depIdxs = nil
+	File_gleipnet_options_v1_options_proto = out.File
+	file_gleipnet_options_v1_options_proto_goTypes = nil
+	file_gleipnet_options_v1_options_proto_depIdxs = nil
 }

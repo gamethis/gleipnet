@@ -14,11 +14,11 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	"ciscoctl.local/ciscoctl/internal/config"
-	"ciscoctl.local/ciscoctl/internal/gen/validatorv1"
-	"ciscoctl.local/ciscoctl/internal/output"
-	"ciscoctl.local/ciscoctl/internal/testutil"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/internal/config"
+	"gleipnet.local/gleipnet/internal/gen/validatorv1"
+	"gleipnet.local/gleipnet/internal/output"
+	"gleipnet.local/gleipnet/internal/testutil"
+	"gleipnet.local/gleipnet/validate"
 )
 
 // startGRPC serves the gRPC API on a loopback port and returns a client.
@@ -146,7 +146,7 @@ func TestGRPCShutdownTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	stream, err := conn.NewStream(context.Background(), &grpc.StreamDesc{ClientStreams: true, ServerStreams: true}, "/ciscoctl.validator.v1.ValidatorService/Validate")
+	stream, err := conn.NewStream(context.Background(), &grpc.StreamDesc{ClientStreams: true, ServerStreams: true}, "/gleipnet.validator.v1.ValidatorService/Validate")
 	if err != nil {
 		t.Fatal(err)
 	}

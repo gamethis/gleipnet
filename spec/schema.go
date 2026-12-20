@@ -12,8 +12,8 @@ func JSONSchema() []byte {
 	g := &schemaGen{defs: map[string]any{}}
 	root := g.object(reflect.TypeOf(ConfigSet{}))
 	root["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-	root["$id"] = "https://ciscoctl.local/schema/" + SchemaVersion + "/configset.json"
-	root["title"] = "ciscoctl ConfigSet " + SchemaVersion
+	root["$id"] = "https://gleipnet.local/schema/" + SchemaVersion + "/configset.json"
+	root["title"] = "Gleipnet ConfigSet " + SchemaVersion
 	root["$defs"] = g.defs
 	b, _ := json.MarshalIndent(root, "", "  ") // map of plain values: cannot fail
 	return b
@@ -71,10 +71,10 @@ func (g *schemaGen) typeSchema(t reflect.Type, f *FieldInfo) map[string]any {
 			s["enum"] = enumValues(f.Enum, t)
 		}
 		if f.Format != "" {
-			s["x-ciscoctl-format"] = f.Format
+			s["x-gleipnet-format"] = f.Format
 		}
 		if f.Secret {
-			s["x-ciscoctl-secret"] = true
+			s["x-gleipnet-secret"] = true
 		}
 	}
 	return s

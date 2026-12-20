@@ -1,9 +1,9 @@
 ---
 name: adr
-description: Write, supersede or check ciscoctl architecture decision records in docs/adr. Use when a change adds a dependency, changes public API, bundle or schema format, a rule code, an exit code, a safety default, or the scope line with the upstream app — or when the plan is deviated from.
+description: Write, supersede or check Gleipnet architecture decision records in docs/adr. Use when a change adds a dependency, changes public API, bundle or schema format, a rule code, an exit code, a safety default, or the scope line with the upstream app — or when the plan is deviated from.
 ---
 
-# ciscoctl ADRs
+# Gleipnet ADRs
 
 ## When one is required
 

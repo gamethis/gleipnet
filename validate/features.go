@@ -3,7 +3,7 @@ package validate
 import (
 	"fmt"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 // FeatureUse is one feature an intent uses, with where it is used.

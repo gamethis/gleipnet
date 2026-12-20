@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"strings"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 // checkSemantic applies cross-field rules within one device.

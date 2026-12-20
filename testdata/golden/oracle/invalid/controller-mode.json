@@ -27,7 +27,7 @@
         "severity": "error",
         "device": "r1",
         "path": "devices[0].target.mode",
-        "message": "controller-mode devices are configured only through SD-WAN Manager; ciscoctl manages autonomous mode only"
+        "message": "controller-mode devices are configured only through SD-WAN Manager; Gleipnet manages autonomous mode only"
       }
     ]
   },

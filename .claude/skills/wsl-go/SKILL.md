@@ -1,12 +1,12 @@
 ---
 name: wsl-go
-description: Run Go, task, tests, lint or builds for ciscoctl. Use before any go or task command in this repo — Windows Smart App Control blocks Go test binaries, so everything runs in WSL Debian through scripts/wsl.sh. Also use when a test "hangs", exits with no output, or a Windows go command is not found.
+description: Run Go, task, tests, lint or builds for Gleipnet. Use before any go or task command in this repo — Windows Smart App Control blocks Go test binaries, so everything runs in WSL Debian through scripts/wsl.sh. Also use when a test "hangs", exits with no output, or a Windows go command is not found.
 ---
 
-# Running Go for ciscoctl
+# Running Go for Gleipnet
 
 Windows Smart App Control blocks unsigned executables: every `*.test.exe`,
-`covdata.exe`, and the built `ciscoctl.exe`. Go is also not on the Windows
+`covdata.exe`, and the built `Gleipnet.exe`. Go is also not on the Windows
 PATH. So every Go command runs in WSL Debian (ADR-0008). Never turn Smart App
 Control off; it is a security control.
 

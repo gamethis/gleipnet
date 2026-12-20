@@ -2,7 +2,7 @@
 # all of it: with the C9300-48P profile the validator reports the router-only
 # parts (IPsec/IKEv2 VPN, DMVPN/VTI tunnels, zone-based firewall) as model
 # findings. Secrets appear only as references.
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ConfigSet
 metadata:
   labels: {change_ref: "upstream-5678"}
@@ -57,7 +57,7 @@ devices:
         timezone: {name: CST, offset_hours: -6, summer_time: {name: CDT, recurring: true}}
         banners:
           login: "Authorized access only."
-          motd: "Managed by ciscoctl - changes are overwritten."
+          motd: "Managed by Gleipnet - changes are overwritten."
         services: {password_encryption: true, timestamps_log: datetime-msec, timestamps_debug: datetime-msec}
         archive: {path: "flash:archive", maximum: 10, write_memory: true}
 

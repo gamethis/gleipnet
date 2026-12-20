@@ -88,7 +88,7 @@ cases:
   - id: ACC-VAL-001
     title: Mock estate validates with exactly the expected warning
     given: testdata/configs/mock-estate.yaml
-    when: ciscoctl validate -f <file> --output json
+    when: gleip validate -f <file> --output json
     then: exit 0, valid true, 0 errors, 1 warning CV2011 on c2960x-st0417-01
     phase: 1
     level: fake
@@ -98,7 +98,7 @@ cases:
   - id: ACC-VAL-002
     title: Every broken fixture fails with its expected code at its expected path
     given: 'each testdata/configs/invalid/*.yaml with a "# expect: CODE @ path" header'
-    when: ciscoctl validate -f <file> --output json
+    when: gleip validate -f <file> --output json
     then: exit 1 and the report holds that code at that path
     phase: 1
     level: fake
@@ -116,7 +116,7 @@ cases:
   - id: ACC-VAL-004
     title: Exit codes match the contract
     given: missing file, syntax error, unknown command, warnings with --strict, stdin input
-    when: ciscoctl runs
+    when: gleip runs
     then: 3, 3, 3, 1, and 0 for a valid document on stdin
     phase: 1
     level: fake
@@ -133,7 +133,7 @@ cases:
     features: [validator.cli.results-file]
   - id: ACC-VAL-006
     title: Validator server answers the same as the CLI
-    given: ciscoctl validator serve --insecure-http on a free port
+    given: gleip validator serve --insecure-http on a free port
     when: POST each fixture to /v1/validate and run the CLI on it
     then: bodies byte-identical; /healthz ok; /v1/schema and /v1/rules served
     phase: 1
@@ -143,7 +143,7 @@ cases:
   - id: ACC-VAL-007
     title: Server refuses to start without TLS unless told otherwise
     given: no --tls-cert/--tls-key
-    when: ciscoctl validator serve
+    when: gleip validator serve
     then: exit 3 with a message naming --insecure-http
     phase: 1
     level: fake
@@ -182,7 +182,7 @@ cases:
   - id: ACC-PUB-001
     title: Invalid config is never published
     given: each invalid fixture
-    when: POST /v1/bundles and ciscoctl publish
+    when: POST /v1/bundles and gleip publish
     then: rejected with the report; no bundle written to any sink
     phase: 2
     level: fake
@@ -519,7 +519,7 @@ cases:
   - id: ACC-TST-001
     title: Test plan lists every derived check without contacting a device
     given: mock estate bundle
-    when: ciscoctl test plan --output json
+    when: gleip test plan --output json
     then: one check per derived rule (CT1001-CT4002) per device, golden matches; zero network connections
     phase: 3
     level: fake
@@ -529,7 +529,7 @@ cases:
   - id: ACC-TST-002
     title: Explicit checks merge with derived ones; skip and disable work
     given: checks block with bgp min_prefixes_received, routes, interfaces expect any, skip CT4001, defaults disable CT4002
-    when: ciscoctl test plan
+    when: gleip test plan
     then: explicit checks added; CT4001 skipped on that device; CT4002 absent everywhere
     phase: 3
     level: fake
@@ -539,7 +539,7 @@ cases:
   - id: ACC-TST-003
     title: Checks that name objects the intent lacks are rejected
     given: a check on an undefined neighbor; a check kind the platform lacks; a reachability target matching no device
-    when: ciscoctl validate
+    when: gleip validate
     then: CV2017, CV3006 and CV4010 at the exact paths; exit 1
     phase: 3
     level: fake
@@ -559,7 +559,7 @@ cases:
   - id: ACC-TST-005
     title: Healthy network passes; each broken state fails with its code
     given: fake XE whose state is healthy, then with an interface down, BGP Idle, static route missing, VLAN suspended, HSRP Init, tunnel down, no IPsec SA, NHRP unregistered, NTP unsynchronized, wrong software version
-    when: ciscoctl test run --region us-central1
+    when: gleip test run --region us-central1
     then: healthy gives exit 0 and all pass; each break fails only its check with CT1001, CT2001, CT2003, CT1003, CT3001, CT3002, CT3003, CT3004, CT4001, CT4002 and exit 1
     phase: 3
     level: fake

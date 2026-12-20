@@ -30,7 +30,7 @@
       ],
       "tool": {
         "driver": {
-          "name": "ciscoctl-validate",
+          "name": "gleipnet-validate",
           "rules": [
             {
               "id": "CV1001",

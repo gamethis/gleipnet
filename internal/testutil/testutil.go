@@ -1,4 +1,4 @@
-// Package testutil holds helpers shared by ciscoctl tests.
+// Package testutil holds helpers shared by gleip tests.
 package testutil
 
 import (

@@ -1,4 +1,4 @@
-# ciscoctl
+# Gleipnet
 
 The configuration layer for Cisco IOS XE, NX-OS, IOS XR and classic IOS
 devices. It is one Go binary with four parts:
@@ -16,9 +16,9 @@ in many regions. In priority order: safety, static stability, infrastructure as
 code, repeatability, simplicity, scale ([ADR-0012](docs/adr/0012-project-goals.md)).
 Design decisions are recorded in [docs/adr](docs/adr/README.md).
 
-**Scope.** ciscoctl is the config layer only. Authorization, change tickets,
+**Scope.** Gleipnet is the config layer only. Authorization, change tickets,
 approvals, change windows and rollout order belong to the upstream application
-that decides what may call ciscoctl.
+that decides what may call Gleipnet.
 
 **Out of scope.** Controller-managed platforms are not attempted:
 
@@ -33,8 +33,8 @@ The validator rejects `target.mode: controller` (CV3001).
 ## Validate a config
 
 ```sh
-ciscoctl validate -f testdata/configs/mock-estate.yaml
-ciscoctl validate -f cfg.yaml --region us-central1 --strict --output sarif
+gleip validate -f testdata/configs/mock-estate.yaml
+gleip validate -f cfg.yaml --region us-central1 --strict --output sarif
 ```
 
 | Exit code | Meaning |
@@ -43,13 +43,13 @@ ciscoctl validate -f cfg.yaml --region us-central1 --strict --output sarif
 | 1 | Invalid (or warnings with `--strict`) |
 | 3 | Usage error or unparseable input |
 
-`ciscoctl rules` lists every check code. `ciscoctl schema` prints the JSON
+`gleip rules` lists every check code. `gleip schema` prints the JSON
 Schema.
 
 ## Run the validator server
 
 ```sh
-ciscoctl validator serve --tls-cert server.pem --tls-key server-key.pem [--client-ca ca.pem]
+gleip validator serve --tls-cert server.pem --tls-key server-key.pem [--client-ca ca.pem]
 ```
 
 TLS is on by default. Adding `--client-ca` turns on mutual TLS.
@@ -64,8 +64,8 @@ development.
 | `GET /v1/models` | Model profiles |
 | `/healthz`, `/readyz`, `/version`, `/metrics` | Health, readiness, version and metrics |
 
-Settings precedence: flags, then `CISCOCTL_*` environment variables (for
-example `CISCOCTL_VALIDATOR_REGION`), then the `--config` file, then
+Settings precedence: flags, then `GLEIP_*` environment variables (for
+example `GLEIP_VALIDATOR_REGION`), then the `--config` file, then
 defaults.
 
 ## Use the validator as a library

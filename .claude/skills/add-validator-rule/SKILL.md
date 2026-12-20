@@ -1,6 +1,6 @@
 ---
 name: add-validator-rule
-description: Add or change a ciscoctl validator rule (CV codes) — choose the code and layer, implement the check, register it in the catalog, write the passing and failing cases, add an invalid fixture and regenerate goldens. Use when the validator must catch a new kind of config mistake.
+description: Add or change a gleip validator rule (CV codes) — choose the code and layer, implement the check, register it in the catalog, write the passing and failing cases, add an invalid fixture and regenerate goldens. Use when the validator must catch a new kind of config mistake.
 ---
 
 # Adding a validator rule
@@ -21,7 +21,7 @@ codes are public API (ADR-0003). Changing what an existing code means needs an A
 ## 2. Implement
 
 - Add the constant with a one-line comment to the block in `validate/rules.go`.
-- Add a `RuleInfo` entry to `Rules()` (code, layer, severity, summary). `ciscoctl rules` prints this list.
+- Add a `RuleInfo` entry to `Rules()` (code, layer, severity, summary). `gleip rules` prints this list.
 - Emit the issue with the exact path of the offending node, e.g.
   `devices[0].intent.layer2.vlans[0].id`.
 - Imports: stdlib, `yaml.v3`, `spec`, `validate` only. depguard and `deps_test.go` fail otherwise.

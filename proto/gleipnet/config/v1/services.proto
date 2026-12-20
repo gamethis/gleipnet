@@ -1,11 +1,11 @@
 syntax = "proto3";
 
-package ciscoctl.config.v1;
+package gleipnet.config.v1;
 
-import "ciscoctl/options/v1/options.proto";
+import "gleipnet/options/v1/options.proto";
 import "google/protobuf/struct.proto";
 
-option go_package = "ciscoctl.local/ciscoctl/spec";
+option go_package = "gleipnet.local/gleipnet/spec";
 
 // Services covers NTP, syslog, SNMP, DHCP and DNS.
 message Services {
@@ -34,17 +34,17 @@ message NTP {
   repeated NTPKey keys = 4;
   // NTP servers the device syncs to. Managed list: a plain list merges; managed: full
   // removes servers not listed.
-  repeated NTPServer servers = 5 [(ciscoctl.options.v1.field) = {managed: true}];
+  repeated NTPServer servers = 5 [(gleipnet.options.v1.field) = {managed: true}];
 }
 
 // NTPKey is an NTP authentication key.
 message NTPKey {
   // Key number that servers reference. Cisco: ntp authentication-key <id> ...
-  int32 id = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  int32 id = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Hash algorithm the key uses. Which algorithms work depends on platform and release.
-  NTPKeyAlgorithm algorithm = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  NTPKeyAlgorithm algorithm = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Shared key value, given as a secret reference (env://, file://, vault://, gsm://).
-  string key = 3 [(ciscoctl.options.v1.field) = {required: true, secret: true}];
+  string key = 3 [(gleipnet.options.v1.field) = {required: true, secret: true}];
   // Marks the key as trusted, so servers using it are accepted. Cisco: ntp trusted-key <id>
   bool trusted = 4;
 }
@@ -54,17 +54,17 @@ enum NTPKeyAlgorithm {
   // No value set.
   NTP_KEY_ALGORITHM_UNSPECIFIED = 0;
   // Use MD5. Widely supported but a weak hash.
-  NTP_KEY_ALGORITHM_MD5 = 1 [(ciscoctl.options.v1.value).yaml = "md5"];
+  NTP_KEY_ALGORITHM_MD5 = 1 [(gleipnet.options.v1.value).yaml = "md5"];
   // Use HMAC-SHA1. Not available on every platform or release.
-  NTP_KEY_ALGORITHM_HMAC_SHA1 = 2 [(ciscoctl.options.v1.value).yaml = "hmac-sha1"];
+  NTP_KEY_ALGORITHM_HMAC_SHA1 = 2 [(gleipnet.options.v1.value).yaml = "hmac-sha1"];
   // Use HMAC-SHA256. Not available on every platform or release.
-  NTP_KEY_ALGORITHM_HMAC_SHA256 = 3 [(ciscoctl.options.v1.value).yaml = "hmac-sha256"];
+  NTP_KEY_ALGORITHM_HMAC_SHA256 = 3 [(gleipnet.options.v1.value).yaml = "hmac-sha256"];
 }
 
 // NTPServer is one NTP server.
 message NTPServer {
   // IP address of the NTP server. Identifies the entry. Cisco: ntp server <address>
-  string address = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, fmt: "ip"}];
+  string address = 1 [(gleipnet.options.v1.field) = {required: true, key: true, fmt: "ip"}];
   // Prefers this server when several are usable. Cisco: ntp server <address> prefer
   bool prefer = 2;
   // Id of an NTPKey used to authenticate this server; it must be defined in keys
@@ -87,7 +87,7 @@ message Syslog {
   SyslogConsole console = 4;
   // Remote syslog collectors. Managed list: a plain list merges; managed: full removes
   // hosts not listed.
-  repeated SyslogHost hosts = 5 [(ciscoctl.options.v1.field) = {managed: true}];
+  repeated SyslogHost hosts = 5 [(gleipnet.options.v1.field) = {managed: true}];
 }
 
 // Allowed values of Syslog.severity.
@@ -95,21 +95,21 @@ enum SyslogSeverity {
   // No value set.
   SYSLOG_SEVERITY_UNSPECIFIED = 0;
   // Level 0: send only system-unusable messages.
-  SYSLOG_SEVERITY_EMERGENCIES = 1 [(ciscoctl.options.v1.value).yaml = "emergencies"];
+  SYSLOG_SEVERITY_EMERGENCIES = 1 [(gleipnet.options.v1.value).yaml = "emergencies"];
   // Level 1: send messages that need immediate action, and more severe.
-  SYSLOG_SEVERITY_ALERTS = 2 [(ciscoctl.options.v1.value).yaml = "alerts"];
+  SYSLOG_SEVERITY_ALERTS = 2 [(gleipnet.options.v1.value).yaml = "alerts"];
   // Level 2: send critical conditions, and more severe.
-  SYSLOG_SEVERITY_CRITICAL = 3 [(ciscoctl.options.v1.value).yaml = "critical"];
+  SYSLOG_SEVERITY_CRITICAL = 3 [(gleipnet.options.v1.value).yaml = "critical"];
   // Level 3: send error conditions, and more severe.
-  SYSLOG_SEVERITY_ERRORS = 4 [(ciscoctl.options.v1.value).yaml = "errors"];
+  SYSLOG_SEVERITY_ERRORS = 4 [(gleipnet.options.v1.value).yaml = "errors"];
   // Level 4: send warnings, and more severe.
-  SYSLOG_SEVERITY_WARNINGS = 5 [(ciscoctl.options.v1.value).yaml = "warnings"];
+  SYSLOG_SEVERITY_WARNINGS = 5 [(gleipnet.options.v1.value).yaml = "warnings"];
   // Level 5: send normal but significant events, and more severe.
-  SYSLOG_SEVERITY_NOTIFICATIONS = 6 [(ciscoctl.options.v1.value).yaml = "notifications"];
+  SYSLOG_SEVERITY_NOTIFICATIONS = 6 [(gleipnet.options.v1.value).yaml = "notifications"];
   // Level 6: send informational messages, and more severe.
-  SYSLOG_SEVERITY_INFORMATIONAL = 7 [(ciscoctl.options.v1.value).yaml = "informational"];
+  SYSLOG_SEVERITY_INFORMATIONAL = 7 [(gleipnet.options.v1.value).yaml = "informational"];
   // Level 7: send everything including debug output. Noisy; avoid in production.
-  SYSLOG_SEVERITY_DEBUGGING = 8 [(ciscoctl.options.v1.value).yaml = "debugging"];
+  SYSLOG_SEVERITY_DEBUGGING = 8 [(gleipnet.options.v1.value).yaml = "debugging"];
 }
 
 // Allowed values of Syslog.console.
@@ -117,23 +117,23 @@ enum SyslogConsole {
   // No value set.
   SYSLOG_CONSOLE_UNSPECIFIED = 0;
   // Level 0: show only system-unusable messages on the console.
-  SYSLOG_CONSOLE_EMERGENCIES = 1 [(ciscoctl.options.v1.value).yaml = "emergencies"];
+  SYSLOG_CONSOLE_EMERGENCIES = 1 [(gleipnet.options.v1.value).yaml = "emergencies"];
   // Level 1: show messages needing immediate action, and more severe.
-  SYSLOG_CONSOLE_ALERTS = 2 [(ciscoctl.options.v1.value).yaml = "alerts"];
+  SYSLOG_CONSOLE_ALERTS = 2 [(gleipnet.options.v1.value).yaml = "alerts"];
   // Level 2: show critical conditions, and more severe.
-  SYSLOG_CONSOLE_CRITICAL = 3 [(ciscoctl.options.v1.value).yaml = "critical"];
+  SYSLOG_CONSOLE_CRITICAL = 3 [(gleipnet.options.v1.value).yaml = "critical"];
   // Level 3: show error conditions, and more severe.
-  SYSLOG_CONSOLE_ERRORS = 4 [(ciscoctl.options.v1.value).yaml = "errors"];
+  SYSLOG_CONSOLE_ERRORS = 4 [(gleipnet.options.v1.value).yaml = "errors"];
   // Level 4: show warnings, and more severe.
-  SYSLOG_CONSOLE_WARNINGS = 5 [(ciscoctl.options.v1.value).yaml = "warnings"];
+  SYSLOG_CONSOLE_WARNINGS = 5 [(gleipnet.options.v1.value).yaml = "warnings"];
   // Level 5: show normal but significant events, and more severe.
-  SYSLOG_CONSOLE_NOTIFICATIONS = 6 [(ciscoctl.options.v1.value).yaml = "notifications"];
+  SYSLOG_CONSOLE_NOTIFICATIONS = 6 [(gleipnet.options.v1.value).yaml = "notifications"];
   // Level 6: show informational messages, and more severe.
-  SYSLOG_CONSOLE_INFORMATIONAL = 7 [(ciscoctl.options.v1.value).yaml = "informational"];
+  SYSLOG_CONSOLE_INFORMATIONAL = 7 [(gleipnet.options.v1.value).yaml = "informational"];
   // Level 7: show everything including debug output. Can flood the console.
-  SYSLOG_CONSOLE_DEBUGGING = 8 [(ciscoctl.options.v1.value).yaml = "debugging"];
+  SYSLOG_CONSOLE_DEBUGGING = 8 [(gleipnet.options.v1.value).yaml = "debugging"];
   // Turn console logging off. Cisco: no logging console
-  SYSLOG_CONSOLE_DISABLE = 9 [(ciscoctl.options.v1.value).yaml = "disable"];
+  SYSLOG_CONSOLE_DISABLE = 9 [(gleipnet.options.v1.value).yaml = "disable"];
 }
 
 // SyslogBuffer is the local log buffer.
@@ -149,27 +149,27 @@ enum SyslogBufferSeverity {
   // No value set.
   SYSLOG_BUFFER_SEVERITY_UNSPECIFIED = 0;
   // Level 0: buffer only system-unusable messages.
-  SYSLOG_BUFFER_SEVERITY_EMERGENCIES = 1 [(ciscoctl.options.v1.value).yaml = "emergencies"];
+  SYSLOG_BUFFER_SEVERITY_EMERGENCIES = 1 [(gleipnet.options.v1.value).yaml = "emergencies"];
   // Level 1: buffer messages needing immediate action, and more severe.
-  SYSLOG_BUFFER_SEVERITY_ALERTS = 2 [(ciscoctl.options.v1.value).yaml = "alerts"];
+  SYSLOG_BUFFER_SEVERITY_ALERTS = 2 [(gleipnet.options.v1.value).yaml = "alerts"];
   // Level 2: buffer critical conditions, and more severe.
-  SYSLOG_BUFFER_SEVERITY_CRITICAL = 3 [(ciscoctl.options.v1.value).yaml = "critical"];
+  SYSLOG_BUFFER_SEVERITY_CRITICAL = 3 [(gleipnet.options.v1.value).yaml = "critical"];
   // Level 3: buffer error conditions, and more severe.
-  SYSLOG_BUFFER_SEVERITY_ERRORS = 4 [(ciscoctl.options.v1.value).yaml = "errors"];
+  SYSLOG_BUFFER_SEVERITY_ERRORS = 4 [(gleipnet.options.v1.value).yaml = "errors"];
   // Level 4: buffer warnings, and more severe.
-  SYSLOG_BUFFER_SEVERITY_WARNINGS = 5 [(ciscoctl.options.v1.value).yaml = "warnings"];
+  SYSLOG_BUFFER_SEVERITY_WARNINGS = 5 [(gleipnet.options.v1.value).yaml = "warnings"];
   // Level 5: buffer normal but significant events, and more severe.
-  SYSLOG_BUFFER_SEVERITY_NOTIFICATIONS = 6 [(ciscoctl.options.v1.value).yaml = "notifications"];
+  SYSLOG_BUFFER_SEVERITY_NOTIFICATIONS = 6 [(gleipnet.options.v1.value).yaml = "notifications"];
   // Level 6: buffer informational messages, and more severe.
-  SYSLOG_BUFFER_SEVERITY_INFORMATIONAL = 7 [(ciscoctl.options.v1.value).yaml = "informational"];
+  SYSLOG_BUFFER_SEVERITY_INFORMATIONAL = 7 [(gleipnet.options.v1.value).yaml = "informational"];
   // Level 7: buffer everything including debug output. Fills the buffer fast.
-  SYSLOG_BUFFER_SEVERITY_DEBUGGING = 8 [(ciscoctl.options.v1.value).yaml = "debugging"];
+  SYSLOG_BUFFER_SEVERITY_DEBUGGING = 8 [(gleipnet.options.v1.value).yaml = "debugging"];
 }
 
 // SyslogHost is a remote syslog collector.
 message SyslogHost {
   // IP address of the collector. Identifies the entry. Cisco: logging host <address>
-  string address = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, fmt: "ip"}];
+  string address = 1 [(gleipnet.options.v1.field) = {required: true, key: true, fmt: "ip"}];
   // Transport used to send messages to this collector. Optional.
   SyslogHostTransport transport = 2;
   // Collector port. 0 means not set. Plain syslog conventionally uses UDP 514.
@@ -185,11 +185,11 @@ enum SyslogHostTransport {
   // No value set.
   SYSLOG_HOST_TRANSPORT_UNSPECIFIED = 0;
   // Send over UDP. Fast, but messages can be lost silently.
-  SYSLOG_HOST_TRANSPORT_UDP = 1 [(ciscoctl.options.v1.value).yaml = "udp"];
+  SYSLOG_HOST_TRANSPORT_UDP = 1 [(gleipnet.options.v1.value).yaml = "udp"];
   // Send over TCP. Delivery is acknowledged; support depends on platform and release.
-  SYSLOG_HOST_TRANSPORT_TCP = 2 [(ciscoctl.options.v1.value).yaml = "tcp"];
+  SYSLOG_HOST_TRANSPORT_TCP = 2 [(gleipnet.options.v1.value).yaml = "tcp"];
   // Send over TLS. Encrypted and acknowledged; support depends on platform and release.
-  SYSLOG_HOST_TRANSPORT_TLS = 3 [(ciscoctl.options.v1.value).yaml = "tls"];
+  SYSLOG_HOST_TRANSPORT_TLS = 3 [(gleipnet.options.v1.value).yaml = "tls"];
 }
 
 // Allowed values of SyslogHost.severity.
@@ -197,21 +197,21 @@ enum SyslogHostSeverity {
   // No value set.
   SYSLOG_HOST_SEVERITY_UNSPECIFIED = 0;
   // Level 0: send this host only system-unusable messages.
-  SYSLOG_HOST_SEVERITY_EMERGENCIES = 1 [(ciscoctl.options.v1.value).yaml = "emergencies"];
+  SYSLOG_HOST_SEVERITY_EMERGENCIES = 1 [(gleipnet.options.v1.value).yaml = "emergencies"];
   // Level 1: send messages needing immediate action, and more severe.
-  SYSLOG_HOST_SEVERITY_ALERTS = 2 [(ciscoctl.options.v1.value).yaml = "alerts"];
+  SYSLOG_HOST_SEVERITY_ALERTS = 2 [(gleipnet.options.v1.value).yaml = "alerts"];
   // Level 2: send critical conditions, and more severe.
-  SYSLOG_HOST_SEVERITY_CRITICAL = 3 [(ciscoctl.options.v1.value).yaml = "critical"];
+  SYSLOG_HOST_SEVERITY_CRITICAL = 3 [(gleipnet.options.v1.value).yaml = "critical"];
   // Level 3: send error conditions, and more severe.
-  SYSLOG_HOST_SEVERITY_ERRORS = 4 [(ciscoctl.options.v1.value).yaml = "errors"];
+  SYSLOG_HOST_SEVERITY_ERRORS = 4 [(gleipnet.options.v1.value).yaml = "errors"];
   // Level 4: send warnings, and more severe.
-  SYSLOG_HOST_SEVERITY_WARNINGS = 5 [(ciscoctl.options.v1.value).yaml = "warnings"];
+  SYSLOG_HOST_SEVERITY_WARNINGS = 5 [(gleipnet.options.v1.value).yaml = "warnings"];
   // Level 5: send normal but significant events, and more severe.
-  SYSLOG_HOST_SEVERITY_NOTIFICATIONS = 6 [(ciscoctl.options.v1.value).yaml = "notifications"];
+  SYSLOG_HOST_SEVERITY_NOTIFICATIONS = 6 [(gleipnet.options.v1.value).yaml = "notifications"];
   // Level 6: send informational messages, and more severe.
-  SYSLOG_HOST_SEVERITY_INFORMATIONAL = 7 [(ciscoctl.options.v1.value).yaml = "informational"];
+  SYSLOG_HOST_SEVERITY_INFORMATIONAL = 7 [(gleipnet.options.v1.value).yaml = "informational"];
   // Level 7: send everything including debug output. Noisy; avoid in production.
-  SYSLOG_HOST_SEVERITY_DEBUGGING = 8 [(ciscoctl.options.v1.value).yaml = "debugging"];
+  SYSLOG_HOST_SEVERITY_DEBUGGING = 8 [(gleipnet.options.v1.value).yaml = "debugging"];
 }
 
 // SNMP settings. Communities and v3 keys are secret refs.
@@ -228,7 +228,7 @@ message SNMP {
   repeated SNMPGroup v3_groups = 5;
   // SNMPv3 users. Managed list: a plain list merges; managed: full removes users not
   // listed.
-  repeated SNMPUser v3_users = 6 [(ciscoctl.options.v1.field) = {managed: true}];
+  repeated SNMPUser v3_users = 6 [(gleipnet.options.v1.field) = {managed: true}];
   // Destinations that receive SNMP traps or informs.
   repeated SNMPTrapHost trap_hosts = 7;
   // Trap types to enable, by Cisco keyword. Cisco: snmp-server enable traps <type>
@@ -238,9 +238,9 @@ message SNMP {
 // SNMPCommunity is a v2c community (name is a secret ref).
 message SNMPCommunity {
   // Community string, given as a secret reference (env://, file://, vault://, gsm://).
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, secret: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true, secret: true}];
   // Whether the community may only read or also write.
-  SNMPCommunityAccess access = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  SNMPCommunityAccess access = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Name of an access list limiting which hosts may use the community.
   string acl = 3;
 }
@@ -250,27 +250,27 @@ enum SNMPCommunityAccess {
   // No value set.
   SNMP_COMMUNITY_ACCESS_UNSPECIFIED = 0;
   // Read-only: the community can poll values but not change them.
-  SNMP_COMMUNITY_ACCESS_RO = 1 [(ciscoctl.options.v1.value).yaml = "ro"];
+  SNMP_COMMUNITY_ACCESS_RO = 1 [(gleipnet.options.v1.value).yaml = "ro"];
   // Read-write: the community can also change values. Use with care.
-  SNMP_COMMUNITY_ACCESS_RW = 2 [(ciscoctl.options.v1.value).yaml = "rw"];
+  SNMP_COMMUNITY_ACCESS_RW = 2 [(gleipnet.options.v1.value).yaml = "rw"];
 }
 
 // SNMPView is an SNMP view.
 message SNMPView {
   // View name that groups refer to. Cisco: snmp-server view <name> ...
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Root OID of the subtree this entry covers, e.g. 1.3.6.1 for the whole standard tree.
-  string oid = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string oid = 2 [(gleipnet.options.v1.field) = {required: true}];
   // True includes the subtree in the view; false excludes it.
-  bool included = 3 [(ciscoctl.options.v1.field) = {keep_zero: true}];
+  bool included = 3 [(gleipnet.options.v1.field) = {keep_zero: true}];
 }
 
 // SNMPGroup is a v3 group.
 message SNMPGroup {
   // Group name that users refer to. Cisco: snmp-server group <name> v3 ...
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Minimum SNMPv3 security level for members of this group.
-  SNMPGroupSecurity security = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  SNMPGroupSecurity security = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Name of the SNMPView members may read.
   string read_view = 3;
   // Name of the SNMPView members may write.
@@ -282,19 +282,19 @@ enum SNMPGroupSecurity {
   // No value set.
   SNMP_GROUP_SECURITY_UNSPECIFIED = 0;
   // No authentication and no encryption. Members are identified by user name only.
-  SNMP_GROUP_SECURITY_NOAUTH = 1 [(ciscoctl.options.v1.value).yaml = "noauth"];
+  SNMP_GROUP_SECURITY_NOAUTH = 1 [(gleipnet.options.v1.value).yaml = "noauth"];
   // Authenticated messages, not encrypted.
-  SNMP_GROUP_SECURITY_AUTH = 2 [(ciscoctl.options.v1.value).yaml = "auth"];
+  SNMP_GROUP_SECURITY_AUTH = 2 [(gleipnet.options.v1.value).yaml = "auth"];
   // Authenticated and encrypted messages. The strongest SNMPv3 level.
-  SNMP_GROUP_SECURITY_PRIV = 3 [(ciscoctl.options.v1.value).yaml = "priv"];
+  SNMP_GROUP_SECURITY_PRIV = 3 [(gleipnet.options.v1.value).yaml = "priv"];
 }
 
 // SNMPUser is a v3 user.
 message SNMPUser {
   // User name. Cisco: snmp-server user <name> <group> v3 ...
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Name of the SNMPGroup this user belongs to.
-  string group = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string group = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Authentication protocol and key. Needed for auth and priv security levels.
   SNMPKey auth = 3;
   // Privacy (encryption) protocol and key. Needed for the priv security level.
@@ -304,9 +304,9 @@ message SNMPUser {
 // SNMPKey is an auth or privacy key.
 message SNMPKey {
   // Hash or cipher used with this key.
-  SNMPKeyProtocol protocol = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  SNMPKeyProtocol protocol = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Key or passphrase, given as a secret reference (env://, file://, vault://, gsm://).
-  string key = 2 [(ciscoctl.options.v1.field) = {required: true, secret: true}];
+  string key = 2 [(gleipnet.options.v1.field) = {required: true, secret: true}];
 }
 
 // Allowed values of SNMPKey.protocol.
@@ -314,37 +314,37 @@ enum SNMPKeyProtocol {
   // No value set.
   SNMP_KEY_PROTOCOL_UNSPECIFIED = 0;
   // MD5 authentication. Weak; prefer a SHA variant.
-  SNMP_KEY_PROTOCOL_MD5 = 1 [(ciscoctl.options.v1.value).yaml = "md5"];
+  SNMP_KEY_PROTOCOL_MD5 = 1 [(gleipnet.options.v1.value).yaml = "md5"];
   // SHA-1 authentication.
-  SNMP_KEY_PROTOCOL_SHA = 2 [(ciscoctl.options.v1.value).yaml = "sha"];
+  SNMP_KEY_PROTOCOL_SHA = 2 [(gleipnet.options.v1.value).yaml = "sha"];
   // SHA-256 authentication. Not available on every platform or release.
-  SNMP_KEY_PROTOCOL_SHA_256 = 3 [(ciscoctl.options.v1.value).yaml = "sha-256"];
+  SNMP_KEY_PROTOCOL_SHA_256 = 3 [(gleipnet.options.v1.value).yaml = "sha-256"];
   // SHA-384 authentication. Not available on every platform or release.
-  SNMP_KEY_PROTOCOL_SHA_384 = 4 [(ciscoctl.options.v1.value).yaml = "sha-384"];
+  SNMP_KEY_PROTOCOL_SHA_384 = 4 [(gleipnet.options.v1.value).yaml = "sha-384"];
   // SHA-512 authentication. Not available on every platform or release.
-  SNMP_KEY_PROTOCOL_SHA_512 = 5 [(ciscoctl.options.v1.value).yaml = "sha-512"];
+  SNMP_KEY_PROTOCOL_SHA_512 = 5 [(gleipnet.options.v1.value).yaml = "sha-512"];
   // DES privacy (encryption). Weak; kept for old devices.
-  SNMP_KEY_PROTOCOL_DES = 6 [(ciscoctl.options.v1.value).yaml = "des"];
+  SNMP_KEY_PROTOCOL_DES = 6 [(gleipnet.options.v1.value).yaml = "des"];
   // Triple-DES privacy (encryption). Not available on every platform or release.
-  SNMP_KEY_PROTOCOL_3DES = 7 [(ciscoctl.options.v1.value).yaml = "3des"];
+  SNMP_KEY_PROTOCOL_3DES = 7 [(gleipnet.options.v1.value).yaml = "3des"];
   // AES privacy (encryption) with a 128-bit key.
-  SNMP_KEY_PROTOCOL_AES128 = 8 [(ciscoctl.options.v1.value).yaml = "aes128"];
+  SNMP_KEY_PROTOCOL_AES128 = 8 [(gleipnet.options.v1.value).yaml = "aes128"];
   // AES privacy (encryption) with a 192-bit key. Not available on every platform.
-  SNMP_KEY_PROTOCOL_AES192 = 9 [(ciscoctl.options.v1.value).yaml = "aes192"];
+  SNMP_KEY_PROTOCOL_AES192 = 9 [(gleipnet.options.v1.value).yaml = "aes192"];
   // AES privacy (encryption) with a 256-bit key. Not available on every platform.
-  SNMP_KEY_PROTOCOL_AES256 = 10 [(ciscoctl.options.v1.value).yaml = "aes256"];
+  SNMP_KEY_PROTOCOL_AES256 = 10 [(gleipnet.options.v1.value).yaml = "aes256"];
 }
 
 // SNMPTrapHost receives traps or informs.
 message SNMPTrapHost {
   // IP address of the trap receiver. Identifies the entry. Cisco: snmp-server host <address>
-  string address = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, fmt: "ip"}];
+  string address = 1 [(gleipnet.options.v1.field) = {required: true, key: true, fmt: "ip"}];
   // SNMP version used to send to this receiver.
-  SNMPTrapHostVersion version = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  SNMPTrapHostVersion version = 2 [(gleipnet.options.v1.field) = {required: true}];
   // SNMPv3 user name used to send. Used with version 3.
   string user = 3;
   // v2c community string, given as a secret reference. Used with version 2c.
-  string community = 4 [(ciscoctl.options.v1.field) = {secret: true}];
+  string community = 4 [(gleipnet.options.v1.field) = {secret: true}];
   // SNMPv3 security level used to send. Used with version 3.
   SNMPTrapHostSecurity security = 5;
 }
@@ -354,9 +354,9 @@ enum SNMPTrapHostVersion {
   // No value set.
   SNMP_TRAP_HOST_VERSION_UNSPECIFIED = 0;
   // Send as SNMPv2c with a community string.
-  SNMP_TRAP_HOST_VERSION_2C = 1 [(ciscoctl.options.v1.value).yaml = "2c"];
+  SNMP_TRAP_HOST_VERSION_2C = 1 [(gleipnet.options.v1.value).yaml = "2c"];
   // Send as SNMPv3 with a user and security level.
-  SNMP_TRAP_HOST_VERSION_3 = 2 [(ciscoctl.options.v1.value).yaml = "3"];
+  SNMP_TRAP_HOST_VERSION_3 = 2 [(gleipnet.options.v1.value).yaml = "3"];
 }
 
 // Allowed values of SNMPTrapHost.security.
@@ -364,11 +364,11 @@ enum SNMPTrapHostSecurity {
   // No value set.
   SNMP_TRAP_HOST_SECURITY_UNSPECIFIED = 0;
   // No authentication and no encryption.
-  SNMP_TRAP_HOST_SECURITY_NOAUTH = 1 [(ciscoctl.options.v1.value).yaml = "noauth"];
+  SNMP_TRAP_HOST_SECURITY_NOAUTH = 1 [(gleipnet.options.v1.value).yaml = "noauth"];
   // Authenticated messages, not encrypted.
-  SNMP_TRAP_HOST_SECURITY_AUTH = 2 [(ciscoctl.options.v1.value).yaml = "auth"];
+  SNMP_TRAP_HOST_SECURITY_AUTH = 2 [(gleipnet.options.v1.value).yaml = "auth"];
   // Authenticated and encrypted messages.
-  SNMP_TRAP_HOST_SECURITY_PRIV = 3 [(ciscoctl.options.v1.value).yaml = "priv"];
+  SNMP_TRAP_HOST_SECURITY_PRIV = 3 [(gleipnet.options.v1.value).yaml = "priv"];
 }
 
 // DHCPServer settings.
@@ -383,21 +383,21 @@ message DHCPServer {
 // AddressRange is an inclusive IPv4 range.
 message AddressRange {
   // First IPv4 address of the range.
-  string start = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "ipv4"}];
+  string start = 1 [(gleipnet.options.v1.field) = {required: true, fmt: "ipv4"}];
   // Last IPv4 address of the range. Included in the range.
-  string end = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "ipv4"}];
+  string end = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "ipv4"}];
 }
 
 // DHCPPool is one DHCP pool.
 message DHCPPool {
   // Pool name. Identifies the pool. Cisco: ip dhcp pool <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Subnet the pool serves, in prefix form such as 10.1.10.0/24. Cisco: network <net> <mask>
-  string network = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "prefix"}];
+  string network = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "prefix"}];
   // Default gateway addresses given to clients. Cisco: default-router <ip>
-  repeated string default_router = 3 [(ciscoctl.options.v1.field) = {fmt: "ipv4"}];
+  repeated string default_router = 3 [(gleipnet.options.v1.field) = {fmt: "ipv4"}];
   // DNS server addresses given to clients. Cisco: dns-server <ip>
-  repeated string dns = 4 [(ciscoctl.options.v1.field) = {fmt: "ip"}];
+  repeated string dns = 4 [(gleipnet.options.v1.field) = {fmt: "ip"}];
   // DNS domain name given to clients. Cisco: domain-name <name>
   string domain = 5;
   // Lease time in days. Cisco: lease <days>
@@ -422,7 +422,7 @@ message QoS {
 // ClassMap is a QoS class map.
 message ClassMap {
   // Class map name. Policy maps refer to it. Cisco: class-map <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Traffic belongs to the class if it matches ANY of these clauses. Cisco: match-any
   repeated ClassMatch match_any = 2;
   // Traffic belongs to the class only if it matches ALL of these clauses. Cisco: match-all
@@ -432,9 +432,9 @@ message ClassMap {
 // ClassMatch is one match clause.
 message ClassMatch {
   // DSCP values to match, as names or numbers such as ef or 46. Cisco: match dscp <values>
-  repeated string dscp = 1 [(ciscoctl.options.v1.field) = {go_name: "DSCP"}];
+  repeated string dscp = 1 [(gleipnet.options.v1.field) = {go_name: "DSCP"}];
   // Layer 2 CoS values to match (0-7). Cisco: match cos <values>
-  repeated int32 cos = 2 [(ciscoctl.options.v1.field) = {go_name: "COS"}];
+  repeated int32 cos = 2 [(gleipnet.options.v1.field) = {go_name: "COS"}];
   // Name of an access list to match. Cisco: match access-group name <acl>
   string acl = 3;
 }
@@ -442,15 +442,15 @@ message ClassMatch {
 // PolicyMap is a QoS policy map.
 message PolicyMap {
   // Policy map name. Cisco: policy-map <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Classes of the policy and the actions applied to each.
-  repeated PolicyClass classes = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated PolicyClass classes = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // PolicyClass is one class within a policy map.
 message PolicyClass {
   // Name of the ClassMap this entry applies to. Cisco: class <name>
-  string class = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string class = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Marks matching traffic with a DSCP or CoS value. Cisco: set dscp / set cos
   QoSSet set = 2;
   // Rate-limits matching traffic. Cisco: police
@@ -466,32 +466,32 @@ message PolicyClass {
 // QoSSet marks traffic.
 message QoSSet {
   // DSCP value to write into matching packets, as a name or number such as af21 or 18.
-  string dscp = 1 [(ciscoctl.options.v1.field) = {go_name: "DSCP"}];
+  string dscp = 1 [(gleipnet.options.v1.field) = {go_name: "DSCP"}];
   // Layer 2 CoS value (0-7) to write into matching frames.
-  int32 cos = 2 [(ciscoctl.options.v1.field) = {go_name: "COS"}];
+  int32 cos = 2 [(gleipnet.options.v1.field) = {go_name: "COS"}];
 }
 
 // Police rate-limits traffic.
 message Police {
   // Committed information rate in bits per second. Traffic above the rate is dropped
   // by default. Cisco: police cir <bps>
-  int64 cir_bps = 1 [(ciscoctl.options.v1.field) = {required: true, go_name: "CIRBPS"}];
+  int64 cir_bps = 1 [(gleipnet.options.v1.field) = {required: true, go_name: "CIRBPS"}];
 }
 
 // Shape shapes traffic.
 message Shape {
   // Average shaping rate in bits per second. Excess traffic is queued, not dropped.
-  int64 average_bps = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int64 average_bps = 1 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Visibility covers NetFlow, sFlow, SPAN and telemetry.
 message Visibility {
   // Flexible NetFlow: records, exporters and monitors.
-  NetFlow netflow = 1 [(ciscoctl.options.v1.field) = {go_name: "NetFlow"}];
+  NetFlow netflow = 1 [(gleipnet.options.v1.field) = {go_name: "NetFlow"}];
   // sFlow sampling and export. NX-OS only.
-  SFlow sflow = 2 [(ciscoctl.options.v1.field) = {go_name: "SFlow"}];
+  SFlow sflow = 2 [(gleipnet.options.v1.field) = {go_name: "SFlow"}];
   // Port-mirroring (SPAN) sessions. Cisco: monitor session <n>
-  repeated SPAN span = 3 [(ciscoctl.options.v1.field) = {go_name: "SPAN"}];
+  repeated SPAN span = 3 [(gleipnet.options.v1.field) = {go_name: "SPAN"}];
   // Model-driven telemetry subscriptions streamed to collectors.
   Telemetry telemetry = 4;
 }
@@ -510,10 +510,10 @@ message NetFlow {
 // FlowRecord defines match and collect fields.
 message FlowRecord {
   // Record name. Monitors refer to it. Cisco: flow record <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Key fields that identify a flow, as Cisco keywords such as ipv4 source address.
   // Cisco: match <field>
-  repeated string match = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string match = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Non-key fields recorded for each flow, such as counter bytes. Cisco: collect <field>
   repeated string collect = 3;
 }
@@ -521,11 +521,11 @@ message FlowRecord {
 // FlowExporter sends flows to a collector.
 message FlowExporter {
   // Exporter name. Monitors refer to it. Cisco: flow exporter <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // IP address of the flow collector. Cisco: destination <ip>
-  string destination = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string destination = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // UDP port on the collector. Cisco: transport udp <port>
-  int32 transport_udp = 3 [(ciscoctl.options.v1.field) = {required: true, go_name: "TransportUDP"}];
+  int32 transport_udp = 3 [(gleipnet.options.v1.field) = {required: true, go_name: "TransportUDP"}];
   // Interface whose address is the source of exported packets. Cisco: source <interface>
   string source = 4;
   // VRF used to reach the collector. Empty means the global routing table.
@@ -535,9 +535,9 @@ message FlowExporter {
 // FlowMonitor ties a record and exporters to interfaces.
 message FlowMonitor {
   // Monitor name. Cisco: flow monitor <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Name of the FlowRecord this monitor uses. Cisco: record <name>
-  string record = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string record = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Names of the FlowExporters that receive this monitor's data. Cisco: exporter <name>
   repeated string exporters = 3;
   // Interfaces the monitor is applied to, each with a traffic direction.
@@ -547,9 +547,9 @@ message FlowMonitor {
 // MonitorInterface applies a flow monitor in one direction.
 message MonitorInterface {
   // Interface name, e.g. GigabitEthernet1/0/1.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Traffic direction to monitor on the interface.
-  MonitorInterfaceDirection direction = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  MonitorInterfaceDirection direction = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of MonitorInterface.direction.
@@ -557,15 +557,15 @@ enum MonitorInterfaceDirection {
   // No value set.
   MONITOR_INTERFACE_DIRECTION_UNSPECIFIED = 0;
   // Monitor traffic entering the interface. Cisco: ip flow monitor <name> input
-  MONITOR_INTERFACE_DIRECTION_INPUT = 1 [(ciscoctl.options.v1.value).yaml = "input"];
+  MONITOR_INTERFACE_DIRECTION_INPUT = 1 [(gleipnet.options.v1.value).yaml = "input"];
   // Monitor traffic leaving the interface. Cisco: ip flow monitor <name> output
-  MONITOR_INTERFACE_DIRECTION_OUTPUT = 2 [(ciscoctl.options.v1.value).yaml = "output"];
+  MONITOR_INTERFACE_DIRECTION_OUTPUT = 2 [(gleipnet.options.v1.value).yaml = "output"];
 }
 
 // SFlow (NX-OS) settings.
 message SFlow {
   // IP address of the sFlow collector. Cisco: sflow collector-ip <ip>
-  string collector = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string collector = 1 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // UDP port on the collector. 0 means not set.
   int32 port = 2;
   // Sampling rate: one packet is sampled out of this many. Cisco: sflow sampling-rate <n>
@@ -577,14 +577,14 @@ message SFlow {
 // SPAN is a monitor session.
 message SPAN {
   // Monitor session number. Identifies the session. Cisco: monitor session <n>
-  int32 session = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  int32 session = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Kind of mirroring session. Which kinds work depends on platform.
-  SPANType type = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  SPANType type = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Interfaces or VLANs whose traffic is mirrored.
-  repeated SPANSource source = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated SPANSource source = 3 [(gleipnet.options.v1.field) = {required: true}];
   // Where mirrored traffic is sent: a local interface, or for ERSPAN a destination
   // address. Cisco: destination ...
-  string destination = 4 [(ciscoctl.options.v1.field) = {required: true}];
+  string destination = 4 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of SPAN.type.
@@ -592,13 +592,13 @@ enum SPANType {
   // No value set.
   SPAN_TYPE_UNSPECIFIED = 0;
   // Local SPAN: mirror to a port on the same device.
-  SPAN_TYPE_LOCAL = 1 [(ciscoctl.options.v1.value).yaml = "local"];
+  SPAN_TYPE_LOCAL = 1 [(gleipnet.options.v1.value).yaml = "local"];
   // Remote SPAN: mirror over a dedicated VLAN to another switch.
-  SPAN_TYPE_RSPAN = 2 [(ciscoctl.options.v1.value).yaml = "rspan"];
+  SPAN_TYPE_RSPAN = 2 [(gleipnet.options.v1.value).yaml = "rspan"];
   // ERSPAN source: mirror into a GRE tunnel to a remote IP address.
-  SPAN_TYPE_ERSPAN_SOURCE = 3 [(ciscoctl.options.v1.value).yaml = "erspan-source"];
+  SPAN_TYPE_ERSPAN_SOURCE = 3 [(gleipnet.options.v1.value).yaml = "erspan-source"];
   // ERSPAN destination: receive an ERSPAN stream and mirror it out a local port.
-  SPAN_TYPE_ERSPAN_DESTINATION = 4 [(ciscoctl.options.v1.value).yaml = "erspan-destination"];
+  SPAN_TYPE_ERSPAN_DESTINATION = 4 [(gleipnet.options.v1.value).yaml = "erspan-destination"];
 }
 
 // SPANSource is a monitored interface or VLAN.
@@ -607,7 +607,7 @@ message SPANSource {
   string interface = 1;
   // VLAN id (1-4094, CV2002) to mirror. Set this or interface, not both; the validator
   // does not enforce it.
-  int32 vlan = 2 [(ciscoctl.options.v1.field) = {fmt: "vlan"}];
+  int32 vlan = 2 [(gleipnet.options.v1.field) = {fmt: "vlan"}];
   // Traffic direction to mirror. Optional.
   SPANSourceDirection direction = 3;
 }
@@ -617,11 +617,11 @@ enum SPANSourceDirection {
   // No value set.
   SPAN_SOURCE_DIRECTION_UNSPECIFIED = 0;
   // Mirror traffic received on the source.
-  SPAN_SOURCE_DIRECTION_RX = 1 [(ciscoctl.options.v1.value).yaml = "rx"];
+  SPAN_SOURCE_DIRECTION_RX = 1 [(gleipnet.options.v1.value).yaml = "rx"];
   // Mirror traffic transmitted by the source.
-  SPAN_SOURCE_DIRECTION_TX = 2 [(ciscoctl.options.v1.value).yaml = "tx"];
+  SPAN_SOURCE_DIRECTION_TX = 2 [(gleipnet.options.v1.value).yaml = "tx"];
   // Mirror traffic in both directions.
-  SPAN_SOURCE_DIRECTION_BOTH = 3 [(ciscoctl.options.v1.value).yaml = "both"];
+  SPAN_SOURCE_DIRECTION_BOTH = 3 [(gleipnet.options.v1.value).yaml = "both"];
 }
 
 // Telemetry holds model-driven telemetry subscriptions.
@@ -633,23 +633,23 @@ message Telemetry {
 // TelemetrySubscription is a dial-out subscription.
 message TelemetrySubscription {
   // Subscription id. Identifies the subscription on the device.
-  int32 id = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  int32 id = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // XPath of the data to stream, e.g. a YANG path for interface statistics.
-  string xpath = 2 [(ciscoctl.options.v1.field) = {required: true, go_name: "XPath"}];
+  string xpath = 2 [(gleipnet.options.v1.field) = {required: true, go_name: "XPath"}];
   // Update period in centiseconds (1/100 s). 1000 means every 10 seconds.
-  int32 period_cs = 3 [(ciscoctl.options.v1.field) = {required: true, go_name: "PeriodCS"}];
+  int32 period_cs = 3 [(gleipnet.options.v1.field) = {required: true, go_name: "PeriodCS"}];
   // Collector that receives the stream. Its fields sit directly under the subscription.
-  TelemetryReceiver receiver = 4 [(ciscoctl.options.v1.field) = {required: true, embed: true}];
+  TelemetryReceiver receiver = 4 [(gleipnet.options.v1.field) = {required: true, embed: true}];
 }
 
 // TelemetryReceiver is the collector of a subscription.
 message TelemetryReceiver {
   // IP address of the telemetry collector.
-  string address = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string address = 1 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // TCP port on the collector.
-  int32 port = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 port = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Protocol used to stream to the collector.
-  TelemetryReceiverProtocol protocol = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  TelemetryReceiverProtocol protocol = 3 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of TelemetryReceiver.protocol.
@@ -657,11 +657,11 @@ enum TelemetryReceiverProtocol {
   // No value set.
   TELEMETRY_RECEIVER_PROTOCOL_UNSPECIFIED = 0;
   // gRPC dial-out over plain TCP. Data is not encrypted.
-  TELEMETRY_RECEIVER_PROTOCOL_GRPC_TCP = 1 [(ciscoctl.options.v1.value).yaml = "grpc-tcp"];
+  TELEMETRY_RECEIVER_PROTOCOL_GRPC_TCP = 1 [(gleipnet.options.v1.value).yaml = "grpc-tcp"];
   // gRPC dial-out over TLS. Data is encrypted.
-  TELEMETRY_RECEIVER_PROTOCOL_GRPC_TLS = 2 [(ciscoctl.options.v1.value).yaml = "grpc-tls"];
+  TELEMETRY_RECEIVER_PROTOCOL_GRPC_TLS = 2 [(gleipnet.options.v1.value).yaml = "grpc-tls"];
   // NETCONF dial-out. Support depends on platform and release.
-  TELEMETRY_RECEIVER_PROTOCOL_NETCONF = 3 [(ciscoctl.options.v1.value).yaml = "netconf"];
+  TELEMETRY_RECEIVER_PROTOCOL_NETCONF = 3 [(gleipnet.options.v1.value).yaml = "netconf"];
 }
 
 // NXOS holds NX-OS-only features.
@@ -669,23 +669,23 @@ message NXOS {
   // NX-OS features to enable, by name. Cisco: feature <name>
   repeated string features = 1;
   // Virtual port channel (vPC) domain settings.
-  VPC vpc = 2 [(ciscoctl.options.v1.field) = {go_name: "VPC"}];
+  VPC vpc = 2 [(gleipnet.options.v1.field) = {go_name: "VPC"}];
   // VXLAN with an EVPN control plane.
-  VXLANEVPN vxlan_evpn = 3 [(ciscoctl.options.v1.field) = {go_name: "VXLANEVPN"}];
+  VXLANEVPN vxlan_evpn = 3 [(gleipnet.options.v1.field) = {go_name: "VXLANEVPN"}];
 }
 
 // VPC is an NX-OS vPC domain.
 message VPC {
   // vPC domain id. Both peers use the same id. Cisco: vpc domain <id>
-  int32 domain = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 domain = 1 [(gleipnet.options.v1.field) = {required: true}];
   // IP address of the vPC peer used for keepalive messages.
   // Cisco: peer-keepalive destination <ip>
-  string peer_keepalive = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string peer_keepalive = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // VRF carrying the keepalive messages, for example management. Must be defined or
   // built in (CV2008). Empty means not set.
   string keepalive_vrf = 3;
   // Port channel that is the vPC peer link. Cisco: vpc peer-link
-  string peer_link = 4 [(ciscoctl.options.v1.field) = {required: true}];
+  string peer_link = 4 [(gleipnet.options.v1.field) = {required: true}];
   // vPC role priority. The lower value becomes the primary peer. Cisco: role priority <n>
   int32 role_priority = 5;
 }
@@ -694,26 +694,26 @@ message VPC {
 message VXLANEVPN {
   // Loopback interface used as the VXLAN tunnel source (VTEP address).
   // Cisco: source-interface <interface> under interface nve1
-  string source_interface = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string source_interface = 1 [(gleipnet.options.v1.field) = {required: true}];
   // MAC address shared by all anycast gateways in the fabric, in xxxx.xxxx.xxxx form.
   // Cisco: fabric forwarding anycast-gateway-mac <mac>
-  string anycast_gateway_mac = 2 [(ciscoctl.options.v1.field) = {fmt: "mac"}];
+  string anycast_gateway_mac = 2 [(gleipnet.options.v1.field) = {fmt: "mac"}];
   // VXLAN network identifiers and what each one maps to.
-  repeated VNI vnis = 3 [(ciscoctl.options.v1.field) = {go_name: "VNIs"}];
+  repeated VNI vnis = 3 [(gleipnet.options.v1.field) = {go_name: "VNIs"}];
 }
 
 // VNI maps a VLAN or VRF to a VXLAN network identifier.
 message VNI {
   // VXLAN network identifier. Identifies the entry. Cisco: member vni <vni>
-  int32 vni = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, go_name: "VNI"}];
+  int32 vni = 1 [(gleipnet.options.v1.field) = {required: true, key: true, go_name: "VNI"}];
   // VLAN mapped to this VNI (Layer 2 VNI). Set this or vrf; the validator does not
   // enforce the choice.
-  int32 vlan = 2 [(ciscoctl.options.v1.field) = {fmt: "vlan"}];
+  int32 vlan = 2 [(gleipnet.options.v1.field) = {fmt: "vlan"}];
   // VRF mapped to this VNI (Layer 3 VNI). Set this or vlan; the validator does not
   // enforce the choice.
   string vrf = 3;
   // Multicast group used for BUM traffic in this VNI. Cisco: mcast-group <ip>
-  string multicast_group = 4 [(ciscoctl.options.v1.field) = {fmt: "ipv4"}];
+  string multicast_group = 4 [(gleipnet.options.v1.field) = {fmt: "ipv4"}];
   // Replicates BUM traffic by unicast to each remote VTEP instead of multicast.
   bool ingress_replication = 5;
 }
@@ -732,9 +732,9 @@ message Native {
 // NativeYANG is a raw YANG edit (RESTCONF, NETCONF or gNMI).
 message NativeYANG {
   // YANG data path of the node to edit. Identifies the edit.
-  string path = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string path = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // How the value is applied at the path.
-  NativeYANGOp op = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  NativeYANGOp op = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Value to write, as any YAML value. Not used by delete.
   google.protobuf.Value value = 3;
 }
@@ -744,18 +744,18 @@ enum NativeYANGOp {
   // No value set.
   NATIVE_YANG_OP_UNSPECIFIED = 0;
   // Merge the value into existing data; unlisted siblings are left alone.
-  NATIVE_YANG_OP_MERGE = 1 [(ciscoctl.options.v1.value).yaml = "merge"];
+  NATIVE_YANG_OP_MERGE = 1 [(gleipnet.options.v1.value).yaml = "merge"];
   // Replace the data at the path with the value.
-  NATIVE_YANG_OP_REPLACE = 2 [(ciscoctl.options.v1.value).yaml = "replace"];
+  NATIVE_YANG_OP_REPLACE = 2 [(gleipnet.options.v1.value).yaml = "replace"];
   // Remove the data at the path.
-  NATIVE_YANG_OP_DELETE = 3 [(ciscoctl.options.v1.value).yaml = "delete"];
+  NATIVE_YANG_OP_DELETE = 3 [(gleipnet.options.v1.value).yaml = "delete"];
 }
 
 // NativeNXAPI is a raw NX-API DME object.
 message NativeNXAPI {
   // Distinguished name (DN) of the NX-OS management information tree object,
   // e.g. sys/intf/phys-[eth1/1]. Identifies the edit.
-  string dn = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string dn = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Attributes of the object, as any YAML value.
   google.protobuf.Value body = 2;
 }

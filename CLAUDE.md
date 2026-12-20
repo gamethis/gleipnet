@@ -1,4 +1,4 @@
-# ciscoctl — agent guide
+# Gleipnet — agent guide
 
 Config layer for Cisco IOS XE, NX-OS, IOS XR and classic IOS: validator,
 publisher, region-bound executors, region-bound read-only pollers. One Go
@@ -69,7 +69,7 @@ Repo skills (`.claude/skills/`): `wsl-go`, `phase-gate`, `add-validator-rule`, `
 | `validate/` | Public rule engine, CV codes, model profiles in `validate/models/` |
 | `internal/cli` | Subcommands, flags, env, exit codes |
 | `internal/validatorsvc` | Validator HTTP and gRPC servers |
-| `proto/` | Schema source and gRPC APIs; `tools/protoc-gen-ciscoctl` generates `spec` and the glossary |
+| `proto/` | Schema source and gRPC APIs; `tools/protoc-gen-gleipnet` generates `spec` and the glossary |
 | `internal/gen/` | Generated gRPC stubs |
 | `internal/output` | table / json / yaml / sarif writers |
 | `testdata/configs/` | `mock-estate.yaml`, `device-all-options.yaml`, `invalid/*` with `# expect:` headers |

@@ -1,5 +1,5 @@
 # expect: CV3001 @ devices[0].target.mode
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ConfigSet
 devices:
   - target: {device: r1, region: us-central1, platform: iosxe, mode: controller, model: C8300-1N1S-6T, software_version: "17.12.4", mgmt_address: 10.0.0.1}

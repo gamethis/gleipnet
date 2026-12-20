@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 // builtinVRFs are VRFs that exist on a platform without being configured.

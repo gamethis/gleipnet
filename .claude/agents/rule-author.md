@@ -1,10 +1,10 @@
 ---
 name: rule-author
 description: >-
-  Adds or changes one ciscoctl validator rule (CV1xxx-CV5xxx) with a stable
+  Adds or changes one gleip validator rule (CV1xxx-CV5xxx) with a stable
   code, a passing and a failing case, an invalid fixture when the rule is
   user-facing, and golden updates. Use when the validator must catch a new
-  class of config error in ciscoctl.
+  class of config error in Gleipnet.
 model: sonnet
 effort: high
 ---
@@ -29,7 +29,7 @@ Read `CLAUDE.md`, ADR-0003 and ADR-0007, and load the `add-validator-rule` and
 
 ## Done means
 
-Rule listed by `ciscoctl rules`, tests and goldens pass in WSL, coverage gate
+Rule listed by `gleip rules`, tests and goldens pass in WSL, coverage gate
 holds, and the README rule summary updated if user-visible.
 
 ## Stop and surface

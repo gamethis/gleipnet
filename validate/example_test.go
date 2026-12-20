@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"ciscoctl.local/ciscoctl/spec"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/spec"
+	"gleipnet.local/gleipnet/validate"
 )
 
-const doc = `apiVersion: ciscoctl/v1
+const doc = `apiVersion: gleipnet/v1
 kind: ConfigSet
 devices:
   - target: {device: sw1, region: us-central1, platform: iosxe, model: C9300-48P,

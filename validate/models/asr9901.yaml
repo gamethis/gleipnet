@@ -1,4 +1,4 @@
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ModelProfile
 name: asr-9901
 models: [ASR-9901]

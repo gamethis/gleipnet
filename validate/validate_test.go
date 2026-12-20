@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 var ctx = context.Background()
@@ -186,7 +186,7 @@ func TestWithRules(t *testing.T) {
 }
 
 func TestWithModelCatalog(t *testing.T) {
-	fsys := fstest.MapFS{"p.yaml": {Data: []byte(`apiVersion: ciscoctl/v1
+	fsys := fstest.MapFS{"p.yaml": {Data: []byte(`apiVersion: gleipnet/v1
 kind: ModelProfile
 name: strict-c9300
 models: [C9300-48P]

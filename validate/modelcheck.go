@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 // checkModel applies model, license and firmware limits.

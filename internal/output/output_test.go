@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"ciscoctl.local/ciscoctl/internal/testutil"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/internal/testutil"
+	"gleipnet.local/gleipnet/validate"
 )
 
 func reports(t *testing.T) map[string]*validate.Report {
 	return map[string]*validate.Report{
 		"mock-estate": validate.ValidateBytes(context.Background(), testutil.Fixture(t, "configs", "mock-estate.yaml"), validate.WithRegion("us-west1")),
-		"syntax":      validate.ValidateBytes(context.Background(), []byte("apiVersion: ciscoctl/v1\nkind: [\n")),
+		"syntax":      validate.ValidateBytes(context.Background(), []byte("apiVersion: gleipnet/v1\nkind: [\n")),
 		"invalid":     validate.ValidateBytes(context.Background(), testutil.Fixture(t, "configs", "invalid", "nxapi-on-iosxe.yaml")),
 	}
 }

@@ -1,4 +1,4 @@
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ModelProfile
 name: catalyst-8300-1n1s-6t
 models: [C8300-1N1S-6T]

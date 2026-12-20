@@ -4,15 +4,15 @@ title: Acceptance tests
 
 # Acceptance tests
 
-Acceptance tests confirm that ciscoctl does what this documentation promises,
+Acceptance tests confirm that Gleipnet does what this documentation promises,
 used the way an operator uses it. Decision: [ADR-0016](../adr/0016-acceptance-tests.md).
 Every case is listed in the [acceptance catalog](./catalog.md).
 
 ## What makes a test an acceptance test
 
-- **Black box.** The test builds the real `ciscoctl` binary and drives it only
+- **Black box.** The test builds the real `gleip` binary and drives it only
   through its command line, HTTP (and later gRPC) endpoints and files. It never
-  calls ciscoctl's internal code.
+  calls Gleipnet's internal code.
 - **Written down first.** Each case has an ID (`ACC-AREA-NNN`), a title, and
   *given / when / then*. The catalog file is
   `test/acceptance/catalog.yaml`; the test for case `ACC-VAL-001` is

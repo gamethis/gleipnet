@@ -1,7 +1,7 @@
 ---
 name: model-profile-curator
 description: >-
-  Verifies one ciscoctl model profile (validate/models/*.yaml) against Cisco
+  Verifies one Gleipnet model profile (validate/models/*.yaml) against Cisco
   datasheets, configuration guides and release notes — ports, scale, features,
   license tiers, firmware — cites each source with a checked date, and flips
   verified to true only when every number is sourced. Use when a model profile

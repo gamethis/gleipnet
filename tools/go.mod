@@ -1,4 +1,4 @@
-module ciscoctl.local/ciscoctl/tools
+module gleipnet.local/gleipnet/tools
 
 go 1.27.0
 

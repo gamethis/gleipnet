@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/netip"
 
-	"ciscoctl.local/ciscoctl/spec"
+	"gleipnet.local/gleipnet/spec"
 )
 
 type ifAddr struct {

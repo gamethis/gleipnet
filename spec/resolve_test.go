@@ -84,7 +84,7 @@ func TestHashStable(t *testing.T) {
   - target: {device: r1, region: r, platform: iosxe, model: M, software_version: "1", mgmt_address: 10.0.0.9}
     intent: {system: {hostname: r1, domain_name: x}}
 `)
-	b := mustParse(t, `{"kind":"ConfigSet","apiVersion":"ciscoctl/v1","devices":[{"intent":{"system":{"domain_name":"x","hostname":"r1"}},
+	b := mustParse(t, `{"kind":"ConfigSet","apiVersion":"gleipnet/v1","devices":[{"intent":{"system":{"domain_name":"x","hostname":"r1"}},
 "target":{"mgmt_address":"10.0.0.9","software_version":"1","model":"M","platform":"iosxe","region":"r","device":"r1"}}]}`)
 	ra, _ := Resolve(a)
 	rb, _ := Resolve(b)
@@ -139,10 +139,10 @@ func TestJSONSchema(t *testing.T) {
 		t.Errorf("numeric enum = %v", ssh["enum"])
 	}
 	user := defs["User"].(map[string]any)["properties"].(map[string]any)["secret"].(map[string]any)
-	if user["x-ciscoctl-secret"] != true {
+	if user["x-gleipnet-secret"] != true {
 		t.Error("secret marker missing")
 	}
-	if !strings.Contains(string(JSONSchema()), `"x-ciscoctl-format": "ip"`) {
+	if !strings.Contains(string(JSONSchema()), `"x-gleipnet-format": "ip"`) {
 		t.Error("format marker missing")
 	}
 }

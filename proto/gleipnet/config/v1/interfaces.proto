@@ -1,18 +1,18 @@
 syntax = "proto3";
 
-package ciscoctl.config.v1;
+package gleipnet.config.v1;
 
-import "ciscoctl/options/v1/options.proto";
+import "gleipnet/options/v1/options.proto";
 import "google/protobuf/struct.proto";
 
-option go_package = "ciscoctl.local/ciscoctl/spec";
+option go_package = "gleipnet.local/gleipnet/spec";
 
 // Interface is any interface: physical, management, loopback, SVI,
 // subinterface, port-channel or tunnel.
 message Interface {
   // Interface name as the device spells it, e.g. GigabitEthernet1/0/1. Unique within a device.
   // Cisco: interface <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Free-text label shown in interface listings.
   // Cisco: description <text>
   string description = 2;
@@ -23,16 +23,16 @@ message Interface {
   InterfaceMode mode = 4;
   // VLAN id carried by an access port, 1-4094.
   // Cisco: switchport access vlan <id>
-  int32 access_vlan = 5 [(ciscoctl.options.v1.field) = {fmt: "vlan"}];
+  int32 access_vlan = 5 [(gleipnet.options.v1.field) = {fmt: "vlan"}];
   // VLAN id used for the IP phone on an access port, 1-4094.
   // Cisco: switchport voice vlan <id>
-  int32 voice_vlan = 6 [(ciscoctl.options.v1.field) = {fmt: "vlan"}];
+  int32 voice_vlan = 6 [(gleipnet.options.v1.field) = {fmt: "vlan"}];
   // VLAN ids allowed on a trunk port, each 1-4094.
   // Cisco: switchport trunk allowed vlan <list>
-  repeated int32 trunk_vlans = 7 [(ciscoctl.options.v1.field) = {fmt: "vlan"}];
+  repeated int32 trunk_vlans = 7 [(gleipnet.options.v1.field) = {fmt: "vlan"}];
   // VLAN id for untagged frames on a trunk port, 1-4094.
   // Cisco: switchport trunk native vlan <id>
-  int32 native_vlan = 8 [(ciscoctl.options.v1.field) = {fmt: "vlan"}];
+  int32 native_vlan = 8 [(gleipnet.options.v1.field) = {fmt: "vlan"}];
   // Link speed in Mbps, or auto to negotiate.
   // Cisco: speed <value>
   InterfaceSpeed speed = 9;
@@ -54,13 +54,13 @@ message Interface {
   string unnumbered = 15;
   // DHCP relay server IPs; DHCP requests received here are forwarded to them.
   // Cisco: ip helper-address <ip>
-  repeated string helper_addresses = 16 [(ciscoctl.options.v1.field) = {fmt: "ip"}];
+  repeated string helper_addresses = 16 [(gleipnet.options.v1.field) = {fmt: "ip"}];
   // Name of the VRF the interface belongs to; unset means the global routing table.
   // Cisco: vrf forwarding <name>
   string vrf = 17;
   // VLAN id a routed subinterface tags and untags with 802.1Q, 1-4094.
   // Cisco: encapsulation dot1q <id>
-  int32 encapsulation_dot1q = 18 [(ciscoctl.options.v1.field) = {fmt: "vlan", go_name: "EncapsulationDot1Q"}];
+  int32 encapsulation_dot1q = 18 [(gleipnet.options.v1.field) = {fmt: "vlan", go_name: "EncapsulationDot1Q"}];
   // Makes this port a member of a port-channel (link aggregation bundle).
   ChannelGroup channel_group = 19;
   // Name of the access list that filters packets entering the interface.
@@ -83,7 +83,7 @@ message Interface {
   // Per-port spanning tree settings.
   PortSTP spanning_tree = 27;
   // 802.1X / MAB port authentication settings.
-  Dot1X dot1x = 28 [(ciscoctl.options.v1.field) = {go_name: "Dot1X"}];
+  Dot1X dot1x = 28 [(gleipnet.options.v1.field) = {go_name: "Dot1X"}];
   // UDLD mode: detects one-way links on the port.
   // Cisco: udld port [aggressive] / udld port disable
   InterfaceUDLD udld = 29;
@@ -94,9 +94,9 @@ message Interface {
   // Places the interface in a named-mode EIGRP instance.
   InterfaceEIGRP eigrp = 32;
   // HSRP groups on the interface; each group gives a shared virtual gateway IP.
-  repeated FHRPGroup hsrp = 33 [(ciscoctl.options.v1.field) = {go_name: "HSRP"}];
+  repeated FHRPGroup hsrp = 33 [(gleipnet.options.v1.field) = {go_name: "HSRP"}];
   // VRRP groups on the interface; each group gives a shared virtual gateway IP.
-  repeated FHRPGroup vrrp = 34 [(ciscoctl.options.v1.field) = {go_name: "VRRP"}];
+  repeated FHRPGroup vrrp = 34 [(gleipnet.options.v1.field) = {go_name: "VRRP"}];
   // Tunnel settings; used on tunnel interfaces (GRE, IPsec VTI, DMVPN).
   Tunnel tunnel = 35;
 }
@@ -106,11 +106,11 @@ enum InterfaceMode {
   // No value set.
   INTERFACE_MODE_UNSPECIFIED = 0;
   // Layer 2 access port carrying one untagged VLAN. Cisco: switchport mode access
-  INTERFACE_MODE_ACCESS = 1 [(ciscoctl.options.v1.value).yaml = "access"];
+  INTERFACE_MODE_ACCESS = 1 [(gleipnet.options.v1.value).yaml = "access"];
   // Layer 2 trunk port carrying many tagged VLANs. Cisco: switchport mode trunk
-  INTERFACE_MODE_TRUNK = 2 [(ciscoctl.options.v1.value).yaml = "trunk"];
+  INTERFACE_MODE_TRUNK = 2 [(gleipnet.options.v1.value).yaml = "trunk"];
   // Layer 3 routed port that takes an IP address. Cisco: no switchport
-  INTERFACE_MODE_ROUTED = 3 [(ciscoctl.options.v1.value).yaml = "routed"];
+  INTERFACE_MODE_ROUTED = 3 [(gleipnet.options.v1.value).yaml = "routed"];
 }
 
 // Allowed values of Interface.speed.
@@ -118,25 +118,25 @@ enum InterfaceSpeed {
   // No value set.
   INTERFACE_SPEED_UNSPECIFIED = 0;
   // Negotiate the speed with the link partner.
-  INTERFACE_SPEED_AUTO = 1 [(ciscoctl.options.v1.value).yaml = "auto"];
+  INTERFACE_SPEED_AUTO = 1 [(gleipnet.options.v1.value).yaml = "auto"];
   // Force 10 Mbps.
-  INTERFACE_SPEED_10 = 2 [(ciscoctl.options.v1.value).yaml = "10"];
+  INTERFACE_SPEED_10 = 2 [(gleipnet.options.v1.value).yaml = "10"];
   // Force 100 Mbps.
-  INTERFACE_SPEED_100 = 3 [(ciscoctl.options.v1.value).yaml = "100"];
+  INTERFACE_SPEED_100 = 3 [(gleipnet.options.v1.value).yaml = "100"];
   // Force 1000 Mbps (1 Gbps).
-  INTERFACE_SPEED_1000 = 4 [(ciscoctl.options.v1.value).yaml = "1000"];
+  INTERFACE_SPEED_1000 = 4 [(gleipnet.options.v1.value).yaml = "1000"];
   // Force 2500 Mbps (2.5 Gbps); only on ports that support it.
-  INTERFACE_SPEED_2500 = 5 [(ciscoctl.options.v1.value).yaml = "2500"];
+  INTERFACE_SPEED_2500 = 5 [(gleipnet.options.v1.value).yaml = "2500"];
   // Force 5000 Mbps (5 Gbps); only on ports that support it.
-  INTERFACE_SPEED_5000 = 6 [(ciscoctl.options.v1.value).yaml = "5000"];
+  INTERFACE_SPEED_5000 = 6 [(gleipnet.options.v1.value).yaml = "5000"];
   // Force 10000 Mbps (10 Gbps); only on ports that support it.
-  INTERFACE_SPEED_10000 = 7 [(ciscoctl.options.v1.value).yaml = "10000"];
+  INTERFACE_SPEED_10000 = 7 [(gleipnet.options.v1.value).yaml = "10000"];
   // Force 25000 Mbps (25 Gbps); only on ports that support it.
-  INTERFACE_SPEED_25000 = 8 [(ciscoctl.options.v1.value).yaml = "25000"];
+  INTERFACE_SPEED_25000 = 8 [(gleipnet.options.v1.value).yaml = "25000"];
   // Force 40000 Mbps (40 Gbps); only on ports that support it.
-  INTERFACE_SPEED_40000 = 9 [(ciscoctl.options.v1.value).yaml = "40000"];
+  INTERFACE_SPEED_40000 = 9 [(gleipnet.options.v1.value).yaml = "40000"];
   // Force 100000 Mbps (100 Gbps); only on ports that support it.
-  INTERFACE_SPEED_100000 = 10 [(ciscoctl.options.v1.value).yaml = "100000"];
+  INTERFACE_SPEED_100000 = 10 [(gleipnet.options.v1.value).yaml = "100000"];
 }
 
 // Allowed values of Interface.duplex.
@@ -144,11 +144,11 @@ enum InterfaceDuplex {
   // No value set.
   INTERFACE_DUPLEX_UNSPECIFIED = 0;
   // Negotiate duplex with the link partner.
-  INTERFACE_DUPLEX_AUTO = 1 [(ciscoctl.options.v1.value).yaml = "auto"];
+  INTERFACE_DUPLEX_AUTO = 1 [(gleipnet.options.v1.value).yaml = "auto"];
   // Force full duplex: send and receive at the same time.
-  INTERFACE_DUPLEX_FULL = 2 [(ciscoctl.options.v1.value).yaml = "full"];
+  INTERFACE_DUPLEX_FULL = 2 [(gleipnet.options.v1.value).yaml = "full"];
   // Force half duplex: send or receive, not both.
-  INTERFACE_DUPLEX_HALF = 3 [(ciscoctl.options.v1.value).yaml = "half"];
+  INTERFACE_DUPLEX_HALF = 3 [(gleipnet.options.v1.value).yaml = "half"];
 }
 
 // Allowed values of Interface.nat.
@@ -157,10 +157,10 @@ enum InterfaceNAT {
   INTERFACE_NAT_UNSPECIFIED = 0;
   // Interface faces the private network whose addresses get translated.
   // Cisco: ip nat inside
-  INTERFACE_NAT_INSIDE = 1 [(ciscoctl.options.v1.value).yaml = "inside"];
+  INTERFACE_NAT_INSIDE = 1 [(gleipnet.options.v1.value).yaml = "inside"];
   // Interface faces the public network that sees translated addresses.
   // Cisco: ip nat outside
-  INTERFACE_NAT_OUTSIDE = 2 [(ciscoctl.options.v1.value).yaml = "outside"];
+  INTERFACE_NAT_OUTSIDE = 2 [(gleipnet.options.v1.value).yaml = "outside"];
 }
 
 // Allowed values of Interface.udld.
@@ -168,28 +168,28 @@ enum InterfaceUDLD {
   // No value set.
   INTERFACE_UDLD_UNSPECIFIED = 0;
   // Enable UDLD in normal mode: a detected one-way link is flagged but the port stays up.
-  INTERFACE_UDLD_NORMAL = 1 [(ciscoctl.options.v1.value).yaml = "normal"];
+  INTERFACE_UDLD_NORMAL = 1 [(gleipnet.options.v1.value).yaml = "normal"];
   // Enable UDLD in aggressive mode: a one-way link puts the port in err-disabled state.
-  INTERFACE_UDLD_AGGRESSIVE = 2 [(ciscoctl.options.v1.value).yaml = "aggressive"];
+  INTERFACE_UDLD_AGGRESSIVE = 2 [(gleipnet.options.v1.value).yaml = "aggressive"];
   // Turn UDLD off on this port.
-  INTERFACE_UDLD_DISABLE = 3 [(ciscoctl.options.v1.value).yaml = "disable"];
+  INTERFACE_UDLD_DISABLE = 3 [(gleipnet.options.v1.value).yaml = "disable"];
 }
 
 // IPv4 addressing.
 message IPv4 {
   // Primary IPv4 address with prefix length, e.g. 10.0.0.1/24.
   // Cisco: ip address <ip> <mask>
-  string address = 1 [(ciscoctl.options.v1.field) = {fmt: "cidr"}];
+  string address = 1 [(gleipnet.options.v1.field) = {fmt: "cidr"}];
   // Additional IPv4 addresses with prefix length on the same interface.
   // Cisco: ip address <ip> <mask> secondary
-  repeated string secondary = 2 [(ciscoctl.options.v1.field) = {fmt: "cidr"}];
+  repeated string secondary = 2 [(gleipnet.options.v1.field) = {fmt: "cidr"}];
 }
 
 // IPv6 addressing.
 message IPv6 {
   // Global IPv6 addresses with prefix length, e.g. 2001:db8::1/64.
   // Cisco: ipv6 address <addr>/<len>
-  repeated string addresses = 1 [(ciscoctl.options.v1.field) = {fmt: "cidr"}];
+  repeated string addresses = 1 [(gleipnet.options.v1.field) = {fmt: "cidr"}];
   // Fixed link-local IPv6 address, instead of one derived automatically.
   // Cisco: ipv6 address <addr> link-local
   string link_local = 2;
@@ -199,7 +199,7 @@ message IPv6 {
 message ChannelGroup {
   // Port-channel number this port joins; the Port-channel interface must exist.
   // Cisco: channel-group <id>
-  int32 id = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 id = 1 [(gleipnet.options.v1.field) = {required: true}];
   // How the bundle forms: LACP active, LACP passive, or static on.
   // Cisco: channel-group <id> mode <mode>
   ChannelGroupMode mode = 2;
@@ -210,11 +210,11 @@ enum ChannelGroupMode {
   // No value set.
   CHANNEL_GROUP_MODE_UNSPECIFIED = 0;
   // LACP active: this port starts LACP negotiation with the peer.
-  CHANNEL_GROUP_MODE_ACTIVE = 1 [(ciscoctl.options.v1.value).yaml = "active"];
+  CHANNEL_GROUP_MODE_ACTIVE = 1 [(gleipnet.options.v1.value).yaml = "active"];
   // LACP passive: this port only answers LACP from the peer.
-  CHANNEL_GROUP_MODE_PASSIVE = 2 [(ciscoctl.options.v1.value).yaml = "passive"];
+  CHANNEL_GROUP_MODE_PASSIVE = 2 [(gleipnet.options.v1.value).yaml = "passive"];
   // Static bundle with no negotiation protocol; both ends must be set to match.
-  CHANNEL_GROUP_MODE_ON = 3 [(ciscoctl.options.v1.value).yaml = "on"];
+  CHANNEL_GROUP_MODE_ON = 3 [(gleipnet.options.v1.value).yaml = "on"];
 }
 
 // InterfaceQoS binds QoS settings.
@@ -234,18 +234,18 @@ enum InterfaceQoSTrust {
   // No value set.
   INTERFACE_QO_S_TRUST_UNSPECIFIED = 0;
   // Trust the DSCP value in the IP header of incoming packets.
-  INTERFACE_QO_S_TRUST_DSCP = 1 [(ciscoctl.options.v1.value).yaml = "dscp"];
+  INTERFACE_QO_S_TRUST_DSCP = 1 [(gleipnet.options.v1.value).yaml = "dscp"];
   // Trust the CoS value in the 802.1Q tag of incoming frames.
-  INTERFACE_QO_S_TRUST_COS = 2 [(ciscoctl.options.v1.value).yaml = "cos"];
+  INTERFACE_QO_S_TRUST_COS = 2 [(gleipnet.options.v1.value).yaml = "cos"];
   // Trust no incoming marking; traffic is re-marked by the switch.
-  INTERFACE_QO_S_TRUST_NONE = 3 [(ciscoctl.options.v1.value).yaml = "none"];
+  INTERFACE_QO_S_TRUST_NONE = 3 [(gleipnet.options.v1.value).yaml = "none"];
 }
 
 // PoE port settings.
 message PoE {
   // true lets the port supply power to the attached device; false turns PoE off.
   // Cisco: power inline auto / power inline never
-  bool enabled = 1 [(ciscoctl.options.v1.field) = {keep_zero: true}];
+  bool enabled = 1 [(gleipnet.options.v1.field) = {keep_zero: true}];
   // Upper limit of power the port may supply, in watts. Summed over PoE ports and
   // checked against the model's PoE budget (CV5106).
   int32 max_watts = 2;
@@ -255,7 +255,7 @@ message PoE {
 message PortSecurity {
   // true turns port security on for the port; false turns it off.
   // Cisco: switchport port-security
-  bool enabled = 1 [(ciscoctl.options.v1.field) = {keep_zero: true}];
+  bool enabled = 1 [(gleipnet.options.v1.field) = {keep_zero: true}];
   // Most MAC addresses the port may learn before a violation happens.
   // Cisco: switchport port-security maximum <n>
   int32 max_mac = 2;
@@ -272,11 +272,11 @@ enum PortSecurityViolation {
   // No value set.
   PORT_SECURITY_VIOLATION_UNSPECIFIED = 0;
   // Silently drop frames from unknown MACs; no log and no counter.
-  PORT_SECURITY_VIOLATION_PROTECT = 1 [(ciscoctl.options.v1.value).yaml = "protect"];
+  PORT_SECURITY_VIOLATION_PROTECT = 1 [(gleipnet.options.v1.value).yaml = "protect"];
   // Drop frames from unknown MACs, and log and count the violation; the port stays up.
-  PORT_SECURITY_VIOLATION_RESTRICT = 2 [(ciscoctl.options.v1.value).yaml = "restrict"];
+  PORT_SECURITY_VIOLATION_RESTRICT = 2 [(gleipnet.options.v1.value).yaml = "restrict"];
   // Put the port in err-disabled state on a violation; an operator must recover it.
-  PORT_SECURITY_VIOLATION_SHUTDOWN = 3 [(ciscoctl.options.v1.value).yaml = "shutdown"];
+  PORT_SECURITY_VIOLATION_SHUTDOWN = 3 [(gleipnet.options.v1.value).yaml = "shutdown"];
 }
 
 // StormControl thresholds.
@@ -300,9 +300,9 @@ enum StormControlAction {
   // No value set.
   STORM_CONTROL_ACTION_UNSPECIFIED = 0;
   // Send an SNMP trap when a limit is exceeded; the port stays up.
-  STORM_CONTROL_ACTION_TRAP = 1 [(ciscoctl.options.v1.value).yaml = "trap"];
+  STORM_CONTROL_ACTION_TRAP = 1 [(gleipnet.options.v1.value).yaml = "trap"];
   // Put the port in err-disabled state when a limit is exceeded.
-  STORM_CONTROL_ACTION_SHUTDOWN = 2 [(ciscoctl.options.v1.value).yaml = "shutdown"];
+  STORM_CONTROL_ACTION_SHUTDOWN = 2 [(gleipnet.options.v1.value).yaml = "shutdown"];
 }
 
 // PortSTP is per-port spanning tree.
@@ -312,16 +312,16 @@ message PortSTP {
   optional bool portfast = 1;
   // true err-disables the port if it receives a BPDU; unset leaves it as is.
   // Cisco: spanning-tree bpduguard enable
-  optional bool bpduguard = 2 [(ciscoctl.options.v1.field) = {go_name: "BPDUGuard"}];
+  optional bool bpduguard = 2 [(gleipnet.options.v1.field) = {go_name: "BPDUGuard"}];
 }
 
 // Dot1X is 802.1X / MAB port authentication.
 message Dot1X {
   // true turns on 802.1X authentication on the port; false turns it off.
-  bool enabled = 1 [(ciscoctl.options.v1.field) = {keep_zero: true}];
+  bool enabled = 1 [(gleipnet.options.v1.field) = {keep_zero: true}];
   // When true, devices that cannot do 802.1X are authenticated by their MAC address.
   // Cisco: mab
-  bool mab = 2 [(ciscoctl.options.v1.field) = {go_name: "MAB"}];
+  bool mab = 2 [(gleipnet.options.v1.field) = {go_name: "MAB"}];
   // How many hosts may authenticate on the port, and how.
   // Cisco: authentication host-mode <mode>
   Dot1XHostMode host_mode = 3;
@@ -335,13 +335,13 @@ enum Dot1XHostMode {
   // No value set.
   DOT1X_HOST_MODE_UNSPECIFIED = 0;
   // Only one host may authenticate on the port.
-  DOT1X_HOST_MODE_SINGLE_HOST = 1 [(ciscoctl.options.v1.value).yaml = "single-host"];
+  DOT1X_HOST_MODE_SINGLE_HOST = 1 [(gleipnet.options.v1.value).yaml = "single-host"];
   // One host authenticates and then every other host on the port is let through.
-  DOT1X_HOST_MODE_MULTI_HOST = 2 [(ciscoctl.options.v1.value).yaml = "multi-host"];
+  DOT1X_HOST_MODE_MULTI_HOST = 2 [(gleipnet.options.v1.value).yaml = "multi-host"];
   // Many hosts may share the port and each host authenticates on its own.
-  DOT1X_HOST_MODE_MULTI_AUTH = 3 [(ciscoctl.options.v1.value).yaml = "multi-auth"];
+  DOT1X_HOST_MODE_MULTI_AUTH = 3 [(gleipnet.options.v1.value).yaml = "multi-auth"];
   // One data host and one voice host may authenticate on the port.
-  DOT1X_HOST_MODE_MULTI_DOMAIN = 4 [(ciscoctl.options.v1.value).yaml = "multi-domain"];
+  DOT1X_HOST_MODE_MULTI_DOMAIN = 4 [(gleipnet.options.v1.value).yaml = "multi-domain"];
 }
 
 // Allowed values of Dot1X.port_control.
@@ -349,32 +349,32 @@ enum Dot1XPortControl {
   // No value set.
   DOT1X_PORT_CONTROL_UNSPECIFIED = 0;
   // The port authorizes only after the host passes authentication.
-  DOT1X_PORT_CONTROL_AUTO = 1 [(ciscoctl.options.v1.value).yaml = "auto"];
+  DOT1X_PORT_CONTROL_AUTO = 1 [(gleipnet.options.v1.value).yaml = "auto"];
   // The port is always authorized and never asks for authentication.
-  DOT1X_PORT_CONTROL_FORCE_AUTHORIZED = 2 [(ciscoctl.options.v1.value).yaml = "force-authorized"];
+  DOT1X_PORT_CONTROL_FORCE_AUTHORIZED = 2 [(gleipnet.options.v1.value).yaml = "force-authorized"];
   // The port is always unauthorized and blocks all hosts.
-  DOT1X_PORT_CONTROL_FORCE_UNAUTHORIZED = 3 [(ciscoctl.options.v1.value).yaml = "force-unauthorized"];
+  DOT1X_PORT_CONTROL_FORCE_UNAUTHORIZED = 3 [(gleipnet.options.v1.value).yaml = "force-unauthorized"];
 }
 
 // BFD timers.
 message BFD {
   // Interval in milliseconds between BFD packets this device sends.
   // Cisco: bfd interval <ms> min_rx <ms> multiplier <n>
-  int32 interval_ms = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 interval_ms = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Shortest interval in milliseconds this device accepts between BFD packets it receives.
-  int32 min_rx_ms = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 min_rx_ms = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Number of missed BFD packets after which the neighbor is declared down.
-  int32 multiplier = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 multiplier = 3 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // InterfaceOSPF places an interface in OSPF.
 message InterfaceOSPF {
   // OSPF process id on this device.
   // Cisco: ip ospf <process> area <area>
-  int32 process = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 process = 1 [(gleipnet.options.v1.field) = {required: true}];
   // OSPF area, as a number (e.g. 0) or a dotted IPv4 value (e.g. 0.0.0.0). Required.
   // The validator does not check its form.
-  google.protobuf.Value area = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  google.protobuf.Value area = 2 [(gleipnet.options.v1.field) = {required: true}];
   // OSPF network type of the link; unset keeps the default for the interface type.
   // Cisco: ip ospf network <type>
   InterfaceOSPFNetworkType network_type = 3;
@@ -391,20 +391,20 @@ enum InterfaceOSPFNetworkType {
   // No value set.
   INTERFACE_OSPF_NETWORK_TYPE_UNSPECIFIED = 0;
   // Multi-access link such as Ethernet; OSPF elects a designated router.
-  INTERFACE_OSPF_NETWORK_TYPE_BROADCAST = 1 [(ciscoctl.options.v1.value).yaml = "broadcast"];
+  INTERFACE_OSPF_NETWORK_TYPE_BROADCAST = 1 [(gleipnet.options.v1.value).yaml = "broadcast"];
   // Link with exactly one neighbor; no designated router election.
-  INTERFACE_OSPF_NETWORK_TYPE_POINT_TO_POINT = 2 [(ciscoctl.options.v1.value).yaml = "point-to-point"];
+  INTERFACE_OSPF_NETWORK_TYPE_POINT_TO_POINT = 2 [(gleipnet.options.v1.value).yaml = "point-to-point"];
   // Multi-access link without broadcast; neighbors are set by hand and a DR is elected.
-  INTERFACE_OSPF_NETWORK_TYPE_NON_BROADCAST = 3 [(ciscoctl.options.v1.value).yaml = "non-broadcast"];
+  INTERFACE_OSPF_NETWORK_TYPE_NON_BROADCAST = 3 [(gleipnet.options.v1.value).yaml = "non-broadcast"];
   // Hub-and-spoke style link; OSPF treats it as point-to-point links and elects no DR.
-  INTERFACE_OSPF_NETWORK_TYPE_POINT_TO_MULTIPOINT = 4 [(ciscoctl.options.v1.value).yaml = "point-to-multipoint"];
+  INTERFACE_OSPF_NETWORK_TYPE_POINT_TO_MULTIPOINT = 4 [(gleipnet.options.v1.value).yaml = "point-to-multipoint"];
 }
 
 // InterfaceEIGRP places an interface in named-mode EIGRP.
 message InterfaceEIGRP {
   // Name of the named-mode EIGRP instance the interface joins.
   // Cisco: router eigrp <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true}];
   // When true, the interface is passive: its network is advertised but no neighbors form.
   // Cisco: passive-interface <interface>
   bool passive = 2;
@@ -414,13 +414,13 @@ message InterfaceEIGRP {
 message FHRPGroup {
   // Group number; unique per interface.
   // Cisco: standby <group> ... / vrrp <group> ...
-  int32 group = 1 [(ciscoctl.options.v1.field) = {key: true, keep_zero: true}];
+  int32 group = 1 [(gleipnet.options.v1.field) = {key: true, keep_zero: true}];
   // Protocol version: 1, 2 or 3. HSRP uses 1 or 2 and VRRP uses 2 or 3; the validator
   // accepts any of the three for both.
-  int32 version = 2 [(ciscoctl.options.v1.field) = {int_enum: "1|2|3"}];
+  int32 version = 2 [(gleipnet.options.v1.field) = {int_enum: "1|2|3"}];
   // Virtual IP address that hosts use as their default gateway.
   // Cisco: standby <group> ip <vip> / vrrp <group> ip <vip>
-  string vip = 3 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string vip = 3 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // Priority used to elect the active router; the higher value wins.
   // Cisco: standby <group> priority <n> / vrrp <group> priority <n>
   int32 priority = 4;
@@ -431,14 +431,14 @@ message FHRPGroup {
   repeated TrackRef track = 6;
   // Authentication key for the group, given as a secret reference (env://, file://,
   // vault://, gsm://), never as a literal value.
-  string auth = 7 [(ciscoctl.options.v1.field) = {secret: true}];
+  string auth = 7 [(gleipnet.options.v1.field) = {secret: true}];
 }
 
 // TrackRef ties an FHRP group to a track object.
 message TrackRef {
   // Number of an existing track object on the device.
   // Cisco: track <object> ...
-  int32 object = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 object = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Amount taken off the group priority when the track object goes down.
   int32 decrement = 2;
 }
@@ -446,18 +446,18 @@ message TrackRef {
 // Tunnel settings for GRE, IPsec VTI and DMVPN tunnels.
 message Tunnel {
   // Kind of tunnel: gre, ipsec-vti or dmvpn.
-  TunnelType type = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  TunnelType type = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Tunnel source: an interface name or an IP address on this device. Required. The
   // validator does not check its form. Cisco: tunnel source <interface|ip>
-  string source = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string source = 2 [(gleipnet.options.v1.field) = {required: true}];
   // IP address of the far end. Required for gre and ipsec-vti; must be empty for dmvpn,
   // hub or spoke (CV2014). Cisco: tunnel destination <ip>
-  string destination = 3 [(ciscoctl.options.v1.field) = {fmt: "ip"}];
+  string destination = 3 [(gleipnet.options.v1.field) = {fmt: "ip"}];
   // Keepalive settings for GRE tunnels.
   Keepalive keepalive = 4;
   // Name of the IPsec profile that encrypts the tunnel. Required for ipsec-vti (CV2014).
   // Cisco: tunnel protection ipsec profile <name>
-  string ipsec_profile = 5 [(ciscoctl.options.v1.field) = {go_name: "IPsecProfile"}];
+  string ipsec_profile = 5 [(gleipnet.options.v1.field) = {go_name: "IPsecProfile"}];
   // NHRP settings. Required for dmvpn tunnels (CV2014).
   NHRP nhrp = 6;
   // VRF in which the tunnel transport (source and destination) is resolved.
@@ -470,18 +470,18 @@ enum TunnelType {
   // No value set.
   TUNNEL_TYPE_UNSPECIFIED = 0;
   // Plain GRE tunnel with no encryption.
-  TUNNEL_TYPE_GRE = 1 [(ciscoctl.options.v1.value).yaml = "gre"];
+  TUNNEL_TYPE_GRE = 1 [(gleipnet.options.v1.value).yaml = "gre"];
   // Point-to-point IPsec virtual tunnel interface: routed and encrypted.
-  TUNNEL_TYPE_IPSEC_VTI = 2 [(ciscoctl.options.v1.value).yaml = "ipsec-vti"];
+  TUNNEL_TYPE_IPSEC_VTI = 2 [(gleipnet.options.v1.value).yaml = "ipsec-vti"];
   // Dynamic Multipoint VPN: hub and spoke tunnels built with NHRP.
-  TUNNEL_TYPE_DMVPN = 3 [(ciscoctl.options.v1.value).yaml = "dmvpn"];
+  TUNNEL_TYPE_DMVPN = 3 [(gleipnet.options.v1.value).yaml = "dmvpn"];
 }
 
 // Keepalive for GRE.
 message Keepalive {
   // Seconds between keepalive packets.
   // Cisco: keepalive <period> <retries>
-  int32 period_s = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 period_s = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Number of missed keepalives after which the tunnel is declared down.
   int32 retries = 2;
 }
@@ -490,13 +490,13 @@ message Keepalive {
 message NHRP {
   // NHRP network id; the same value on every router of one DMVPN cloud.
   // Cisco: ip nhrp network-id <id>
-  int32 network_id = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 network_id = 1 [(gleipnet.options.v1.field) = {required: true}];
   // NHRP authentication key, given as a secret reference (env://, file://, vault://,
   // gsm://), never as a literal value.
   // Cisco: ip nhrp authentication <key>
-  string auth = 2 [(ciscoctl.options.v1.field) = {secret: true}];
+  string auth = 2 [(gleipnet.options.v1.field) = {secret: true}];
   // Whether this router is a DMVPN hub or a spoke.
-  NHRPRole role = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  NHRPRole role = 3 [(gleipnet.options.v1.field) = {required: true}];
   // Next-hop servers (hubs) a spoke registers with. A spoke needs at least one (CV2014).
   repeated NHS nhs = 4;
   // When true, spokes may build direct spoke-to-spoke tunnels after a redirect.
@@ -512,19 +512,19 @@ enum NHRPRole {
   // No value set.
   NHRP_ROLE_UNSPECIFIED = 0;
   // Hub: accepts NHRP registrations from spokes and answers their queries.
-  NHRP_ROLE_HUB = 1 [(ciscoctl.options.v1.value).yaml = "hub"];
+  NHRP_ROLE_HUB = 1 [(gleipnet.options.v1.value).yaml = "hub"];
   // Spoke: registers with the hubs listed in nhs.
-  NHRP_ROLE_SPOKE = 2 [(ciscoctl.options.v1.value).yaml = "spoke"];
+  NHRP_ROLE_SPOKE = 2 [(gleipnet.options.v1.value).yaml = "spoke"];
 }
 
 // NHS is a next-hop server for a DMVPN spoke.
 message NHS {
   // Tunnel IP address of the hub.
   // Cisco: ip nhrp nhs <ip>
-  string nhs = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string nhs = 1 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // Underlay (NBMA) IP address of the hub, reachable outside the tunnel.
   // Cisco: ip nhrp map <nhs> <nbma>
-  string nbma = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string nbma = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // When true, multicast and broadcast traffic is also sent to this hub.
   // Cisco: ip nhrp map multicast <nbma>
   bool multicast = 3;

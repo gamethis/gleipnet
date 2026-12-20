@@ -1,6 +1,6 @@
 # Mock estate: five devices, four platforms, three regions.
 # Addresses use RFC 1918 / RFC 5737 ranges and private ASNs.
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ConfigSet
 metadata:
   labels:                       # pass-through only, never validated

@@ -12,9 +12,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"ciscoctl.local/ciscoctl/internal/gen/validatorv1"
-	"ciscoctl.local/ciscoctl/internal/output"
-	"ciscoctl.local/ciscoctl/internal/validatorsvc"
+	"gleipnet.local/gleipnet/internal/gen/validatorv1"
+	"gleipnet.local/gleipnet/internal/output"
+	"gleipnet.local/gleipnet/internal/validatorsvc"
 )
 
 // startServeBoth runs validator serve with HTTP and gRPC listeners and

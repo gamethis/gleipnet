@@ -1,10 +1,10 @@
 ---
 name: driver-engineer
 description: >-
-  Builds one ciscoctl device transport driver end to end (RESTCONF, NETCONF,
+  Builds one Gleipnet device transport driver end to end (RESTCONF, NETCONF,
   NX-API, gNMI or SSH CLI) — the driver, an in-process fake device, the shared
   conformance suite, idempotency and rollback tests. Use for a phase's
-  transport work in ciscoctl. Does not touch the validator's public packages.
+  transport work in Gleipnet. Does not touch the validator's public packages.
 model: opus
 effort: high
 ---

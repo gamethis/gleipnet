@@ -1,6 +1,6 @@
 # Path prefixes left out of the coverage gate (see Taskfile cover:check).
-# cmd/ciscoctl/main.go is a 3-line main (cli.Run is tested); testutil is test-only.
-ciscoctl.local/ciscoctl/cmd/ciscoctl/main.go
-ciscoctl.local/ciscoctl/internal/testutil/
+# cmd/gleip/main.go is a 3-line main (cli.Run is tested); testutil is test-only.
+gleipnet.local/gleipnet/cmd/gleip/main.go
+gleipnet.local/gleipnet/internal/testutil/
 # Generated gRPC stubs (buf.gen.api.yaml, ADR-0013).
-ciscoctl.local/ciscoctl/internal/gen/
+gleipnet.local/gleipnet/internal/gen/

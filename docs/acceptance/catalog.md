@@ -15,7 +15,7 @@ Every acceptance case, what it proves, and its status. Current phase: **1**. 69 
 Phase 1 · level `fake` · **implemented** · `TestACCVAL001`
 
 - **Given:** testdata/configs/mock-estate.yaml
-- **When:** ciscoctl validate -f &lt;file&gt; --output json
+- **When:** gleip validate -f &lt;file&gt; --output json
 - **Then:** exit 0, valid true, 0 errors, 1 warning CV2011 on c2960x-st0417-01
 - **Features:** `validator.cli.validate`
 - **Config objects:** ConfigSet, Device, Intent, Metadata, Native, Target
@@ -25,7 +25,7 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL001`
 Phase 1 · level `fake` · **implemented** · `TestACCVAL002`
 
 - **Given:** each testdata/configs/invalid/*.yaml with a "# expect: CODE @ path" header
-- **When:** ciscoctl validate -f &lt;file&gt; --output json
+- **When:** gleip validate -f &lt;file&gt; --output json
 - **Then:** exit 1 and the report holds that code at that path
 - **Features:** `validator.rejects-invalid`, `validator.controller-mode-rejected`, `validator.secret-literal-rejected`, `validator.cli.exit-codes`
 
@@ -43,7 +43,7 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL003`
 Phase 1 · level `fake` · **implemented** · `TestACCVAL004`
 
 - **Given:** missing file, syntax error, unknown command, warnings with --strict, stdin input
-- **When:** ciscoctl runs
+- **When:** Gleipnet runs
 - **Then:** 3, 3, 3, 1, and 0 for a valid document on stdin
 - **Features:** `validator.cli.exit-codes`, `validator.strict`, `validator.cli.stdin`
 
@@ -60,7 +60,7 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL005`
 
 Phase 1 · level `fake` · **implemented** · `TestACCVAL006`
 
-- **Given:** ciscoctl validator serve --insecure-http on a free port
+- **Given:** gleip validator serve --insecure-http on a free port
 - **When:** POST each fixture to /v1/validate and run the CLI on it
 - **Then:** bodies byte-identical; /healthz ok; /v1/schema and /v1/rules served
 - **Features:** `validator.server.http`, `validator.parity`, `validator.schema`, `validator.rules`
@@ -70,7 +70,7 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL006`
 Phase 1 · level `fake` · **implemented** · `TestACCVAL007`
 
 - **Given:** no --tls-cert/--tls-key
-- **When:** ciscoctl validator serve
+- **When:** gleip validator serve
 - **Then:** exit 3 with a message naming --insecure-http
 - **Features:** `validator.server.tls-required`, `security.tls-verify-default`
 
@@ -219,7 +219,7 @@ Phase 3 · level `fake` · **planned**
 Phase 2 · level `fake` · **planned**
 
 - **Given:** each invalid fixture
-- **When:** POST /v1/bundles and ciscoctl publish
+- **When:** POST /v1/bundles and gleip publish
 - **Then:** rejected with the report; no bundle written to any sink
 - **Features:** `publisher.invalid-never-published`
 
@@ -443,7 +443,7 @@ Phase 10 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** mock estate bundle
-- **When:** ciscoctl test plan --output json
+- **When:** gleip test plan --output json
 - **Then:** one check per derived rule (CT1001-CT4002) per device, golden matches; zero network connections
 - **Notes:** slice 3c.1
 - **Features:** `tester.plan`, `tester.derive`
@@ -453,7 +453,7 @@ Phase 3 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** checks block with bgp min_prefixes_received, routes, interfaces expect any, skip CT4001, defaults disable CT4002
-- **When:** ciscoctl test plan
+- **When:** gleip test plan
 - **Then:** explicit checks added; CT4001 skipped on that device; CT4002 absent everywhere
 - **Notes:** slice 3c.1
 - **Features:** `tester.checks-block`
@@ -463,7 +463,7 @@ Phase 3 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** a check on an undefined neighbor; a check kind the platform lacks; a reachability target matching no device
-- **When:** ciscoctl validate
+- **When:** gleip validate
 - **Then:** CV2017, CV3006 and CV4010 at the exact paths; exit 1
 - **Notes:** slice 3c.1
 - **Features:** `tester.checks-validated`
@@ -483,7 +483,7 @@ Phase 3 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** fake XE whose state is healthy, then with an interface down, BGP Idle, static route missing, VLAN suspended, HSRP Init, tunnel down, no IPsec SA, NHRP unregistered, NTP unsynchronized, wrong software version
-- **When:** ciscoctl test run --region us-central1
+- **When:** gleip test run --region us-central1
 - **Then:** healthy gives exit 0 and all pass; each break fails only its check with CT1001, CT2001, CT2003, CT1003, CT3001, CT3002, CT3003, CT3004, CT4001, CT4002 and exit 1
 - **Notes:** slice 3c.2, IOS XE RESTCONF
 - **Features:** `tester.run`

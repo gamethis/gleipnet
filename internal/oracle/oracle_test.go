@@ -14,9 +14,9 @@ import (
 	"strings"
 	"testing"
 
-	"ciscoctl.local/ciscoctl/internal/testutil"
-	"ciscoctl.local/ciscoctl/spec"
-	"ciscoctl.local/ciscoctl/validate"
+	"gleipnet.local/gleipnet/internal/testutil"
+	"gleipnet.local/gleipnet/spec"
+	"gleipnet.local/gleipnet/validate"
 )
 
 func TestSchemaOracle(t *testing.T) {

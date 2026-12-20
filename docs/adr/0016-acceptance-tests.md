@@ -7,7 +7,7 @@
 
 ## Context
 
-Unit, golden and fuzz tests prove code paths. They do not prove that ciscoctl,
+Unit, golden and fuzz tests prove code paths. They do not prove that Gleipnet,
 used the way an operator uses it, does what the docs promise. The owner requires
 an acceptance test type that confirms everything works as expected: every
 feature, every config item, and that a config is applied in the proper order.
@@ -16,7 +16,7 @@ feature, every config item, and that a config is applied in the proper order.
 
 Add an **acceptance** test type.
 
-1. **Black box.** Tests live in `test/acceptance/`, build the real `ciscoctl`
+1. **Black box.** Tests live in `test/acceptance/`, build the real `gleip`
    binary once, and drive it only through its CLI, HTTP and gRPC interfaces and
    files, as an operator would. No calls into internal packages.
 2. **Catalog.** `test/acceptance/catalog.yaml` lists every acceptance case:

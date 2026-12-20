@@ -1,13 +1,13 @@
 syntax = "proto3";
 
-// Package ciscoctl.options.v1 defines the custom options that carry ciscoctl's
-// schema rules on the config model. The protoc-gen-ciscoctl plugin reads them
+// Package gleipnet.options.v1 defines the custom options that carry Gleipnet's
+// schema rules on the config model. The protoc-gen-gleipnet plugin reads them
 // to generate the Go types in package spec and their struct tags.
-package ciscoctl.options.v1;
+package gleipnet.options.v1;
 
 import "google/protobuf/descriptor.proto";
 
-option go_package = "ciscoctl.local/ciscoctl/tools/protoc-gen-ciscoctl/optionspb";
+option go_package = "gleipnet.local/gleipnet/tools/protoc-gen-gleipnet/optionspb";
 
 // FieldRules are the schema rules for one config field.
 message FieldRules {

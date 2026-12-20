@@ -1,4 +1,4 @@
-# 0001. ciscoctl is the config layer only
+# 0001. Gleipnet is the config layer only
 
 - Status: Accepted
 - Date: 2026-12-19
@@ -6,13 +6,13 @@
 
 ## Context
 
-ciscoctl will be called by a separate upstream application that decides who may
+Gleipnet will be called by a separate upstream application that decides who may
 change what, when, and under which ticket. Building those checks twice means
 two sources of truth that drift.
 
 ## Decision
 
-ciscoctl validates, publishes, applies and captures device configuration. It
+Gleipnet validates, publishes, applies and captures device configuration. It
 does not implement authorization, ticket IDs, approvals, change windows, bundle
 signing or rollout waves. It reads `metadata.labels` as pass-through only and
 echoes them into results and logs for correlation.

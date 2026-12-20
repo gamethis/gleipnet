@@ -1,27 +1,27 @@
 syntax = "proto3";
 
-package ciscoctl.config.v1;
+package gleipnet.config.v1;
 
-import "ciscoctl/config/v1/intent.proto";
-import "ciscoctl/options/v1/options.proto";
+import "gleipnet/config/v1/intent.proto";
+import "gleipnet/options/v1/options.proto";
 
-option go_package = "ciscoctl.local/ciscoctl/spec";
+option go_package = "gleipnet.local/gleipnet/spec";
 
 // ConfigSet is the top-level document: shared groups plus many devices.
 message ConfigSet {
-  // Schema version of the document, for example ciscoctl/v1. Required. The loader rejects
+  // Schema version of the document, for example gleipnet/v1. Required. The loader rejects
   // versions it does not know, so a file never runs against a mismatched schema.
-  string api_version = 1 [(ciscoctl.options.v1.field) = {name: "apiVersion", required: true, go_name: "APIVersion"}];
+  string api_version = 1 [(gleipnet.options.v1.field) = {name: "apiVersion", required: true, go_name: "APIVersion"}];
   // Document type. Required. Must be ConfigSet.
-  ConfigSetKind kind = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  ConfigSetKind kind = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Free-form document metadata, such as labels. Optional. Nothing is pushed to devices.
-  Metadata metadata = 3 [(ciscoctl.options.v1.field) = {embed: true}];
+  Metadata metadata = 3 [(gleipnet.options.v1.field) = {embed: true}];
   // Named, reusable intent blocks keyed by group name. A device pulls one in through its
   // use list, so shared settings are written once. Groups are not pushed on their own.
   map<string, Intent> groups = 4;
   // The devices this document manages. Required. Each device is identified by its
   // target.device name, which must be unique across the whole document (CV4001).
-  repeated Device devices = 5 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated Device devices = 5 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of ConfigSet.kind.
@@ -29,10 +29,10 @@ enum ConfigSetKind {
   // No value set.
   CONFIG_SET_KIND_UNSPECIFIED = 0;
   // The document is a ConfigSet: shared groups plus a list of devices.
-  CONFIG_SET_KIND_CONFIGSET = 1 [(ciscoctl.options.v1.value).yaml = "ConfigSet"];
+  CONFIG_SET_KIND_CONFIGSET = 1 [(gleipnet.options.v1.value).yaml = "ConfigSet"];
 }
 
-// Metadata carries free-form labels. ciscoctl never validates labels; it only
+// Metadata carries free-form labels. Gleipnet never validates labels; it only
 // echoes them into results so an upstream system can correlate.
 message Metadata {
   // Free-form key/value labels, for example a change id or owner. Echoed into results
@@ -44,7 +44,7 @@ message Metadata {
 message Device {
   // Identity and hardware of the device: name, region, platform, model, management
   // address. Required. Written inline on the device entry, not under a target key.
-  Target target = 1 [(ciscoctl.options.v1.field) = {required: true, embed: true}];
+  Target target = 1 [(gleipnet.options.v1.field) = {required: true, embed: true}];
   // Names of groups to merge into this device's intent, in the order listed. Maps merge
   // key by key; a later source replaces lists and values. The device's own intent is
   // merged last and wins. An undefined group is CV2006.
@@ -57,7 +57,7 @@ message Device {
   Firmware firmware = 4;
   // The desired configuration, as vendor-neutral intent. Written inline on the device
   // entry. The executor renders it into the commands for the device's platform.
-  Intent intent = 5 [(ciscoctl.options.v1.field) = {embed: true}];
+  Intent intent = 5 [(gleipnet.options.v1.field) = {embed: true}];
 }
 
 // Target identifies the device and the hardware, license and firmware the
@@ -65,10 +65,10 @@ message Device {
 message Target {
   // Device name, used as its key in results. Required. Must be a valid hostname and
   // unique across the whole document, in every region (CV4001).
-  string device = 1 [(ciscoctl.options.v1.field) = {required: true, key: true, fmt: "hostname"}];
+  string device = 1 [(gleipnet.options.v1.field) = {required: true, key: true, fmt: "hostname"}];
   // Region the device belongs to, for example us-central1. Required. Only the executor
   // and poller bound to this region ever contact the device.
-  string region = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string region = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Free-form site or location name, for example dc1 or a branch id. Optional. Used by
   // upstream filters and reports only; the device does not receive it.
   string site = 3;
@@ -77,26 +77,26 @@ message Target {
   string role = 4;
   // Operating system family of the device. Required. Selects which rules, model
   // profiles and transports apply.
-  TargetPlatform platform = 5 [(ciscoctl.options.v1.field) = {required: true}];
-  // How the device is managed. Optional. Autonomous means ciscoctl configures it
+  TargetPlatform platform = 5 [(gleipnet.options.v1.field) = {required: true}];
+  // How the device is managed. Optional. Autonomous means gleip configures it
   // directly; controller is rejected by the validator (CV3001, ADR-0011).
   TargetMode mode = 6;
   // Hardware model, for example C9300-48P. Required. Selects the model profile whose
   // port, feature and scale limits the validator enforces.
-  string model = 7 [(ciscoctl.options.v1.field) = {required: true}];
+  string model = 7 [(gleipnet.options.v1.field) = {required: true}];
   // License level the device runs, for example network-advantage. Optional. Features the
   // model profile disallows for this license are reported (CV5105; a warning while the
   // profile is unverified).
   string license = 8;
   // Software version the caller says the device runs, for example 17.12.4. Required.
   // The validator applies the model profile's firmware limits from it.
-  string software_version = 9 [(ciscoctl.options.v1.field) = {required: true, fmt: "version"}];
+  string software_version = 9 [(gleipnet.options.v1.field) = {required: true, fmt: "version"}];
   // Chassis serial number the caller expects. Optional. Compared with the serial the
   // poller reads from the device to catch a wrong or swapped box. Cisco: show inventory
   string serial = 10;
-  // IP address ciscoctl uses to reach the device management plane. Required. Must be a
+  // IP address Gleipnet uses to reach the device management plane. Required. Must be a
   // valid IPv4 or IPv6 address.
-  string mgmt_address = 11 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string mgmt_address = 11 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // VRF that carries management traffic to the device, for example Mgmt-vrf. Optional.
   // No validator rule reads it yet.
   string mgmt_vrf = 12;
@@ -113,24 +113,24 @@ enum TargetPlatform {
   // No value set.
   TARGET_PLATFORM_UNSPECIFIED = 0;
   // Cisco IOS XE, such as Catalyst 9000 switches and ISR/ASR routers.
-  TARGET_PLATFORM_IOSXE = 1 [(ciscoctl.options.v1.value).yaml = "iosxe"];
+  TARGET_PLATFORM_IOSXE = 1 [(gleipnet.options.v1.value).yaml = "iosxe"];
   // Cisco NX-OS, such as Nexus data-center switches.
-  TARGET_PLATFORM_NXOS = 2 [(ciscoctl.options.v1.value).yaml = "nxos"];
+  TARGET_PLATFORM_NXOS = 2 [(gleipnet.options.v1.value).yaml = "nxos"];
   // Cisco IOS XR, such as ASR 9000 and NCS service-provider routers.
-  TARGET_PLATFORM_IOSXR = 3 [(ciscoctl.options.v1.value).yaml = "iosxr"];
+  TARGET_PLATFORM_IOSXR = 3 [(gleipnet.options.v1.value).yaml = "iosxr"];
   // Classic Cisco IOS, the older monolithic software. Management is by CLI over SSH.
-  TARGET_PLATFORM_IOS = 4 [(ciscoctl.options.v1.value).yaml = "ios"];
+  TARGET_PLATFORM_IOS = 4 [(gleipnet.options.v1.value).yaml = "ios"];
 }
 
 // Allowed values of Target.mode.
 enum TargetMode {
   // No value set.
   TARGET_MODE_UNSPECIFIED = 0;
-  // The device runs on its own and ciscoctl pushes configuration to it directly.
-  TARGET_MODE_AUTONOMOUS = 1 [(ciscoctl.options.v1.value).yaml = "autonomous"];
+  // The device runs on its own and Gleipnet pushes configuration to it directly.
+  TARGET_MODE_AUTONOMOUS = 1 [(gleipnet.options.v1.value).yaml = "autonomous"];
   // A controller, such as SD-WAN Manager, owns the device configuration. Out of scope:
   // the validator rejects it (CV3001, ADR-0011).
-  TARGET_MODE_CONTROLLER = 2 [(ciscoctl.options.v1.value).yaml = "controller"];
+  TARGET_MODE_CONTROLLER = 2 [(gleipnet.options.v1.value).yaml = "controller"];
 }
 
 // Allowed values of Target.transport_preference.
@@ -138,18 +138,18 @@ enum TargetTransportPreference {
   // No value set.
   TARGET_TRANSPORT_PREFERENCE_UNSPECIFIED = 0;
   // Use RESTCONF, the HTTPS and YANG model interface (RFC 8040).
-  TARGET_TRANSPORT_PREFERENCE_RESTCONF = 1 [(ciscoctl.options.v1.value).yaml = "restconf"];
+  TARGET_TRANSPORT_PREFERENCE_RESTCONF = 1 [(gleipnet.options.v1.value).yaml = "restconf"];
   // Use NETCONF, the XML and YANG model interface over SSH (RFC 6241).
-  TARGET_TRANSPORT_PREFERENCE_NETCONF = 2 [(ciscoctl.options.v1.value).yaml = "netconf"];
+  TARGET_TRANSPORT_PREFERENCE_NETCONF = 2 [(gleipnet.options.v1.value).yaml = "netconf"];
   // Use gNMI, the gRPC network management interface. Its support is still proposed
   // (ADR-0010), so it may not be available yet.
-  TARGET_TRANSPORT_PREFERENCE_GNMI = 3 [(ciscoctl.options.v1.value).yaml = "gnmi"];
+  TARGET_TRANSPORT_PREFERENCE_GNMI = 3 [(gleipnet.options.v1.value).yaml = "gnmi"];
   // Use the NX-API REST interface of NX-OS, which works on the device object model.
-  TARGET_TRANSPORT_PREFERENCE_NXAPI_REST = 4 [(ciscoctl.options.v1.value).yaml = "nxapi-rest"];
+  TARGET_TRANSPORT_PREFERENCE_NXAPI_REST = 4 [(gleipnet.options.v1.value).yaml = "nxapi-rest"];
   // Use the NX-API CLI interface of NX-OS, which sends CLI commands over HTTPS.
-  TARGET_TRANSPORT_PREFERENCE_NXAPI_CLI = 5 [(ciscoctl.options.v1.value).yaml = "nxapi-cli"];
+  TARGET_TRANSPORT_PREFERENCE_NXAPI_CLI = 5 [(gleipnet.options.v1.value).yaml = "nxapi-cli"];
   // Use plain CLI over SSH. The fallback that works on every platform.
-  TARGET_TRANSPORT_PREFERENCE_SSHCLI = 6 [(ciscoctl.options.v1.value).yaml = "sshcli"];
+  TARGET_TRANSPORT_PREFERENCE_SSHCLI = 6 [(gleipnet.options.v1.value).yaml = "sshcli"];
 }
 
 // Facts are read from the device by the poller. They are compared, never pushed.
@@ -161,7 +161,7 @@ message Facts {
   // Cisco: show inventory
   string serial = 2;
   // Software version the device reports it is running. Cisco: show version
-  string software_version = 3 [(ciscoctl.options.v1.field) = {fmt: "version"}];
+  string software_version = 3 [(gleipnet.options.v1.field) = {fmt: "version"}];
   // License level the device reports it is running.
   string license = 4;
   // Time since the device last booted, in seconds. A drop since the last poll means the
@@ -178,7 +178,7 @@ message InventoryItem {
   string slot = 1;
   // Cisco product ID of the component, for example C9300-48P. It is the PID column of
   // show inventory.
-  string pid = 2 [(ciscoctl.options.v1.field) = {go_name: "PID"}];
+  string pid = 2 [(gleipnet.options.v1.field) = {go_name: "PID"}];
   // Serial number of the component. Cisco: show inventory
   string serial = 3;
 }
@@ -187,13 +187,13 @@ message InventoryItem {
 message Firmware {
   // Software version the device should run after the change, for example 17.12.5.
   // Required. Same as or older than target.software_version is a warning (CV2015).
-  string target_version = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "version"}];
+  string target_version = 1 [(gleipnet.options.v1.field) = {required: true, fmt: "version"}];
   // Location of the software image. Required. Never put credentials in it. Firmware
   // changes run alone, never mixed with config changes (ADR-0016).
-  string image = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string image = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Expected SHA-512 checksum of the image, in hex. Optional. The validator does not
   // check it; how the executor uses it is not defined yet (phase 9).
-  string sha512 = 3 [(ciscoctl.options.v1.field) = {go_name: "SHA512"}];
+  string sha512 = 3 [(gleipnet.options.v1.field) = {go_name: "SHA512"}];
   // How the new image is put in place: install mode or bundle mode.
   FirmwareInstallMode install_mode = 4;
   // When the device reloads to run the new image.
@@ -211,9 +211,9 @@ enum FirmwareInstallMode {
   // No value set.
   FIRMWARE_INSTALL_MODE_UNSPECIFIED = 0;
   // Package install mode: the image is expanded into packages and activated.
-  FIRMWARE_INSTALL_MODE_INSTALL = 1 [(ciscoctl.options.v1.value).yaml = "install"];
+  FIRMWARE_INSTALL_MODE_INSTALL = 1 [(gleipnet.options.v1.value).yaml = "install"];
   // Bundle mode: the device boots the single image file directly.
-  FIRMWARE_INSTALL_MODE_BUNDLE = 2 [(ciscoctl.options.v1.value).yaml = "bundle"];
+  FIRMWARE_INSTALL_MODE_BUNDLE = 2 [(gleipnet.options.v1.value).yaml = "bundle"];
 }
 
 // Allowed values of Firmware.reload.
@@ -221,9 +221,9 @@ enum FirmwareReload {
   // No value set.
   FIRMWARE_RELOAD_UNSPECIFIED = 0;
   // Reload the device as soon as the new image is staged.
-  FIRMWARE_RELOAD_IMMEDIATE = 1 [(ciscoctl.options.v1.value).yaml = "immediate"];
+  FIRMWARE_RELOAD_IMMEDIATE = 1 [(gleipnet.options.v1.value).yaml = "immediate"];
   // Reload at the time given in reload_window.
-  FIRMWARE_RELOAD_SCHEDULED = 2 [(ciscoctl.options.v1.value).yaml = "scheduled"];
+  FIRMWARE_RELOAD_SCHEDULED = 2 [(gleipnet.options.v1.value).yaml = "scheduled"];
   // Stage the image but never reload. Someone reloads the device later.
-  FIRMWARE_RELOAD_MANUAL = 3 [(ciscoctl.options.v1.value).yaml = "manual"];
+  FIRMWARE_RELOAD_MANUAL = 3 [(gleipnet.options.v1.value).yaml = "manual"];
 }

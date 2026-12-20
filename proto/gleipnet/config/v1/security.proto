@@ -1,17 +1,17 @@
 syntax = "proto3";
 
-package ciscoctl.config.v1;
+package gleipnet.config.v1;
 
-import "ciscoctl/options/v1/options.proto";
+import "gleipnet/options/v1/options.proto";
 
-option go_package = "ciscoctl.local/ciscoctl/spec";
+option go_package = "gleipnet.local/gleipnet/spec";
 
 // Security covers ACLs, object groups, zone-based firewall, CoPP, uRPF and PKI.
 message Security {
   // Named access lists on this device. Each ACL filters traffic when bound to an interface
   // or feature.
   // Cisco: ip access-list standard|extended <name> / ipv6 access-list <name>
-  repeated ACL acls = 1 [(ciscoctl.options.v1.field) = {go_name: "ACLs"}];
+  repeated ACL acls = 1 [(gleipnet.options.v1.field) = {go_name: "ACLs"}];
   // Reusable named sets of networks or services that ACL entries can reference.
   // Cisco: object-group network|service <name>
   repeated ObjectGroup object_groups = 2;
@@ -21,14 +21,14 @@ message Security {
   // Control-plane policing: which policy protects the device CPU and per-class rate
   // overrides.
   // Cisco: control-plane / service-policy input <policy>
-  CoPP copp = 4 [(ciscoctl.options.v1.field) = {go_name: "CoPP"}];
+  CoPP copp = 4 [(gleipnet.options.v1.field) = {go_name: "CoPP"}];
   // Unicast reverse path forwarding checks, one entry per interface.
   // Cisco: ip verify unicast source reachable-via rx|any
-  repeated URPF urpf = 5 [(ciscoctl.options.v1.field) = {go_name: "URPF"}];
+  repeated URPF urpf = 5 [(gleipnet.options.v1.field) = {go_name: "URPF"}];
   // PKI trustpoints that hold device or CA certificates, used by TLS and IKEv2 certificate
   // auth.
   // Cisco: crypto pki trustpoint <name>
-  repeated Trustpoint pki_trustpoints = 6 [(ciscoctl.options.v1.field) = {go_name: "PKITrustpoints"}];
+  repeated Trustpoint pki_trustpoints = 6 [(gleipnet.options.v1.field) = {go_name: "PKITrustpoints"}];
 }
 
 // ACL is a named access list.
@@ -36,12 +36,12 @@ message ACL {
   // Name of the ACL. Unique on the device and used to bind the ACL elsewhere (acl_in, NAT,
   // crypto map).
   // Cisco: ip access-list extended <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Kind of ACL: IPv4 standard, IPv4 extended or IPv6. Decides which entry fields apply.
-  ACLType type = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  ACLType type = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Ordered access-list lines. Evaluated lowest seq first; first match wins; an implicit
   // deny ends the list.
-  repeated ACLEntry entries = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated ACLEntry entries = 3 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of ACL.type.
@@ -50,22 +50,22 @@ enum ACLType {
   ACL_TYPE_UNSPECIFIED = 0;
   // IPv4 standard ACL: matches on source address only.
   // Cisco: ip access-list standard
-  ACL_TYPE_IPV4_STANDARD = 1 [(ciscoctl.options.v1.value).yaml = "ipv4-standard"];
+  ACL_TYPE_IPV4_STANDARD = 1 [(gleipnet.options.v1.value).yaml = "ipv4-standard"];
   // IPv4 extended ACL: matches on protocol, source, destination and L4 ports.
   // Cisco: ip access-list extended
-  ACL_TYPE_IPV4_EXTENDED = 2 [(ciscoctl.options.v1.value).yaml = "ipv4-extended"];
+  ACL_TYPE_IPV4_EXTENDED = 2 [(gleipnet.options.v1.value).yaml = "ipv4-extended"];
   // IPv6 ACL: matches IPv6 source, destination and ports.
   // Cisco: ipv6 access-list
-  ACL_TYPE_IPV6 = 3 [(ciscoctl.options.v1.value).yaml = "ipv6"];
+  ACL_TYPE_IPV6 = 3 [(gleipnet.options.v1.value).yaml = "ipv6"];
 }
 
 // ACLEntry is one access-list line.
 message ACLEntry {
   // Sequence number of this line, unique within the ACL. Lower numbers are evaluated first.
   // Cisco: <seq> permit|deny ...
-  int32 seq = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  int32 seq = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // What to do with matching traffic: permit, deny or remark.
-  ACLEntryAction action = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  ACLEntryAction action = 2 [(gleipnet.options.v1.field) = {required: true}];
   // IP protocol to match, such as ip, tcp, udp or icmp. Extended and IPv6 ACLs only.
   // Free text; the validator does not check it.
   string protocol = 3;
@@ -93,26 +93,26 @@ enum ACLEntryAction {
   ACL_ENTRY_ACTION_UNSPECIFIED = 0;
   // Allow matching traffic.
   // Cisco: permit
-  ACL_ENTRY_ACTION_PERMIT = 1 [(ciscoctl.options.v1.value).yaml = "permit"];
+  ACL_ENTRY_ACTION_PERMIT = 1 [(gleipnet.options.v1.value).yaml = "permit"];
   // Drop matching traffic.
   // Cisco: deny
-  ACL_ENTRY_ACTION_DENY = 2 [(ciscoctl.options.v1.value).yaml = "deny"];
+  ACL_ENTRY_ACTION_DENY = 2 [(gleipnet.options.v1.value).yaml = "deny"];
   // This line is a comment only; it matches no traffic. Put the text in remark.
   // Cisco: remark
-  ACL_ENTRY_ACTION_REMARK = 3 [(ciscoctl.options.v1.value).yaml = "remark"];
+  ACL_ENTRY_ACTION_REMARK = 3 [(gleipnet.options.v1.value).yaml = "remark"];
 }
 
 // PortMatch matches L4 ports.
 message PortMatch {
   // Match exactly this port number (1-65535).
   // Cisco: eq <port>
-  int32 eq = 1 [(ciscoctl.options.v1.field) = {go_name: "EQ"}];
+  int32 eq = 1 [(gleipnet.options.v1.field) = {go_name: "EQ"}];
   // Match ports greater than this number.
   // Cisco: gt <port>
-  int32 gt = 2 [(ciscoctl.options.v1.field) = {go_name: "GT"}];
+  int32 gt = 2 [(gleipnet.options.v1.field) = {go_name: "GT"}];
   // Match ports less than this number.
   // Cisco: lt <port>
-  int32 lt = 3 [(ciscoctl.options.v1.field) = {go_name: "LT"}];
+  int32 lt = 3 [(gleipnet.options.v1.field) = {go_name: "LT"}];
   // Two port numbers, low then high, matching that inclusive range.
   // Cisco: range <low> <high>
   repeated int32 range = 4;
@@ -122,12 +122,12 @@ message PortMatch {
 message ObjectGroup {
   // Name of the object group. Unique on the device; ACL entries refer to it by name.
   // Cisco: object-group network|service <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Whether the group holds network addresses or services (protocol and port definitions).
-  ObjectGroupType type = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  ObjectGroupType type = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Group members: addresses or prefixes for a network group, service definitions for a
   // service group.
-  repeated string members = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string members = 3 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of ObjectGroup.type.
@@ -136,10 +136,10 @@ enum ObjectGroupType {
   OBJECT_GROUP_TYPE_UNSPECIFIED = 0;
   // Group of IP hosts and prefixes.
   // Cisco: object-group network
-  OBJECT_GROUP_TYPE_NETWORK = 1 [(ciscoctl.options.v1.value).yaml = "network"];
+  OBJECT_GROUP_TYPE_NETWORK = 1 [(gleipnet.options.v1.value).yaml = "network"];
   // Group of protocol and port definitions.
   // Cisco: object-group service
-  OBJECT_GROUP_TYPE_SERVICE = 2 [(ciscoctl.options.v1.value).yaml = "service"];
+  OBJECT_GROUP_TYPE_SERVICE = 2 [(gleipnet.options.v1.value).yaml = "service"];
 }
 
 // ZoneFirewall is the zone-based firewall configuration.
@@ -162,40 +162,40 @@ message ZoneFirewall {
 message ZoneMember {
   // Interface placed in the zone, such as GigabitEthernet1/0/48. Unique per interface.
   // Cisco: zone-member security <zone>
-  string interface = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string interface = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Name of the zone this interface joins. Must be listed in zones.
-  string zone = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string zone = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // ZonePair binds an inspection policy between two zones.
 message ZonePair {
   // Source zone of the pair. Traffic flows from this zone to destination.
-  string source = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string source = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Destination zone of the pair.
-  string destination = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string destination = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Name of the inspect policy applied to this zone pair.
   // Cisco: service-policy type inspect <policy>
-  string policy = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  string policy = 3 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // ZonePolicy is an inspect policy map.
 message ZonePolicy {
   // Name of the inspect policy map. Unique on the device.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Traffic classes in the policy, each with an action. Evaluated in order.
-  repeated ZonePolicyClass classes = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated ZonePolicyClass classes = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // ZonePolicyClass is one class action in a zone policy.
 message ZonePolicyClass {
   // Name of the class map that selects traffic.
   // Cisco: class type inspect <class>
-  string class = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string class = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Match condition for the class, for example any. Optional free text; the validator
   // does not check it.
   string match = 2;
   // What the firewall does with traffic in this class: inspect, pass or drop.
-  ZonePolicyClassAction action = 3 [(ciscoctl.options.v1.field) = {required: true}];
+  ZonePolicyClassAction action = 3 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of ZonePolicyClass.action.
@@ -204,14 +204,14 @@ enum ZonePolicyClassAction {
   ZONE_POLICY_CLASS_ACTION_UNSPECIFIED = 0;
   // Allow the traffic and track its sessions so return traffic is permitted.
   // Cisco: inspect
-  ZONE_POLICY_CLASS_ACTION_INSPECT = 1 [(ciscoctl.options.v1.value).yaml = "inspect"];
+  ZONE_POLICY_CLASS_ACTION_INSPECT = 1 [(gleipnet.options.v1.value).yaml = "inspect"];
   // Allow the traffic one way only, with no session tracking; return traffic needs its own
   // rule.
   // Cisco: pass
-  ZONE_POLICY_CLASS_ACTION_PASS = 2 [(ciscoctl.options.v1.value).yaml = "pass"];
+  ZONE_POLICY_CLASS_ACTION_PASS = 2 [(gleipnet.options.v1.value).yaml = "pass"];
   // Discard the traffic.
   // Cisco: drop
-  ZONE_POLICY_CLASS_ACTION_DROP = 3 [(ciscoctl.options.v1.value).yaml = "drop"];
+  ZONE_POLICY_CLASS_ACTION_DROP = 3 [(gleipnet.options.v1.value).yaml = "drop"];
 }
 
 // CoPP selects the control-plane policy.
@@ -226,19 +226,19 @@ message CoPP {
 // CoPPOverride changes the police rate of one class.
 message CoPPOverride {
   // Name of the CoPP class whose police rate is changed. Unique within overrides.
-  string class = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string class = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // New police rate for the class, in packets per second. Traffic above it is dropped or
   // marked per the policy.
-  int32 rate_pps = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 rate_pps = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // URPF enables unicast RPF on an interface.
 message URPF {
   // Interface that gets the uRPF check. Unique per interface.
   // Cisco: ip verify unicast source reachable-via
-  string interface = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string interface = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // How strict the reverse-path check is: strict or loose.
-  URPFMode mode = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  URPFMode mode = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of URPF.mode.
@@ -247,17 +247,17 @@ enum URPFMode {
   URPF_MODE_UNSPECIFIED = 0;
   // Packet must arrive on the interface the routing table would use to reach its source.
   // Cisco: reachable-via rx
-  URPF_MODE_STRICT = 1 [(ciscoctl.options.v1.value).yaml = "strict"];
+  URPF_MODE_STRICT = 1 [(gleipnet.options.v1.value).yaml = "strict"];
   // Source address only needs a route via any interface. Safer with asymmetric routing.
   // Cisco: reachable-via any
-  URPF_MODE_LOOSE = 2 [(ciscoctl.options.v1.value).yaml = "loose"];
+  URPF_MODE_LOOSE = 2 [(gleipnet.options.v1.value).yaml = "loose"];
 }
 
 // Trustpoint is a PKI trustpoint. Certificates and keys are secret refs.
 message Trustpoint {
   // Name of the trustpoint. Unique on the device.
   // Cisco: crypto pki trustpoint <name>
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // How the device obtains its certificate: terminal, url or self-signed.
   TrustpointEnrollment enrollment = 2;
   // Enrollment URL of the CA. Used when enrollment is url.
@@ -265,9 +265,9 @@ message Trustpoint {
   string url = 3;
   // Reference to the certificate (env://, file://, vault://, gsm://). Never the certificate
   // text itself.
-  string certificate = 4 [(ciscoctl.options.v1.field) = {secret: true}];
+  string certificate = 4 [(gleipnet.options.v1.field) = {secret: true}];
   // Reference to the private key (env://, file://, vault://, gsm://). Never the key itself.
-  string private_key = 5 [(ciscoctl.options.v1.field) = {secret: true}];
+  string private_key = 5 [(gleipnet.options.v1.field) = {secret: true}];
 }
 
 // Allowed values of Trustpoint.enrollment.
@@ -276,13 +276,13 @@ enum TrustpointEnrollment {
   TRUSTPOINT_ENROLLMENT_UNSPECIFIED = 0;
   // The certificate is entered at the terminal, not fetched from a CA.
   // Cisco: enrollment terminal
-  TRUSTPOINT_ENROLLMENT_TERMINAL = 1 [(ciscoctl.options.v1.value).yaml = "terminal"];
+  TRUSTPOINT_ENROLLMENT_TERMINAL = 1 [(gleipnet.options.v1.value).yaml = "terminal"];
   // Enroll automatically with a CA over the URL in url.
   // Cisco: enrollment url
-  TRUSTPOINT_ENROLLMENT_URL = 2 [(ciscoctl.options.v1.value).yaml = "url"];
+  TRUSTPOINT_ENROLLMENT_URL = 2 [(gleipnet.options.v1.value).yaml = "url"];
   // Device issues its own certificate.
   // Cisco: enrollment selfsigned
-  TRUSTPOINT_ENROLLMENT_SELF_SIGNED = 3 [(ciscoctl.options.v1.value).yaml = "self-signed"];
+  TRUSTPOINT_ENROLLMENT_SELF_SIGNED = 3 [(gleipnet.options.v1.value).yaml = "self-signed"];
 }
 
 // VPN covers IKEv2, IPsec and FlexVPN.
@@ -292,9 +292,9 @@ message VPN {
   IKEv2 ikev2 = 1;
   // IPsec building blocks: transform sets, profiles and crypto maps.
   // Cisco: crypto ipsec ...
-  IPsec ipsec = 2 [(ciscoctl.options.v1.field) = {go_name: "IPsec"}];
+  IPsec ipsec = 2 [(gleipnet.options.v1.field) = {go_name: "IPsec"}];
   // FlexVPN client or server settings built on IKEv2 and virtual templates.
-  FlexVPN flexvpn = 3 [(ciscoctl.options.v1.field) = {go_name: "FlexVPN"}];
+  FlexVPN flexvpn = 3 [(gleipnet.options.v1.field) = {go_name: "FlexVPN"}];
 }
 
 // IKEv2 configuration.
@@ -316,60 +316,60 @@ message IKEv2 {
 // IKEv2Proposal lists crypto algorithms.
 message IKEv2Proposal {
   // Name of the proposal. Unique on the device; policies refer to it.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Encryption algorithms offered, in preference order, for example aes-cbc-256 or aes-
   // gcm-256.
   // Cisco: encryption <algo>
-  repeated string encryption = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string encryption = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Integrity (hash) algorithms offered, for example sha256. Omit for AEAD ciphers such as
   // aes-gcm.
   // Cisco: integrity <algo>
   repeated string integrity = 3;
   // Pseudo-random function algorithms offered, for example sha384.
   // Cisco: prf <algo>
-  repeated string prf = 4 [(ciscoctl.options.v1.field) = {go_name: "PRF"}];
+  repeated string prf = 4 [(gleipnet.options.v1.field) = {go_name: "PRF"}];
   // Diffie-Hellman group numbers offered, for example 14, 19 or 20.
   // Cisco: group <n>
-  repeated int32 group = 5 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated int32 group = 5 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // IKEv2Policy selects proposals.
 message IKEv2Policy {
   // Name of the IKEv2 policy. Unique on the device.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Names of the IKEv2 proposals this policy offers. Each must be defined in
   // ikev2.proposals.
   // Cisco: proposal <name>
-  repeated string proposals = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string proposals = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // IKEv2Keyring holds peers and their pre-shared keys (as secret refs).
 message IKEv2Keyring {
   // Name of the keyring. Unique on the device.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Peers in this keyring, each with an address and pre-shared key.
-  repeated KeyringPeer peers = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated KeyringPeer peers = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // KeyringPeer is one keyring peer.
 message KeyringPeer {
   // Name of the peer within the keyring.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // IP address of the peer this key applies to.
   // Cisco: address <ip>
-  string address = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string address = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Reference to the pre-shared key (env://, file://, vault://, gsm://). The key never
   // appears in output.
-  string pre_shared_key = 3 [(ciscoctl.options.v1.field) = {required: true, secret: true}];
+  string pre_shared_key = 3 [(gleipnet.options.v1.field) = {required: true, secret: true}];
 }
 
 // IKEv2Profile ties identity, authentication and keyring together.
 message IKEv2Profile {
   // Name of the IKEv2 profile. Unique on the device.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Remote identity this profile accepts, usually the peer IP address.
   // Cisco: match identity remote address <ip>
-  string match_identity_remote = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string match_identity_remote = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Local and remote authentication methods used for the IKEv2 exchange.
   IKEAuth authentication = 3;
   // Name of the keyring that supplies pre-shared keys. Needed when authentication is pre-
@@ -388,10 +388,10 @@ message IKEv2Profile {
 message IKEAuth {
   // Method this device uses to authenticate itself to the peer.
   // Cisco: authentication local <method>
-  IKEAuthLocal local = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  IKEAuthLocal local = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Method this device requires from the peer.
   // Cisco: authentication remote <method>
-  IKEAuthRemote remote = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  IKEAuthRemote remote = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // Allowed values of IKEAuth.local.
@@ -400,13 +400,13 @@ enum IKEAuthLocal {
   IKE_AUTH_LOCAL_UNSPECIFIED = 0;
   // Authenticate with a pre-shared key.
   // Cisco: pre-share
-  IKE_AUTH_LOCAL_PRE_SHARE = 1 [(ciscoctl.options.v1.value).yaml = "pre-share"];
+  IKE_AUTH_LOCAL_PRE_SHARE = 1 [(gleipnet.options.v1.value).yaml = "pre-share"];
   // Authenticate with an RSA certificate signature.
   // Cisco: rsa-sig
-  IKE_AUTH_LOCAL_RSA_SIG = 2 [(ciscoctl.options.v1.value).yaml = "rsa-sig"];
+  IKE_AUTH_LOCAL_RSA_SIG = 2 [(gleipnet.options.v1.value).yaml = "rsa-sig"];
   // Authenticate with an ECDSA certificate signature.
   // Cisco: ecdsa-sig
-  IKE_AUTH_LOCAL_ECDSA_SIG = 3 [(ciscoctl.options.v1.value).yaml = "ecdsa-sig"];
+  IKE_AUTH_LOCAL_ECDSA_SIG = 3 [(gleipnet.options.v1.value).yaml = "ecdsa-sig"];
 }
 
 // Allowed values of IKEAuth.remote.
@@ -415,21 +415,21 @@ enum IKEAuthRemote {
   IKE_AUTH_REMOTE_UNSPECIFIED = 0;
   // Require the peer to authenticate with a pre-shared key.
   // Cisco: pre-share
-  IKE_AUTH_REMOTE_PRE_SHARE = 1 [(ciscoctl.options.v1.value).yaml = "pre-share"];
+  IKE_AUTH_REMOTE_PRE_SHARE = 1 [(gleipnet.options.v1.value).yaml = "pre-share"];
   // Require the peer to authenticate with an RSA certificate signature.
   // Cisco: rsa-sig
-  IKE_AUTH_REMOTE_RSA_SIG = 2 [(ciscoctl.options.v1.value).yaml = "rsa-sig"];
+  IKE_AUTH_REMOTE_RSA_SIG = 2 [(gleipnet.options.v1.value).yaml = "rsa-sig"];
   // Require the peer to authenticate with an ECDSA certificate signature.
   // Cisco: ecdsa-sig
-  IKE_AUTH_REMOTE_ECDSA_SIG = 3 [(ciscoctl.options.v1.value).yaml = "ecdsa-sig"];
+  IKE_AUTH_REMOTE_ECDSA_SIG = 3 [(gleipnet.options.v1.value).yaml = "ecdsa-sig"];
 }
 
 // DPD is dead-peer detection.
 message DPD {
   // Seconds between dead-peer-detection keepalives.
-  int32 interval_s = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 interval_s = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Seconds between retries after a missed keepalive.
-  int32 retry_s = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 retry_s = 2 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // IPsec configuration.
@@ -448,10 +448,10 @@ message IPsec {
 // TransformSet is an IPsec transform set.
 message TransformSet {
   // Name of the transform set. Unique on the device; profiles and crypto maps refer to it.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // ESP algorithms in order, encryption first, then optional integrity. Free text; the
   // validator does not check it. Cisco: crypto ipsec transform-set <name> <algo> ...
-  repeated string esp = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string esp = 2 [(gleipnet.options.v1.field) = {required: true}];
   // IPsec mode for this transform set. Device default applies when omitted.
   TransformSetMode mode = 3;
 }
@@ -462,20 +462,20 @@ enum TransformSetMode {
   TRANSFORM_SET_MODE_UNSPECIFIED = 0;
   // Encrypt and encapsulate the whole original packet in a new IP header.
   // Cisco: mode tunnel
-  TRANSFORM_SET_MODE_TUNNEL = 1 [(ciscoctl.options.v1.value).yaml = "tunnel"];
+  TRANSFORM_SET_MODE_TUNNEL = 1 [(gleipnet.options.v1.value).yaml = "tunnel"];
   // Encrypt only the payload and keep the original IP header.
   // Cisco: mode transport
-  TRANSFORM_SET_MODE_TRANSPORT = 2 [(ciscoctl.options.v1.value).yaml = "transport"];
+  TRANSFORM_SET_MODE_TRANSPORT = 2 [(gleipnet.options.v1.value).yaml = "transport"];
 }
 
 // IPsecProfile is used by VTI and DMVPN tunnels.
 message IPsecProfile {
   // Name of the IPsec profile. Unique on the device; tunnel interfaces refer to it.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // Names of the transform sets the profile offers. Each must be defined in
   // ipsec.transform_sets (CV2008).
   // Cisco: set transform-set <name>
-  repeated string transform_sets = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string transform_sets = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Name of the IKEv2 profile this IPsec profile uses.
   // Cisco: set ikev2-profile <name>
   string ikev2_profile = 3;
@@ -491,32 +491,32 @@ message IPsecProfile {
 // CryptoMap is a policy-based (legacy) VPN entry.
 message CryptoMap {
   // Name of the crypto map. Entries sharing a name form one map, ordered by seq.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Sequence number of this entry within the crypto map. Lower numbers are evaluated first.
-  int32 seq = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 seq = 2 [(gleipnet.options.v1.field) = {required: true}];
   // IP address of the remote VPN peer.
   // Cisco: set peer <ip>
-  string peer = 3 [(ciscoctl.options.v1.field) = {required: true, fmt: "ip"}];
+  string peer = 3 [(gleipnet.options.v1.field) = {required: true, fmt: "ip"}];
   // Name of the ACL that defines the traffic to encrypt.
   // Cisco: match address <acl>
-  string acl = 4 [(ciscoctl.options.v1.field) = {required: true}];
+  string acl = 4 [(gleipnet.options.v1.field) = {required: true}];
   // Names of the transform sets this entry offers.
   // Cisco: set transform-set <name>
-  repeated string transform_sets = 5 [(ciscoctl.options.v1.field) = {required: true}];
+  repeated string transform_sets = 5 [(gleipnet.options.v1.field) = {required: true}];
   // Name of the IKEv2 profile used for this entry.
   // Cisco: set ikev2-profile <name>
   string ikev2_profile = 6;
   // Interface the crypto map is applied to, usually the WAN interface.
   // Cisco: crypto map <name> (interface config)
-  string interface = 7 [(ciscoctl.options.v1.field) = {required: true}];
+  string interface = 7 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // FlexVPN client or server settings.
 message FlexVPN {
   // Whether this device acts as a FlexVPN client or server.
-  FlexVPNRole role = 1 [(ciscoctl.options.v1.field) = {required: true}];
+  FlexVPNRole role = 1 [(gleipnet.options.v1.field) = {required: true}];
   // Name of the IKEv2 profile used by the FlexVPN tunnel.
-  string ikev2_profile = 2 [(ciscoctl.options.v1.field) = {required: true}];
+  string ikev2_profile = 2 [(gleipnet.options.v1.field) = {required: true}];
   // Name of the address pool the server hands out to clients. For the server role; the
   // validator does not enforce the role.
   string pool = 3;
@@ -525,7 +525,7 @@ message FlexVPN {
   int32 virtual_template = 4;
   // IP addresses of the FlexVPN servers a client connects to, in preference order. For
   // the client role; not enforced by the validator.
-  repeated string peers = 5 [(ciscoctl.options.v1.field) = {fmt: "ip"}];
+  repeated string peers = 5 [(gleipnet.options.v1.field) = {fmt: "ip"}];
 }
 
 // Allowed values of FlexVPN.role.
@@ -533,9 +533,9 @@ enum FlexVPNRole {
   // No value set.
   FLEX_VPN_ROLE_UNSPECIFIED = 0;
   // Initiate the tunnel to the listed peers.
-  FLEX_VPN_ROLE_CLIENT = 1 [(ciscoctl.options.v1.value).yaml = "client"];
+  FLEX_VPN_ROLE_CLIENT = 1 [(gleipnet.options.v1.value).yaml = "client"];
   // Accept tunnels from clients and create virtual-access interfaces for them.
-  FLEX_VPN_ROLE_SERVER = 2 [(ciscoctl.options.v1.value).yaml = "server"];
+  FLEX_VPN_ROLE_SERVER = 2 [(gleipnet.options.v1.value).yaml = "server"];
 }
 
 // NAT configuration.
@@ -554,14 +554,14 @@ message NAT {
 // NATPool is a pool of global addresses.
 message NATPool {
   // Name of the NAT pool. Unique on the device; dynamic rules refer to it.
-  string name = 1 [(ciscoctl.options.v1.field) = {required: true, key: true}];
+  string name = 1 [(gleipnet.options.v1.field) = {required: true, key: true}];
   // First IPv4 address in the pool.
-  string start = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "ipv4"}];
+  string start = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "ipv4"}];
   // Last IPv4 address in the pool.
-  string end = 3 [(ciscoctl.options.v1.field) = {required: true, fmt: "ipv4"}];
+  string end = 3 [(gleipnet.options.v1.field) = {required: true, fmt: "ipv4"}];
   // Prefix length of the pool network, 1-32, for example 28. Required; the validator
   // does not check the range. Cisco: prefix-length <n>
-  int32 prefix_length = 4 [(ciscoctl.options.v1.field) = {required: true}];
+  int32 prefix_length = 4 [(gleipnet.options.v1.field) = {required: true}];
 }
 
 // DynamicNAT translates an ACL or route map to a pool or interface.
@@ -594,9 +594,9 @@ message DynamicNAT {
 message StaticNAT {
   // Private IPv4 address of the inside host.
   // Cisco: ip nat inside source static <inside_local> <inside_global>
-  string inside_local = 1 [(ciscoctl.options.v1.field) = {required: true, fmt: "ipv4"}];
+  string inside_local = 1 [(gleipnet.options.v1.field) = {required: true, fmt: "ipv4"}];
   // Public IPv4 address that represents the inside host outside.
-  string inside_global = 2 [(ciscoctl.options.v1.field) = {required: true, fmt: "ipv4"}];
+  string inside_global = 2 [(gleipnet.options.v1.field) = {required: true, fmt: "ipv4"}];
   // Protocol for a port-level static translation, tcp or udp. Empty translates all
   // protocols.
   StaticNATProtocol protocol = 3;
@@ -616,8 +616,8 @@ enum StaticNATProtocol {
   STATIC_NAT_PROTOCOL_UNSPECIFIED = 0;
   // Port translation applies to TCP.
   // Cisco: tcp
-  STATIC_NAT_PROTOCOL_TCP = 1 [(ciscoctl.options.v1.value).yaml = "tcp"];
+  STATIC_NAT_PROTOCOL_TCP = 1 [(gleipnet.options.v1.value).yaml = "tcp"];
   // Port translation applies to UDP.
   // Cisco: udp
-  STATIC_NAT_PROTOCOL_UDP = 2 [(ciscoctl.options.v1.value).yaml = "udp"];
+  STATIC_NAT_PROTOCOL_UDP = 2 [(gleipnet.options.v1.value).yaml = "udp"];
 }

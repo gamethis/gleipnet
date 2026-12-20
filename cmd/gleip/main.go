@@ -1,4 +1,4 @@
-// Command ciscoctl is the Cisco configuration layer: validator, publisher,
+// Command gleip is the Cisco configuration layer: validator, publisher,
 // executor and poller, each as a one-shot command or a server.
 package main
 
@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"ciscoctl.local/ciscoctl/internal/cli"
+	"gleipnet.local/gleipnet/internal/cli"
 )
 
 func main() {

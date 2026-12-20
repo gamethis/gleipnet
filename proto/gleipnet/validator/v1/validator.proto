@@ -1,12 +1,12 @@
 syntax = "proto3";
 
-// Package ciscoctl.validator.v1 is the validator's gRPC API. It returns the
-// same report as the CLI (ciscoctl validate) and HTTP (POST /v1/validate).
-package ciscoctl.validator.v1;
+// Package gleipnet.validator.v1 is the validator's gRPC API. It returns the
+// same report as the CLI (gleip validate) and HTTP (POST /v1/validate).
+package gleipnet.validator.v1;
 
-option go_package = "ciscoctl.local/ciscoctl/internal/gen/validatorv1";
+option go_package = "gleipnet.local/gleipnet/internal/gen/validatorv1";
 
-// ValidatorService checks ciscoctl config files.
+// ValidatorService checks gleip config files.
 service ValidatorService {
   // Validate checks one YAML or JSON ConfigSet document. An invalid document
   // is a normal response with report.valid false, not an RPC error.

@@ -1,7 +1,7 @@
 ---
 name: safety-auditor
 description: >-
-  Read-only audit of ciscoctl's safety promises — secrets never logged or
+  Read-only audit of Gleipnet's safety promises — secrets never logged or
   written, TLS verify by default, drift guard blocks by default, poller never
   writes, executors never touch other regions, rollback on failed post-check.
   Use before a phase report or after a change to drivers, workflow, executor,

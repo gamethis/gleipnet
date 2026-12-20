@@ -1,4 +1,4 @@
-module ciscoctl.local/ciscoctl
+module gleipnet.local/gleipnet
 
 go 1.26.0
 

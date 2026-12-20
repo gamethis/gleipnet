@@ -1,4 +1,4 @@
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ConfigSet
 devices:
   - target:

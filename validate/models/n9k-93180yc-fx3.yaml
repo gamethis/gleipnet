@@ -1,4 +1,4 @@
-apiVersion: ciscoctl/v1
+apiVersion: gleipnet/v1
 kind: ModelProfile
 name: nexus-93180yc-fx3
 models: [N9K-C93180YC-FX3]
