@@ -26,23 +26,26 @@ notes: >-
   2029-02-28 and 10.6(x) 2030-02-28. 10.3(x) is left out: its 2027-02-28
   extension covers EX platforms only, and no FX3 date is published. 10.7(x)
   is left out: 10.7(1)F shipped 2026-12-18, but the lifecycle page gives it
-  no dates yet. 9.3(16) only, and disputed: its own EoL bulletin
-  (nexus-3000-9000-releases-9-3-16-eol.html) gives LDoS 2027-12-31, but
-  its security support ended 2025-08-31, and the 9.3(x) bulletin gives
-  LDoS 2025-10-31 for 9.3(x) generally. Kept on the 9.3(16) bulletin, which
-  is the more specific page. Its release notes, Table 15, list
-  this PID. The 9.3(x) bulletin ended other 9.3 releases on 2025-10-31.
+  no dates yet. 9.3(16) only: its own EoL bulletin
+  (nexus-3000-9000-releases-9-3-16-eol.html, announced 2026-04-07) gives
+  LDoS 2027-12-31 and supersedes, for 9.3(16), the earlier 9.3(x) bulletin
+  (nexus-3000-9000-releases-9-3x-eol.html), which ended other 9.3 releases
+  on 2025-10-31. Security fixes for 9.3(16) ended 2025-08-31. Its release
+  notes, Table 15, list this PID.
   Recommended: Cisco's recommended-release page (updated 2026-10-01) lists
   both 10.5(6)M and 10.6(4)M for hardware supported on 10.5(x) and 10.6(x),
   so no single release is set here.
   Licensing: NX-OS Licensing Options Guide (updated 2026-11-19; Japanese edition
   2026-10-07 agrees). SR-MPLS and L3 EVPN over SRv6 are Advantage, not
-  Essentials. OSPF, BGP, PIM, PBR and VXLAN BGP EVPN are Essentials.
+  Essentials; MPLS Layer 3 VPN is Advantage (Table 2), and Essentials lists
+  no MPLS feature. OSPF, BGP, PIM, PBR and VXLAN BGP EVPN are Essentials.
   Scale: Verified Scalability Guides 9.3(16), 10.4(8)M, 10.5(6)M and
   10.6(4)M give the same values for the Nexus 9300-FX3 rows.
   VLANs are 3967 in RPVST mode, and in MST mode in the 10.x guides. VRFs 1000. BGP neighbors are 1024,
   IPv4 and IPv6 combined. SVIs 510. Static routes are left out: the guides
-  give 8000 for IPv4 only, and the checker counts IPv4 and IPv6 together.
+  give 8000 IPv4 and 8000 IPv6 as separate rows in 10.x and one 8000 row
+  in 9.3(16), so there is no single limit for the combined count the
+  checker uses.
   The data sheet's hardware figures differ: 4096 VLANs and 16,000 VRFs.
 ports:
   - pattern: "Ethernet1/{1-54}"
@@ -51,7 +54,8 @@ ports:
 licenses:
   essentials:
     disallow:
-      - routing.segment_routing
+      - routing.segment_routing   # licensing guide: SR-MPLS and SRv6 L3 EVPN are Advantage
+      - routing.mpls              # licensing guide Table 2: MPLS L3VPN is Advantage; Essentials lists no MPLS
 software:
   supported:
     - "9.3(16)"

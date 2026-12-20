@@ -62,7 +62,7 @@ software:
   recommended: "25.2.21"
 features:
   unsupported:
-    - layer2
-    - stacking
-    - interface.poe
-    - interface.dot1x
+    - layer2            # no Cisco source yet; switch-style layer2 is also barred on iosxr by the platform rule (CV3002)
+    - stacking          # no Cisco source yet; also barred on iosxr by the platform rule (CV3002)
+    - interface.poe     # no Cisco source yet
+    - interface.dot1x   # no Cisco source yet

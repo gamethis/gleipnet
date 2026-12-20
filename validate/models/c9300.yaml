@@ -77,7 +77,7 @@ licenses:
       - fhrp.hsrp
       - management.netconf
       - management.restconf
-      - management.gnmi
+      - management.gnmi        # inferred: Table 16 names gRPC, not gNMI; confirm in Feature Navigator before verifying
 software:
   supported:
     - "17.3.x"
