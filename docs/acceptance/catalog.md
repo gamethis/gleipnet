@@ -1410,10 +1410,10 @@ Phase 3 · level `fake` · **planned**
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** a recording fake for each transport, and a driver wrapper that fails the test on any write call
+- **Given:** a recording fake device for each transport, each failing the test on any request that is not a read
 - **When:** gleip plan and POST /v1/plan for a bundle with changes
-- **Then:** zero write calls, no lock change on the device, no candidate left open, no baseline or index update
-- **Notes:** later transports add their run in phases 5, 7, 8 and 10
+- **Then:** zero write requests; no datastore lock held and no candidate left open on the device; no write lock taken (ACC-EXE-055); no backup (ACC-EXE-092); baseline, baseline history and last-applied bundle hash unchanged
+- **Notes:** RESTCONF in phase 3; each later transport adds its run (5 NETCONF, 7 NX-API, 8 IOS XR, 10 SSH CLI)
 - **Features:** `executor.plan.read-only`
 
 ### ACC-EXE-110: Plan shows each change by path with old and new value
@@ -1432,15 +1432,16 @@ Phase 3 · level `fake` · **planned**
 - **Given:** native yang and nxapi entries, unchanged and changed; a native cli entry
 - **When:** plan
 - **Then:** unchanged yang and nxapi show no change; changed ones show the path; cli lines are compared to the matching running-config section and marked best effort
+- **Notes:** yang entries run in phase 3 over RESTCONF; nxapi entries need the NX-API transport (phase 7); how a cli entry is read back before SSH CLI (phase 10) is not yet decided
 - **Features:** `executor.plan.native`
 
 ### ACC-EXE-112: Removals are shown explicitly
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** managed full lists with extra items on the device; managed merge lists with extra items
+- **Given:** managed full lists with extra items on the device, plus one listed item to add and one to change; managed merge lists with extra items
 - **When:** plan
-- **Then:** full lists show each extra item as remove; merge lists show none; the summary counts adds, changes and removes
+- **Then:** full lists show each extra item as one remove; merge lists show none; the summary counts match the listed adds, changes and removes
 - **Features:** `executor.plan.removals`
 
 ### ACC-EXE-113: Plan with scope full warns before anything is removed from management
@@ -1448,8 +1449,8 @@ Phase 3 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** intent scope full with and without the management access config the executor itself uses
-- **When:** plan
-- **Then:** without it, the plan flags every management-path removal as a lockout risk and apply refuses; with it, the plan shows no management removal
+- **When:** plan, then apply of the same bundle
+- **Then:** without it, the plan flags every management-path removal as a lockout risk and apply refuses before any write; with it, the plan shows no management removal
 - **Features:** `executor.plan.scope-full`, `executor.scope-full`
 
 ### ACC-EXE-114: Plans never contain secret values
@@ -1458,16 +1459,17 @@ Phase 3 · level `fake` · **planned**
 
 - **Given:** changed passwords, keys and communities
 - **When:** plan in every output format
-- **Then:** secret fields show changed or unchanged with the ref name, never a value, a hash or a length
+- **Then:** secret fields show changed or unchanged with the ref name, never a value (new, or the old one read from the device), a hash or a length
 - **Features:** `executor.plan.secrets`, `security.secrets-never-logged`
 
 ### ACC-EXE-115: Plan exit codes
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** a bundle with no changes, one with changes, one with a device that fails precheck, and one blocked by drift
-- **When:** gleip plan
-- **Then:** no changes and changes both give 0, and the JSON summary says has_changes true or false; precheck failure gives 1 (some devices) or 2 (all devices); drift gives 4; no exit code is reused for a different meaning
+- **Given:** a one-device bundle with no changes; one with changes; a 3-device bundle where one device fails precheck; a 3-device bundle where all three fail precheck; a one-device bundle blocked by drift
+- **When:** gleip plan on each
+- **Then:** no changes and changes both give 0, and the JSON summary says has_changes false or true; one device failing precheck gives 1; all failing gives 2; the drift-blocked device gives 4; zero write requests in every run
+- **Notes:** several devices with only some blocked by drift follow ACC-EXE-014 (exit 1); the code when every device of a multi-device bundle is blocked is not yet defined
 - **Features:** `executor.plan.exit-codes`
 
 ### ACC-EXE-116: Plan output formats
@@ -1475,8 +1477,8 @@ Phase 3 · level `fake` · **planned**
 Phase 3 · level `fake` · **planned**
 
 - **Given:** the same plan
-- **When:** --output table, json, yaml
-- **Then:** table is readable on a TTY; json and yaml hold the same content and match goldens; json is the default when stdout is not a TTY
+- **When:** gleip plan with --output table, json, yaml, no --output, and an unknown format
+- **Then:** table, json and yaml each match a golden; json and yaml hold the same content; no --output gives table, as in gleip validate; an unknown format exits 3 before any device is contacted
 - **Features:** `executor.plan.formats`
 
 ### ACC-EXE-117: CLI plan and the plan endpoint give the same result
@@ -1494,34 +1496,36 @@ Phase 4 · level `fake` · **planned**
 
 - **Given:** the same bundle as a file, a local folder index, a push body and a GCS object
 - **When:** plan from each
-- **Then:** the same plan from each source
+- **Then:** byte-identical plan JSON from each source, apart from job id, timestamps and any field naming the source
 - **Features:** `executor.plan.sources`
 
 ### ACC-EXE-119: Plan runs the drift check and says what apply would do
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** a drifted device under on_drift block, warn and overwrite
+- **Given:** a drifted device under on_drift block, warn and overwrite; a device with no baseline under on_missing_baseline block and adopt
 - **When:** plan
-- **Then:** the plan shows the drift diff and the outcome apply would have (blocked, warn then apply, overwrite) without writing
+- **Then:** the plan shows the drift diff and the outcome apply would have (blocked_drift; apply with a drift warning; apply over the drift); with no baseline it shows blocked, or the live config that would be adopted; zero write requests and no baseline stored
+- **Notes:** extends ACC-EXE-016, which covers the read-only guarantee for one drifted device
 - **Features:** `executor.plan.drift`, `executor.drift.plan-read-only`
 
 ### ACC-EXE-120: A stale plan is not applied blindly
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** a plan taken, then the device changed before apply
-- **When:** apply referencing the plan id
-- **Then:** apply re-plans; if the new plan differs from the referenced one it refuses with plan_stale and both diffs; a plain apply without a plan id re-plans as normal
+- **Given:** a plan taken for a device with on_drift overwrite; then once with the device left unchanged, and once with the device changed by hand so a new plan would differ
+- **When:** apply referencing the plan id, and a plain apply without a plan id
+- **Then:** on the unchanged device apply re-plans, the plan matches, and exactly the planned steps are written; on the changed device apply refuses with plan_stale and both diffs, with zero write requests; a plain apply re-plans as normal and does not look for a plan id
+- **Notes:** with on_drift block the drift guard answers first (blocked_drift, ACC-EXE-003), so this case uses overwrite
 - **Features:** `executor.plan.stale`
 
 ### ACC-EXE-121: Plan covers many devices without touching other regions
 
 Phase 3 · level `fake` · **planned**
 
-- **Given:** the mock estate bundle
+- **Given:** the mock estate bundle and a recording fake for each of its 5 devices
 - **When:** gleip plan --region us-central1
-- **Then:** plans for the 3 in-region devices, out_of_region for the rest, and no contact with them
+- **Then:** plans for the 3 in-region devices; the other 2 listed as out_of_region with no diff; their fakes receive zero requests
 - **Features:** `executor.plan.multi-device`, `executor.region-filter`
 
 ### ACC-EXE-122: Real devices plan without writes and agree with apply
@@ -1530,7 +1534,7 @@ Phase 10 · level `lab` · **planned**
 
 - **Given:** containerlab Cat8000v, XRd and Nexus 9000v
 - **When:** plan, apply, plan again
-- **Then:** the device config is unchanged by the first plan; apply writes what the plan showed; the last plan is empty
+- **Then:** the device config hash is unchanged by the first plan; the config difference made by apply equals the changes the plan showed; the last plan is empty
 - **Features:** `executor.plan.lab`
 
 ## Apply order
