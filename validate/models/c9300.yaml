@@ -4,12 +4,56 @@ name: catalyst-9300-48p
 models:
   - C9300-48P
 platform: iosxe
-# Not yet checked line by line against the datasheet: findings are warnings.
+# Ports, PoE, stack, scale and license tiers from the Catalyst 9300 data sheet
+# (Tables 2-5, 8, 16). Port names, trains and unsupported features from the
+# other Cisco pages named in notes.
+# Still unverified: no Cisco page states StackWise Virtual support for the
+# C9300 (the checker treats it as unsupported), the C9300-NM-2Y port name
+# differs between two Cisco documents (see notes), the management.gnmi license
+# gate is inferred, and tunnel.dmvpn and security.zone_firewall have no Cisco
+# source yet.
 verified: false
 source:
-  url: ""   # TO DO: cite the Cisco datasheet page used to verify this profile
-  checked: ""
-notes: "Port names and the unsupported-feature list need datasheet and Feature Navigator confirmation for each release."
+  url: "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html"
+  checked: "2026-12-20"
+notes: >-
+  Port names: Catalyst 9300 Hardware Installation Guide, Installing a Network
+  Module (https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html)
+  and Interface and Hardware Components Configuration Guide 17.15.x,
+  Configuring Interface Characteristics and Configuring Ethernet Management
+  Port (https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/int_hw/b_1715_int_and_hw_9300_cg/configuring_interface_characteristics.html).
+  C9300-NM-4M uses TenGigabitEthernet{1-8}/1/{1-4}, inside the C9300-NM-8X
+  rule. C9300-NM-2Y is left out: the installation guide names its ports
+  TwentyFiveGigabitEthernet, the configuration guide TwentyFiveGigE.
+  AppGigabitEthernet1/0/1 (one per C9300, active member only): Programmability
+  Configuration Guide 17.15.x, Application Hosting.
+  PoE: 1440 W is the data sheet maximum (Table 4, limited by 48 ports at
+  30 W); with the default single PWR-C1-715WAC-P it is 437 W, as the 26.1.x
+  and 26.2.x release notes also state.
+  License tiers: data sheet Table 16 (read in a browser 2026-12-20; marks
+  are text): BGP, EIGRP (full), HSRP, IS-IS, IP SLA (full), VRF, MPLS,
+  NETCONF, RESTCONF, gRPC and YANG are Network Advantage only; Essentials
+  keeps Routed Access (EIGRP stub, OSPF up to 1000 routes) and IP SLA
+  Responder, which a disallow list cannot express.
+  Unsupported: IPsec is supported only on Catalyst 9300X (Security
+  Configuration Guide 17.15.x, Configuring IPsec,
+  https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipsec.html).
+  Trains: each train is on the Catalyst 9300 EoS/EoL notice listing
+  (https://www.cisco.com/c/en/us/products/switches/catalyst-9300-series-switches/eos-eol-notice-listing.html)
+  with its Last Date of Support after 2026-12-20: 17.3.x 2027-03-31,
+  17.7.x 2027-07-31, 17.8.x 2027-11-30, 17.9.x 2027-03-31, 17.12.x
+  2028-03-31, 17.13.x 2027-07-31, 17.14.x 2027-11-30, 17.15.x 2029-03-31,
+  17.16.x 2028-06-30, 17.17.x 2029-01-30, 17.18.x 2030-03-30 (ios-xe-17-18-x-eol).
+  26.1.x and 26.2.x have no EoL notice yet; their C9300 release notes list
+  C9300-48P, and the IOS XE Software Lifecycle Support Statement
+  (https://www.cisco.com/c/en/us/products/collateral/ios-nx-os-software/ios-xe-26/bulletin-c25-2378701.html)
+  (updated 2026-04-10) gives every release from 26.1.1 a sustaining support
+  lifetime of 48 months from GA and puts Last Date of Support three years
+  after end of sale; it publishes no calendar date for 26.1 or 26.2, so
+  both are left out until one is published (ADR-0016).
+  Past their Last Date of Support: 16.9.x, 16.12.x, 17.1.x, 17.2.x, 17.4.x, 17.5.x, 17.6.x, 17.10.x, 17.11.x. Cisco recommends
+  17.18.4 and 17.15.6 for C9300 (Recommended Releases page, updated
+  2026-09-04), so no single recommended train is set.
 ports:
   - pattern: "GigabitEthernet{1-8}/0/{1-48}"
     poe: true
@@ -17,13 +61,46 @@ ports:
     module: C9300-NM-8X
   - pattern: "GigabitEthernet{1-8}/1/{1-4}"
     module: C9300-NM-4G
+  - pattern: "FortyGigabitEthernet{1-8}/1/{1-2}"
+    module: C9300-NM-2Q
   - pattern: "GigabitEthernet0/0"
+  - pattern: "AppGigabitEthernet1/0/1"
+poe_budget_watts: 1440
 stack:
   max_members: 8
-  stackwise_virtual: false
+  stackwise_virtual: false   # no Cisco source yet, see the header comment
+licenses:
+  network-essentials:
+    disallow:
+      - routing.bgp
+      - routing.isis
+      - routing.vrf
+      - routing.mpls
+      - routing.ip_sla
+      - fhrp.hsrp
+      - management.netconf
+      - management.restconf
+      - management.gnmi        # inferred: Table 16 names gRPC, not gNMI; confirm in Feature Navigator before verifying
+software:
+  supported:
+    - "17.3.x"
+    - "17.7.x"
+    - "17.8.x"
+    - "17.9.x"
+    - "17.12.x"
+    - "17.13.x"
+    - "17.14.x"
+    - "17.15.x"
+    - "17.16.x"
+    - "17.17.x"
+    - "17.18.x"
 features:
   unsupported:
-    - vpn
-    - tunnel.ipsec-vti
-    - tunnel.dmvpn
-    - security.zone_firewall
+    - vpn                      # IPsec: Catalyst 9300X only (Security Configuration Guide 17.15.x)
+    - tunnel.ipsec-vti         # same source
+    - tunnel.dmvpn             # no Cisco source yet
+    - security.zone_firewall   # no Cisco source yet
+scale:
+  vlans: 4094
+  svis: 1000
+  acl_entries: 5120

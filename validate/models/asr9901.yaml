@@ -4,17 +4,65 @@ name: asr-9901
 models:
   - ASR-9901
 platform: iosxr
+# Not verified: Cisco publishes the 9901 port numbering but no page found
+# gives the IOS XR interface names for those ports, so ports are left out.
+# The four features.unsupported entries have no Cisco source yet.
 verified: false
 source:
-  url: ""   # TO DO: cite the Cisco datasheet page used to verify this profile
-  checked: ""
-ports:
-  - pattern: "TenGigE0/0/0/{0-31}"
-  - pattern: "HundredGigE0/0/0/{0-31}"
-  - pattern: "MgmtEth0/RSP0/CPU0/{0-1}"
+  url: "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/asr-9901-router-eol.html"
+  checked: "2026-12-20"
+notes: >-
+  Hardware: EOL15320 (source.url) sets end of sale 2024-06-15, end of SW
+  maintenance 2028-11-30 and last date of support 2029-06-15, and names
+  IOS XR 25.4.2 as the last 64-bit release for the 9901; earlier releases keep
+  their own end dates. Trains: each listed train has a Cisco IOS XR software
+  EoL bulletin with a last date of support after 2026-12-20
+  (https://www.cisco.com/c/en/us/products/ios-nx-os-software/ios-xr-software/eos-eol-notice-listing.html:
+  7.3 2027-08-31, 7.4 2028-02-29, 7.5 2028-05-31, 7.6 2028-09-30,
+  7.7 2029-01-31, 7.8 2027-05-31, 7.9 2027-09-30, 7.10 2028-02-28,
+  7.11 2028-06-30, 24.1 2028-09-30, 24.2 2028-12-31, 24.3 2029-03-31,
+  24.4 2029-06-30, 25.1 2029-09-30, 25.2 2029-12-31, 25.3 2030-03-31), and
+  ASR 9000 release notes (asr-9000 products-release-notes-list and the
+  ios-xr-software-end-of-sale release notes list). 25.4 has no software EoL
+  bulletin yet, so no Last Date of Support is published for it and 25.4.1
+  and 25.4.2 are left out (ADR-0016), although EOL15320 names 25.4.2 as the
+  last release for this hardware. Not listed: 7.0 and 7.1 (support ended 2026-02-28 and 2026-07-31),
+  7.2 (no ASR 9000 release notes), 6.8 and 6.9 (no Cisco page found saying
+  the 64-bit 9901 runs them), 26.x (after 25.4.2). Recommended 25.2.21 is the
+  ASR 9000 64-bit row of Cisco's recommended-release page, updated
+  2026-07-27
+  (https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xr-software/222669-recommended-releases-for-ios-xr-routers.html).
+  Ports, not modelled: the hardware installation guide
+  (https://www.cisco.com/c/en/us/td/docs/iosxr/asr9000/hardware-install/9001-hig/b-asr9001-hardware-installation-guide/b-asr9001-hardware-installation-guide_chapter_011.html)
+  numbers 42 ports: 0-7 and 34-41 SFP, 8-19 and 22-33 SFP/SFP+, 20-21
+  QSFP28; breakout on port 20 shuts ports 10 and 11, on port 21 ports 24 and
+  25 (chapter_01 of the same guide). MGT LAN 0 is in the XR VM, MGT LAN 1 in
+  the Admin VM. Licensing: the data sheet
+  (https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/datasheet-c78-740540.html,
+  2021-08-15) lists optional SKUs (I-VRF up to 8 VRFs, L3VPN AIP, tunnel RTU,
+  BNG, LI) but no tier-to-feature map, so no license tiers or scale are set.
+software:
+  supported:
+    - "7.3.x"
+    - "7.4.x"
+    - "7.5.x"
+    - "7.6.x"
+    - "7.7.x"
+    - "7.8.x"
+    - "7.9.x"
+    - "7.10.x"
+    - "7.11.x"
+    - "24.1.x"
+    - "24.2.x"
+    - "24.3.x"
+    - "24.4.x"
+    - "25.1.x"
+    - "25.2.x"
+    - "25.3.x"
+  recommended: "25.2.21"
 features:
   unsupported:
-    - layer2
-    - stacking
-    - interface.poe
-    - interface.dot1x
+    - layer2            # no Cisco source yet; switch-style layer2 is also barred on iosxr by the platform rule (CV3002)
+    - stacking          # no Cisco source yet; also barred on iosxr by the platform rule (CV3002)
+    - interface.poe     # no Cisco source yet
+    - interface.dot1x   # no Cisco source yet

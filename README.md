@@ -129,8 +129,10 @@ A test and the depguard lint rule enforce this. Add your own checks with
 
 **Model profiles.** Each profile in `validate/models/` says whether it is
 verified. A verified profile cites its source and check date; its findings are
-errors. An unverified profile's findings are warnings. Today only `frr-10` is
-verified; the Cisco profiles still need their datasheet citations.
+errors. An unverified profile's findings are warnings. Today `frr-10` and
+`nexus-93180yc-fx3` are verified. The other Cisco profiles cite their sources
+but stay unverified; each says in its file what is still unsourced or
+disputed.
 
 ## Develop
 

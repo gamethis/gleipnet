@@ -436,4 +436,12 @@ func TestSampleVersion(t *testing.T) {
 	}
 }
 
+func TestACCVER001(t *testing.T) { versionMatrix(t, platformOf(t, "ACC-VER-001")) }
+
+func TestACCVER002(t *testing.T) { versionMatrix(t, platformOf(t, "ACC-VER-002")) }
+
+func TestACCVER003(t *testing.T) { versionMatrix(t, platformOf(t, "ACC-VER-003")) }
+
+func TestACCVER004(t *testing.T) { versionMatrix(t, platformOf(t, "ACC-VER-004")) }
+
 func TestACCVER005(t *testing.T) { versionMatrix(t, platformOf(t, "ACC-VER-005")) }

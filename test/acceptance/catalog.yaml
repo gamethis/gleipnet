@@ -3821,8 +3821,7 @@ cases:
     then: no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102; the NX-API block gives CV3002; a profile with no trains or no fixture fails
     phase: 2
     level: fake
-    status: planned
-    notes: blocked until the Cisco profiles carry software.supported trains with a cited Last Date of Support, and the fixtures use those trains (ADR-0016 vendor version matrix)
+    status: implemented
     features:
       - versions.validator.iosxe
   - id: ACC-VER-002
@@ -3832,8 +3831,7 @@ cases:
     then: as ACC-VER-001; restconf gives CV3002
     phase: 2
     level: fake
-    status: planned
-    notes: blocked as ACC-VER-001
+    status: implemented
     features:
       - versions.validator.nxos
   - id: ACC-VER-003
@@ -3843,8 +3841,7 @@ cases:
     then: as ACC-VER-001; restconf gives CV3002
     phase: 2
     level: fake
-    status: planned
-    notes: blocked as ACC-VER-001
+    status: implemented
     features:
       - versions.validator.iosxr
   - id: ACC-VER-004
@@ -3854,8 +3851,8 @@ cases:
     then: as ACC-VER-001; restconf gives CV3002
     phase: 2
     level: fake
-    status: planned
-    notes: blocked as ACC-VER-001; rebuild suffixes such as 15.2(7)E9 already match train 15.2(7)E (GN-5)
+    status: implemented
+    notes: rebuild suffixes such as 15.2(7)E9 match train 15.2(7)E (GN-5)
     features:
       - versions.validator.ios
   - id: ACC-VER-005

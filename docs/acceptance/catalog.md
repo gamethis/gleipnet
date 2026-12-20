@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 446 cases: 25 implemented, 421 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 446 cases: 29 implemented, 417 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -187,42 +187,39 @@ Phase 1 · level `fake` · **implemented** · `TestACCVER007`
 
 ### ACC-VER-001: IOS XE validates at every supported train
 
-Phase 2 · level `fake` · **planned**
+Phase 2 · level `fake` · **implemented** · `TestACCVER001`
 
 - **Given:** each IOS XE model profile with its software.supported trains, and a valid fixture holding that model
 - **When:** validate the fixture at each train, at 0.0.1, and with an NX-API block added
 - **Then:** no CV5102 on target.software_version and no other issue changes at any supported train; 0.0.1 gives CV5102; the NX-API block gives CV3002; a profile with no trains or no fixture fails
-- **Notes:** blocked until the Cisco profiles carry software.supported trains with a cited Last Date of Support, and the fixtures use those trains (ADR-0016 vendor version matrix)
 - **Features:** `versions.validator.iosxe`
 
 ### ACC-VER-002: NX-OS validates at every supported train
 
-Phase 2 · level `fake` · **planned**
+Phase 2 · level `fake` · **implemented** · `TestACCVER002`
 
 - **Given:** each NX-OS model profile with its trains, and a valid fixture holding that model
 - **When:** validate at each train, at 0.0.1, and with restconf turned on
 - **Then:** as ACC-VER-001; restconf gives CV3002
-- **Notes:** blocked as ACC-VER-001
 - **Features:** `versions.validator.nxos`
 
 ### ACC-VER-003: IOS XR validates at every supported train
 
-Phase 2 · level `fake` · **planned**
+Phase 2 · level `fake` · **implemented** · `TestACCVER003`
 
 - **Given:** each IOS XR model profile with its trains, and a valid fixture holding that model
 - **When:** validate at each train, at 0.0.1, and with restconf turned on
 - **Then:** as ACC-VER-001; restconf gives CV3002
-- **Notes:** blocked as ACC-VER-001
 - **Features:** `versions.validator.iosxr`
 
 ### ACC-VER-004: Classic IOS validates at every supported train
 
-Phase 2 · level `fake` · **planned**
+Phase 2 · level `fake` · **implemented** · `TestACCVER004`
 
 - **Given:** each classic IOS model profile with its trains, and a valid fixture holding that model
 - **When:** validate at each train, at 0.0.1, and with restconf turned on
 - **Then:** as ACC-VER-001; restconf gives CV3002
-- **Notes:** blocked as ACC-VER-001; rebuild suffixes such as 15.2(7)E9 already match train 15.2(7)E (GN-5)
+- **Notes:** rebuild suffixes such as 15.2(7)E9 match train 15.2(7)E (GN-5)
 - **Features:** `versions.validator.ios`
 
 ### ACC-VER-005: FRR validates at every supported train

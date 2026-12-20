@@ -25,7 +25,7 @@ devices:
       model: N9K-C93180YC-FX3
       model_profile: nexus-93180yc-fx3
       platform: nxos
-      profile_verified: false
+      profile_verified: true
       region: us-central1
       resolved_sha256: 156c9493c8d7fad729d8d2cca84dd0eb2cbdf614452f22b22417ee1f0e0e06ef
       warnings: 0
