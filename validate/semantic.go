@@ -3,6 +3,7 @@ package validate
 import (
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/gamethis/gleipnet/platform"
@@ -18,12 +19,9 @@ func checkSemantic(c *Context, i int, emit emitter) {
 
 	if in.Layer2 != nil {
 		for j, v := range in.Layer2.VLANs.Items {
-			for _, r := range desc.ReservedVLANs {
-				if r.Contains(v.ID) {
-					emit(CodeVLAN, SeverityError, fmt.Sprintf("intent.layer2.vlans[%d].id", j),
-						"VLAN %d is reserved on %s", v.ID, plat)
-					break
-				}
+			if slices.ContainsFunc(desc.ReservedVLANs, func(r platform.VLANRange) bool { return r.Contains(v.ID) }) {
+				emit(CodeVLAN, SeverityError, fmt.Sprintf("intent.layer2.vlans[%d].id", j),
+					"VLAN %d is reserved on %s", v.ID, plat)
 			}
 		}
 	}

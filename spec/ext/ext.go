@@ -10,7 +10,10 @@
 // It depends only on the standard library.
 package ext
 
-import "fmt"
+import (
+	"strconv"
+	"strings"
+)
 
 // Vendor is one entry of the index.
 type Vendor struct {
@@ -86,8 +89,9 @@ func (v Vendor) Package(platform string) string {
 
 // InBlock reports whether code is one of the vendor's rule codes.
 func (v Vendor) InBlock(code string) bool {
-	var n int
-	if _, err := fmt.Sscanf(code, "CV%d", &n); err != nil || code != fmt.Sprintf("CV%d", n) {
+	digits, ok := strings.CutPrefix(code, "CV")
+	n, err := strconv.Atoi(digits)
+	if !ok || err != nil || len(digits) != 4 {
 		return false
 	}
 	for _, base := range []int{2500, 3500} {

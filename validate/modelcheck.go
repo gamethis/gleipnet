@@ -144,10 +144,11 @@ func checkPorts(d spec.ResolvedDevice, p *ModelProfile, sev Severity, note strin
 	if len(p.ports) == 0 {
 		return
 	}
+	desc, _ := lookupPlatform(d.Target.Platform)
 	watts := 0
 	for j, ifc := range d.Intent.Interfaces.Items {
 		name, _, _ := strings.Cut(ifc.Name, ".")
-		if IsVirtualInterface(d.Target.Platform, name) {
+		if desc.VirtualInterface != nil && desc.VirtualInterface.MatchString(name) {
 			continue
 		}
 		path := fmt.Sprintf("intent.interfaces[%d]", j)

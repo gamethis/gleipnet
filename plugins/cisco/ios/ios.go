@@ -18,7 +18,6 @@ var models embed.FS
 // Descriptor is what the validator knows about Cisco IOS.
 func Descriptor() platform.Descriptor {
 	d := ciscoplat.Descriptor(Name, "Cisco IOS", ciscoplat.IOS, ciscoplat.IfXE, ciscoplat.Sub(models))
-	d.BuiltinVRFs = []string{"default"}
 	// VLANs 1002-1005 are the legacy FDDI and Token Ring defaults.
 	d.ReservedVLANs = []platform.VLANRange{{Low: 1002, High: 1005}}
 	d.GoodInterfaceNames = []string{"GigabitEthernet0/1", "FastEthernet0/1", "Vlan1", "Port-channel1"}

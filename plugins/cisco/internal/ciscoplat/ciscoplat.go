@@ -5,7 +5,9 @@ package ciscoplat
 
 import (
 	"io/fs"
+	"maps"
 	"regexp"
+	"slices"
 
 	"github.com/gamethis/gleipnet/platform"
 )
@@ -129,7 +131,7 @@ var transports = map[string]int{
 // Transports lists the transports of the platform bit, sorted.
 func Transports(bit int) []string {
 	var out []string
-	for _, t := range []string{"gnmi", "netconf", "nxapi-cli", "nxapi-rest", "restconf", "sshcli"} {
+	for _, t := range slices.Sorted(maps.Keys(transports)) {
 		if transports[t]&bit != 0 {
 			out = append(out, t)
 		}

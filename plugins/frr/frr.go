@@ -61,9 +61,9 @@ func Descriptor() platform.Descriptor {
 		BadInterfaceNames:  []string{"GigabitEthernet0/0/1", "averyverylongname0", "1eth", "eth 0"},
 		Transports:         []string{"vtysh"},
 		BuiltinVRFs:        []string{"default"},
-		// Scope full owns only frr.conf; SSH and users live on the host.
-		Lockout: nil,
-		Models:  sub,
+		// No Lockout: scope full owns only frr.conf; SSH and users live on
+		// the host.
+		Models: sub,
 	}
 }
 
