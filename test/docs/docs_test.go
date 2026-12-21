@@ -12,7 +12,7 @@
 //	  the next fenced block must equal stdout then stderr of that command,
 //	  run from the repo root with no GLEIP_* variables; leading KEY=VALUE
 //	  words set environment variables. The binary carries the test's own
-//	  validate.Version, and output shows it as testutil.VersionPlaceholder,
+//	  validate.Version, and output shows it as vX.Y.Z,
 //	  so pages never hold a version string (ADR-0057).
 //
 // Regenerate after an intended change: task docs:update
@@ -26,6 +26,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -35,9 +36,6 @@ import (
 	"github.com/gamethis/gleipnet/internal/testutil"
 	"github.com/gamethis/gleipnet/validate"
 )
-
-// update rewrites demo outputs and generated pages (-update, from testutil).
-var update = testutil.Update
 
 var bin string
 
@@ -52,7 +50,7 @@ func TestMain(m *testing.M) {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	stamp := "-X github.com/gamethis/gleipnet/validate.Version=" + validate.Version
+	stamp := "-X " + reflect.TypeFor[validate.Context]().PkgPath() + ".Version=" + validate.Version
 	build := exec.Command("go", "build", "-ldflags", stamp, "-o", bin, "./cmd/gleip")
 	build.Dir = root()
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
@@ -144,7 +142,7 @@ func checkPage(t *testing.T, path string) int {
 		if got == want {
 			continue
 		}
-		if *update {
+		if *testutil.Update {
 			repl := strings.Split(want, "\n")
 			lines = append(lines[:start], append(repl, lines[end:]...)...)
 			changed = true
@@ -215,7 +213,7 @@ func run(t *testing.T, cmdline string) (string, int) {
 func TestRulesPage(t *testing.T) {
 	got := renderRules()
 	path := filepath.Join(root(), "docs", "reference", "rules.md")
-	if *update {
+	if *testutil.Update {
 		if err := os.WriteFile(path, got, 0o644); err != nil {
 			t.Fatal(err)
 		}

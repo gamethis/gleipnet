@@ -43,21 +43,21 @@ func Fixture(t testing.TB, parts ...string) []byte {
 	return b
 }
 
-// VersionPlaceholder stands for validate.Version in goldens and docs output.
+// versionPlaceholder stands for validate.Version in goldens and docs output.
 // Committed files carry no version string, so a release that changes
 // validate.Version leaves them true (ADR-0057).
-const VersionPlaceholder = "vX.Y.Z"
+const versionPlaceholder = "vX.Y.Z"
 
-// Unversion replaces every validate.Version in b with VersionPlaceholder.
+// Unversion replaces every validate.Version in b with versionPlaceholder.
 func Unversion(b []byte) []byte {
 	if validate.Version == "" {
 		return b
 	}
-	return bytes.ReplaceAll(b, []byte(validate.Version), []byte(VersionPlaceholder))
+	return bytes.ReplaceAll(b, []byte(validate.Version), []byte(versionPlaceholder))
 }
 
 // Golden compares got with testdata/golden/name, or rewrites it with -update.
-// Both see got with the version replaced by VersionPlaceholder.
+// Both see got with the version replaced by versionPlaceholder.
 func Golden(t testing.TB, name string, got []byte) {
 	t.Helper()
 	got = Unversion(got)
