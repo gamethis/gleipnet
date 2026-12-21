@@ -50,10 +50,11 @@ notes: >-
   The scale values are the scalability guides' verified limits for this
   SKU and release, not the data sheet's hardware figures.
   VLANs are 3967 in RPVST mode, and in MST mode in the 10.x guides. VRFs 1000. BGP neighbors are 1024,
-  IPv4 and IPv6 combined. SVIs 510. Static routes are left out: the guides
-  give 8000 IPv4 and 8000 IPv6 as separate rows in 10.x and one 8000 row
-  in 9.3(16), so there is no single limit for the combined count the
-  checker uses.
+  IPv4 and IPv6 combined. SVIs 510. Static routes: the 10.x guides give 8000 IPv4 and 8000 IPv6
+  as separate rows, set per family; 9.3(16) has one 8000 row that does not
+  say which family, and no limit is set for the combined count.
+  Port-channels 512: the data sheet; the scalability guides give 511 only in
+  a row that includes FEX, with no standalone FX3 row.
   The data sheet's hardware figures differ: 4096 VLANs and 16,000 VRFs.
 ports:
   - pattern: "Ethernet1/{1-54}"
@@ -78,3 +79,6 @@ scale:
   vrfs: 1000
   bgp_neighbors: 1024
   svis: 510
+  static_routes_ipv4: 8000
+  static_routes_ipv6: 8000
+  port_channels: 512

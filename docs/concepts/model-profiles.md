@@ -46,8 +46,12 @@ unsupported, `vpn.ipsec` is unsupported too.
 ## Smart limits
 
 Scale checks count objects in the resolved intent: VLANs, interfaces, SVIs,
-port-channels, tunnels, VRFs, static routes, OSPF processes, BGP neighbors,
-ACLs, ACL entries, local users and stack members.
+port-channels, tunnels, VRFs, static routes (all, and IPv4 and IPv6
+separately), OSPF processes, BGP neighbors, ACLs, ACL entries, local users
+and stack members. The profile's `scale` keys are `vlans`, `interfaces`,
+`svis`, `port_channels`, `tunnels`, `vrfs`, `static_routes`,
+`static_routes_ipv4`, `static_routes_ipv6`, `ospf_processes`,
+`bgp_neighbors`, `acls`, `acl_entries`, `local_users` and `stack_members`.
 
 - Above the limit: CV5104 at the profile's severity.
 - At 80% of the limit or more: CV5104 as a warning, so you see the edge
