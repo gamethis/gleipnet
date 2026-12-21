@@ -11,7 +11,9 @@
 //	<!-- demo-run: validate -f demo/01-single-switch.yaml --output table | exit 0 -->
 //	  the next fenced block must equal stdout then stderr of that command,
 //	  run from the repo root with no GLEIP_* variables; leading KEY=VALUE
-//	  words set environment variables.
+//	  words set environment variables. The binary carries the test's own
+//	  validate.Version, and output shows it as testutil.VersionPlaceholder,
+//	  so pages never hold a version string (ADR-0057).
 //
 // Regenerate after an intended change: task docs:update
 package docs
@@ -30,10 +32,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gamethis/gleipnet/internal/testutil"
 	"github.com/gamethis/gleipnet/validate"
 )
 
-var update = flag.Bool("update", false, "rewrite demo outputs and generated pages")
+// update rewrites demo outputs and generated pages (-update, from testutil).
+var update = testutil.Update
 
 var bin string
 
@@ -48,7 +52,8 @@ func TestMain(m *testing.M) {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	build := exec.Command("go", "build", "-o", bin, "./cmd/gleip")
+	stamp := "-X github.com/gamethis/gleipnet/validate.Version=" + validate.Version
+	build := exec.Command("go", "build", "-ldflags", stamp, "-o", bin, "./cmd/gleip")
 	build.Dir = root()
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
@@ -203,7 +208,7 @@ func run(t *testing.T, cmdline string) (string, int) {
 	} else if err != nil {
 		t.Fatalf("run %q: %v", cmdline, err)
 	}
-	return out.String() + errb.String(), code
+	return string(testutil.Unversion([]byte(out.String() + errb.String()))), code
 }
 
 // TestRulesPage keeps docs/reference/rules.md equal to validate.Rules().

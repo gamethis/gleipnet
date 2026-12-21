@@ -873,7 +873,9 @@ was not created. Acceptance and container tests do that job.
   phase.
 - `task ci` today runs: fmt check, proto lint, generated-file check, proto
   breaking changes, vet, lint, vuln, apidiff, `test:all` (unit, acceptance,
-  docs, importer, fuzz), race, the coverage gate and the static build check.
+  docs, importer, fuzz), `test:version` (every test again with a
+  non-default `validate.Version`), race, the coverage gate and the static
+  build check.
 - Git hooks, installed by `task setup`, live in `.githooks/`. The plan had a
   pre-commit hook for `fmt:check vet lint test` and a pre-push hook for
   `task ci`. ADR-0018 and ADR-0052 add a `commit-msg` hook for conventional

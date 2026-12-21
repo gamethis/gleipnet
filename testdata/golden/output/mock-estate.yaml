@@ -60,5 +60,5 @@ region: us-west1
 schema_version: v1
 strict: false
 valid: true
-validator_version: v0.1.0-dev
+validator_version: vX.Y.Z
 warnings: 1
