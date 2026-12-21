@@ -1,4 +1,4 @@
-# Pinned test copy of validate/models/frr-10.yaml (ACC-VER-006: no train has SRv6).
+# Pinned test copy of plugins/frr/models/frr-10.yaml (ACC-VER-006: no train has SRv6).
 # The supported list is fixed on purpose: it must not follow the real profile.
 apiVersion: gleipnet/v1
 kind: ModelProfile

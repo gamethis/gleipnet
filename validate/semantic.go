@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"strings"
 
+	"github.com/gamethis/gleipnet/platform"
 	"github.com/gamethis/gleipnet/spec"
 )
 
@@ -13,12 +14,16 @@ func checkSemantic(c *Context, i int, emit emitter) {
 	d := c.Devices[i]
 	in := d.Intent
 	plat := d.Target.Platform
+	desc, _ := lookupPlatform(plat)
 
-	if in.Layer2 != nil && (plat == "iosxe" || plat == "ios") {
+	if in.Layer2 != nil {
 		for j, v := range in.Layer2.VLANs.Items {
-			if v.ID >= 1002 && v.ID <= 1005 {
-				emit(CodeVLAN, SeverityError, fmt.Sprintf("intent.layer2.vlans[%d].id", j),
-					"VLAN %d is reserved on %s", v.ID, plat)
+			for _, r := range desc.ReservedVLANs {
+				if r.Contains(v.ID) {
+					emit(CodeVLAN, SeverityError, fmt.Sprintf("intent.layer2.vlans[%d].id", j),
+						"VLAN %d is reserved on %s", v.ID, plat)
+					break
+				}
 			}
 		}
 	}
@@ -94,17 +99,25 @@ func checkSemantic(c *Context, i int, emit emitter) {
 		checkBGP(r.BGP, emit)
 	}
 
-	// On FRR, scope full owns only frr.conf; SSH and users live on the host.
-	if in.Scope == "full" && d.Target.Platform != PlatformFRR {
+	// The platform says what scope full must keep. On FRR it owns only
+	// frr.conf; SSH and users live on the host, so it lists nothing.
+	if in.Scope == "full" && len(desc.Lockout) > 0 {
 		var missing []string
-		if in.Management == nil || in.Management.SSH == nil {
-			missing = append(missing, "management.ssh")
-		}
-		if in.AAA == nil || in.AAA.Users.Len() == 0 {
-			missing = append(missing, "aaa.users")
-		}
-		if !hasAddress(in, d.Target.MgmtAddress) {
-			missing = append(missing, "an interface with mgmt_address "+d.Target.MgmtAddress)
+		for _, need := range desc.Lockout {
+			switch need {
+			case platform.LockoutSSH:
+				if in.Management == nil || in.Management.SSH == nil {
+					missing = append(missing, "management.ssh")
+				}
+			case platform.LockoutUsers:
+				if in.AAA == nil || in.AAA.Users.Len() == 0 {
+					missing = append(missing, "aaa.users")
+				}
+			case platform.LockoutMgmtInterface:
+				if !hasAddress(in, d.Target.MgmtAddress) {
+					missing = append(missing, "an interface with mgmt_address "+d.Target.MgmtAddress)
+				}
+			}
 		}
 		if len(missing) > 0 {
 			emit(CodeLockout, SeverityWarning, "intent.scope",

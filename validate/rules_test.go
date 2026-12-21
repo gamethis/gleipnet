@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/gamethis/gleipnet/platform"
 )
 
 // dev builds a one-device document. target overrides go in extra.
@@ -170,11 +172,11 @@ func TestPlatformRules(t *testing.T) {
 	if ValidInterfaceName("junos", "ge-0/0/0") {
 		t.Fatal("unknown platform must not match")
 	}
-	if names := FeatureNames(); len(names) < 40 || names[0] > names[1] {
-		t.Fatalf("FeatureNames = %v", names)
+	if got := availableOn("native.cli"); got != "iosxe, nxos, iosxr, ios, frr" {
+		t.Fatal(got)
 	}
-	if platformList(all) != "iosxe, nxos, iosxr, ios, frr" {
-		t.Fatal(platformList(all))
+	if got := availableOn("no.such.feature"); got != "none" {
+		t.Fatal(got)
 	}
 }
 
@@ -214,7 +216,7 @@ native: {yang: [{path: /a, op: merge}], nxapi: [{dn: sys}], cli: [x]}`)
 	for _, u := range Features(cs) {
 		got[u.Feature] = true
 	}
-	for _, f := range FeatureNames() {
+	for _, f := range platform.FeatureNames() {
 		if !got[f] && f != "tunnel.gre" && f != "tunnel.ipsec-vti" && f != "tunnel.dmvpn" {
 			t.Errorf("feature %s never detected", f)
 		}

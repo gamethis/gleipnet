@@ -1035,16 +1035,16 @@ unverified.
 > - Changed by [ADR-0036](adr/0036-yang-paths-and-version-tags-in-proto.md): minimum versions per field move onto the proto
 >   options, in time.
 
-Profiles live in
-[`validate/models/`](https://github.com/gamethis/gleipnet/tree/main/validate/models),
-not in `spec/models/` as the plan said. They are embedded in the binary.
+Profiles live with each platform's plugin, such as
+[`plugins/cisco/iosxe/models/`](https://github.com/gamethis/gleipnet/tree/main/plugins/cisco/iosxe/models)
+(ADR-0056), not in `spec/models/` as the plan said. They are embedded in the binary.
 Importers can replace or extend them with `validate.WithModelCatalog(fs.FS)`;
 the CLI takes `--model-catalog`. One file per model family. A file names the
 SKUs it covers, its platform and its source, and can list real port names,
 stack limits, license tiers, supported software, unsupported features and
 scale limits. See
 [model profiles](concepts/model-profiles.md) for the format, and
-[`validate/models/c9300.yaml`](https://github.com/gamethis/gleipnet/blob/main/validate/models/c9300.yaml)
+[`plugins/cisco/iosxe/models/c9300.yaml`](https://github.com/gamethis/gleipnet/blob/main/plugins/cisco/iosxe/models/c9300.yaml)
 for an example.
 
 The plan's example numbers were placeholders, not checked facts. They are

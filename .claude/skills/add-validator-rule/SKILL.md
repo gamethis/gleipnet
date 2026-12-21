@@ -11,7 +11,7 @@ description: Add or change a gleip validator rule (CV codes) — choose the code
 | --- | --- | --- | --- |
 | 1 Schema | CV1xxx | `spec/load.go` | structure, types, required, unknown keys |
 | 2 Semantic | CV2001+ | `validate/fields.go`, `semantic.go`, `refs.go` | values and references inside one device |
-| 3 Platform | CV3xxx | `validate/platform.go`, `features.go` | what the OS family supports |
+| 3 Platform | CV3xxx | `validate/platform.go`, `features.go`; per-platform data in `plugins/` | what the OS family supports |
 | 4 Cross-device | CV4xxx | `validate/crossdevice.go` | consistency between devices |
 | 5 Model | CV51xx | `validate/modelcheck.go` | model profile limits (ADR-0007) |
 

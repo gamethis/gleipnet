@@ -48,9 +48,10 @@ reused or renumbered. See [rules and layers](../concepts/rules-and-layers.md).
 | Code | Severity | Meaning |
 | --- | --- | --- |
 | `CV3001` | error | controller-mode device; configure it through SD-WAN Manager |
-| `CV3002` | error | feature not available on this platform |
+| `CV3002` | error | feature not available on this platform, or not answered by its plugin |
 | `CV3003` | error | interface name invalid for this platform |
 | `CV3005` | error | transport not available on this platform |
+| `CV3007` | error | platform not in this build; import its plugin or build with its vendor |
 
 ## Layer 4: cross-device
 

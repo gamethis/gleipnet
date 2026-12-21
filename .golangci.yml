@@ -18,18 +18,31 @@ linters:
     depguard:
       rules:
         public-library:
-          # spec and validate are imported by other applications: keep them
-          # to the standard library and yaml.v3 (see validate/deps_test.go).
+          # spec, validate and platform are imported by other applications
+          # and by vendor plugins: keep them to the standard library and
+          # yaml.v3 (see validate/deps_test.go, ADR-0056).
           list-mode: strict
           files:
-            - "**/spec/*.go"
-            - "**/validate/*.go"
+            - "**/spec/**/*.go"
+            - "**/validate/**/*.go"
+            - "**/platform/**/*.go"
             - "!$test"
           allow:
             - $gostd
             - gopkg.in/yaml.v3
             - github.com/gamethis/gleipnet/spec
             - github.com/gamethis/gleipnet/validate
+            - github.com/gamethis/gleipnet/platform
+        vendor-boundary:
+          # A vendor plugin imports only the public packages, never internal/
+          # (ADR-0056 section 1). The compiler allows it while the plugin
+          # sits under this module's path, so lint must not.
+          list-mode: lax
+          files:
+            - "**/plugins/**/*.go"
+          deny:
+            - pkg: github.com/gamethis/gleipnet/internal
+              desc: vendor plugins import only spec, validate/rule and platform (ADR-0056)
     errcheck:
       exclude-functions:
         # writes to buffers and tabwriters; the final Flush/Write error is checked

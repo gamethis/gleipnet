@@ -118,16 +118,25 @@ defaults.
 ## Use the validator as a library
 
 ```go
+import _ "github.com/gamethis/gleipnet/plugins/defaults" // Cisco and FRR
+
 rep := validate.ValidateBytes(ctx, yamlBytes, validate.WithRegion("us-central1"))
 if !rep.Valid { for _, is := range rep.Issues { fmt.Println(is.Code, is.Path, is.Message) } }
 ```
 
-`spec` and `validate` import only the standard library and `gopkg.in/yaml.v3`.
-A test and the depguard lint rule enforce this. Add your own checks with
-`validate.WithRules`. Supply your own model profiles with
+Vendor platforms are plugins (ADR-0056). Import `plugins/defaults` for
+Cisco and FRR, or a single platform package such as `plugins/cisco/iosxe`.
+A device whose platform no imported plugin registers fails with CV3007,
+"platform not in this build"; it never passes.
+
+`spec`, `validate` and `platform` import only the standard library and
+`gopkg.in/yaml.v3`. A test and the depguard lint rule enforce this. Add your
+own checks with `validate.WithRules`. Supply your own model profiles with
 `validate.WithModelCatalog`.
 
-**Model profiles.** Each profile in `validate/models/` says whether it is
+**Model profiles.** Each platform plugin ships its profiles, in
+`plugins/<vendor>/<platform>/models/` (`plugins/frr/models/` for FRR). Each
+profile says whether it is
 verified. A verified profile cites its source and check date; its findings are
 errors. An unverified profile's findings are warnings. Today `frr-10` and
 `nexus-93180yc-fx3` are verified. The other Cisco profiles cite their sources

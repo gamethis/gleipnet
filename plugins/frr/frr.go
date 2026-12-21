@@ -1,0 +1,70 @@
+// Package frr registers the FRR platform ("frr", ADR-0046): routing
+// configuration only, on a Linux host. Import it for its side effect:
+// import _ "github.com/gamethis/gleipnet/plugins/frr".
+package frr
+
+import (
+	"embed"
+	"io/fs"
+	"regexp"
+
+	"github.com/gamethis/gleipnet/platform"
+)
+
+// Name is the platform value.
+const Name = "frr"
+
+//go:embed models/*.yaml
+var models embed.FS
+
+// supported lists the core features FRR runs. Every other core feature is
+// answered "not supported": the host owns it, or FRR has no equivalent.
+var supported = map[string]bool{
+	"interface.subinterface":       true,
+	"fhrp.vrrp":                    true,
+	"routing.vrf":                  true,
+	"routing.ospf":                 true,
+	"routing.ospfv3":               true,
+	"routing.eigrp":                true,
+	"routing.isis":                 true,
+	"routing.bgp":                  true,
+	"routing.bgp.evpn":             true,
+	"routing.pbr":                  true,
+	"routing.mpls":                 true,
+	"routing.segment_routing":      true,
+	"routing.segment_routing.srv6": true,
+	"routing.segment_routing.srv6.static_sids": true, // static-sids, 10.3+ (ADR-0027)
+	"routing.segment_routing.srv6.ua":          true, // uA, 10.4+
+	"routing.multicast":                        true,
+	"native.cli":                               true,
+}
+
+// ifName is a Linux interface name: at most 15 characters, no "/" or spaces.
+var ifName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.:-]{0,14}$`)
+
+// Descriptor is what the validator knows about FRR.
+func Descriptor() platform.Descriptor {
+	features := map[string]bool{}
+	for _, f := range platform.FeatureNames() {
+		features[f] = supported[f]
+	}
+	sub, err := fs.Sub(models, "models")
+	if err != nil {
+		panic(err) // fs.Sub fails only on an invalid path name
+	}
+	return platform.Descriptor{
+		Name:               Name,
+		DisplayName:        "FRR",
+		Features:           features,
+		InterfaceName:      ifName,
+		GoodInterfaceNames: []string{"eth0", "swp1", "bond0.100", "lo", "vrf-blue", "enp3s0f1"},
+		BadInterfaceNames:  []string{"GigabitEthernet0/0/1", "averyverylongname0", "1eth", "eth 0"},
+		Transports:         []string{"vtysh"},
+		BuiltinVRFs:        []string{"default"},
+		// Scope full owns only frr.conf; SSH and users live on the host.
+		Lockout: nil,
+		Models:  sub,
+	}
+}
+
+func init() { platform.Register(Descriptor()) }

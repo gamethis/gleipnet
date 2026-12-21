@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/gamethis/gleipnet/internal/cli"
+	_ "github.com/gamethis/gleipnet/plugins/defaults" // Cisco and FRR (ADR-0056)
 )
 
 func main() {

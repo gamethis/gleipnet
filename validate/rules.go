@@ -3,6 +3,8 @@ package validate
 import (
 	"context"
 	"fmt"
+
+	"github.com/gamethis/gleipnet/validate/rule"
 )
 
 // Issue codes. Layer 1 (CV1xxx) codes are defined in package spec.
@@ -31,6 +33,7 @@ const (
 	CodePlatformFeature = "CV3002" // feature not available on platform
 	CodeInterfaceName   = "CV3003" // interface name invalid for platform
 	CodeTransport       = "CV3005" // transport not available on platform
+	CodeNotInBuild      = "CV3007" // known platform no plugin registered in this build
 
 	CodeDupDevice        = "CV4001" // device name used twice
 	CodeDupMgmt          = "CV4002" // management address used twice
@@ -53,62 +56,58 @@ const (
 )
 
 // RuleInfo documents one issue code.
-type RuleInfo struct {
-	Code     string   `json:"code"`
-	Layer    int      `json:"layer"`
-	Severity Severity `json:"severity"`
-	Summary  string   `json:"summary"`
-}
+type RuleInfo = rule.Info
 
 // Rules returns the catalog of built-in issue codes.
 func Rules() []RuleInfo {
 	e, w := SeverityError, SeverityWarning
 	return []RuleInfo{
-		{"CV1001", 1, e, "YAML or JSON syntax error"},
-		{"CV1002", 1, e, "unknown field"},
-		{"CV1003", 1, e, "wrong value type"},
-		{"CV1004", 1, e, "value not in allowed set"},
-		{"CV1005", 1, e, "required field missing"},
-		{"CV1006", 1, e, "unsupported apiVersion or kind"},
-		{"CV1007", 1, e, "duplicate key in mapping"},
-		{CodeAddress, 2, e, "invalid IP address, CIDR or prefix"},
-		{CodeVLAN, 2, e, "VLAN out of range 1-4094 or reserved"},
-		{CodeDuplicate, 2, e, "duplicate entry in a list"},
-		{CodeSecretLiteral, 2, e, "secret must be a reference (env://, file://, vault://, gsm://)"},
-		{CodeSecretUnresolved, 2, e, "captured secret placeholder not replaced by a reference"},
-		{CodeUndefinedGroup, 2, e, "device uses an undefined group"},
-		{CodeSwitchportRouted, 2, e, "switchport and routed settings on one interface"},
-		{CodeUndefinedRef, 2, e, "reference to an undefined object"},
-		{CodeBGP, 2, e, "invalid BGP setting"},
-		{CodeLockout, 2, w, "scope full without management access config"},
-		{CodeNativeCLI, 2, w, "raw CLI has best-effort idempotency"},
-		{CodeFormat, 2, e, "invalid hostname, MAC, VLAN list or version"},
-		{CodeFHRPSubnet, 2, e, "HSRP/VRRP virtual IP outside interface subnet"},
-		{CodeTunnel, 2, e, "tunnel settings incomplete"},
-		{CodeFirmware, 2, w, "firmware target same as or older than running version"},
-		{CodeOverlap, 2, e, "two interfaces in the same subnet and VRF"},
-		{CodeSRv6, 2, e, "SRv6 locator or static SID invalid"},
-		{CodeControllerMode, 3, e, "controller-mode device; configure it through SD-WAN Manager"},
-		{CodePlatformFeature, 3, e, "feature not available on this platform"},
-		{CodeInterfaceName, 3, e, "interface name invalid for this platform"},
-		{CodeTransport, 3, e, "transport not available on this platform"},
-		{CodeDupDevice, 4, e, "device name used more than once"},
-		{CodeDupMgmt, 4, e, "management address used more than once"},
-		{CodeDupHostname, 4, e, "hostname used more than once"},
-		{CodeDupRouterID, 4, e, "router ID used more than once"},
-		{CodeDupAddress, 4, e, "interface address used on more than one device"},
-		{CodeLinkMismatch, 4, e, "link ends disagree on prefix length"},
-		{CodeBGPNotReciprocal, 4, w, "iBGP peer has no session back"},
-		{CodeBGPRemoteAS, 4, e, "eBGP remote-as differs from the peer's ASN"},
-		{CodeTunnelPeer, 4, w, "tunnel destination device has no tunnel back"},
-		{CodeModelFeature, 5, e, "model cannot run this feature (warning if profile unverified)"},
-		{CodeModelFirmware, 5, e, "firmware not supported, not recommended, or below a feature's minimum; with no software version declared, a feature on only some supported trains (warning if profile unverified)"},
-		{CodeModelPort, 5, e, "port does not exist on this model (warning if profile unverified)"},
-		{CodeModelScale, 5, e, "scale limit exceeded; warning at 80% or if profile unverified"},
-		{CodeModelLicense, 5, e, "license tier disallows feature (warning if profile unverified)"},
-		{CodeModelPoE, 5, e, "PoE budget exceeded (warning if profile unverified)"},
-		{CodeModelUnknown, 5, w, "no model profile; only platform checks applied"},
-		{CodeModelCatalog, 5, e, "model catalog file invalid"},
+		{Code: "CV1001", Layer: 1, Severity: e, Summary: "YAML or JSON syntax error"},
+		{Code: "CV1002", Layer: 1, Severity: e, Summary: "unknown field"},
+		{Code: "CV1003", Layer: 1, Severity: e, Summary: "wrong value type"},
+		{Code: "CV1004", Layer: 1, Severity: e, Summary: "value not in allowed set"},
+		{Code: "CV1005", Layer: 1, Severity: e, Summary: "required field missing"},
+		{Code: "CV1006", Layer: 1, Severity: e, Summary: "unsupported apiVersion or kind"},
+		{Code: "CV1007", Layer: 1, Severity: e, Summary: "duplicate key in mapping"},
+		{Code: CodeAddress, Layer: 2, Severity: e, Summary: "invalid IP address, CIDR or prefix"},
+		{Code: CodeVLAN, Layer: 2, Severity: e, Summary: "VLAN out of range 1-4094 or reserved"},
+		{Code: CodeDuplicate, Layer: 2, Severity: e, Summary: "duplicate entry in a list"},
+		{Code: CodeSecretLiteral, Layer: 2, Severity: e, Summary: "secret must be a reference (env://, file://, vault://, gsm://)"},
+		{Code: CodeSecretUnresolved, Layer: 2, Severity: e, Summary: "captured secret placeholder not replaced by a reference"},
+		{Code: CodeUndefinedGroup, Layer: 2, Severity: e, Summary: "device uses an undefined group"},
+		{Code: CodeSwitchportRouted, Layer: 2, Severity: e, Summary: "switchport and routed settings on one interface"},
+		{Code: CodeUndefinedRef, Layer: 2, Severity: e, Summary: "reference to an undefined object"},
+		{Code: CodeBGP, Layer: 2, Severity: e, Summary: "invalid BGP setting"},
+		{Code: CodeLockout, Layer: 2, Severity: w, Summary: "scope full without management access config"},
+		{Code: CodeNativeCLI, Layer: 2, Severity: w, Summary: "raw CLI has best-effort idempotency"},
+		{Code: CodeFormat, Layer: 2, Severity: e, Summary: "invalid hostname, MAC, VLAN list or version"},
+		{Code: CodeFHRPSubnet, Layer: 2, Severity: e, Summary: "HSRP/VRRP virtual IP outside interface subnet"},
+		{Code: CodeTunnel, Layer: 2, Severity: e, Summary: "tunnel settings incomplete"},
+		{Code: CodeFirmware, Layer: 2, Severity: w, Summary: "firmware target same as or older than running version"},
+		{Code: CodeOverlap, Layer: 2, Severity: e, Summary: "two interfaces in the same subnet and VRF"},
+		{Code: CodeSRv6, Layer: 2, Severity: e, Summary: "SRv6 locator or static SID invalid"},
+		{Code: CodeControllerMode, Layer: 3, Severity: e, Summary: "controller-mode device; configure it through SD-WAN Manager"},
+		{Code: CodePlatformFeature, Layer: 3, Severity: e, Summary: "feature not available on this platform, or not answered by its plugin"},
+		{Code: CodeInterfaceName, Layer: 3, Severity: e, Summary: "interface name invalid for this platform"},
+		{Code: CodeTransport, Layer: 3, Severity: e, Summary: "transport not available on this platform"},
+		{Code: CodeNotInBuild, Layer: 3, Severity: e, Summary: "platform not in this build; import its plugin or build with its vendor"},
+		{Code: CodeDupDevice, Layer: 4, Severity: e, Summary: "device name used more than once"},
+		{Code: CodeDupMgmt, Layer: 4, Severity: e, Summary: "management address used more than once"},
+		{Code: CodeDupHostname, Layer: 4, Severity: e, Summary: "hostname used more than once"},
+		{Code: CodeDupRouterID, Layer: 4, Severity: e, Summary: "router ID used more than once"},
+		{Code: CodeDupAddress, Layer: 4, Severity: e, Summary: "interface address used on more than one device"},
+		{Code: CodeLinkMismatch, Layer: 4, Severity: e, Summary: "link ends disagree on prefix length"},
+		{Code: CodeBGPNotReciprocal, Layer: 4, Severity: w, Summary: "iBGP peer has no session back"},
+		{Code: CodeBGPRemoteAS, Layer: 4, Severity: e, Summary: "eBGP remote-as differs from the peer's ASN"},
+		{Code: CodeTunnelPeer, Layer: 4, Severity: w, Summary: "tunnel destination device has no tunnel back"},
+		{Code: CodeModelFeature, Layer: 5, Severity: e, Summary: "model cannot run this feature (warning if profile unverified)"},
+		{Code: CodeModelFirmware, Layer: 5, Severity: e, Summary: "firmware not supported, not recommended, or below a feature's minimum; with no software version declared, a feature on only some supported trains (warning if profile unverified)"},
+		{Code: CodeModelPort, Layer: 5, Severity: e, Summary: "port does not exist on this model (warning if profile unverified)"},
+		{Code: CodeModelScale, Layer: 5, Severity: e, Summary: "scale limit exceeded; warning at 80% or if profile unverified"},
+		{Code: CodeModelLicense, Layer: 5, Severity: e, Summary: "license tier disallows feature (warning if profile unverified)"},
+		{Code: CodeModelPoE, Layer: 5, Severity: e, Summary: "PoE budget exceeded (warning if profile unverified)"},
+		{Code: CodeModelUnknown, Layer: 5, Severity: w, Summary: "no model profile; only platform checks applied"},
+		{Code: CodeModelCatalog, Layer: 5, Severity: e, Summary: "model catalog file invalid"},
 	}
 }
 
@@ -147,7 +146,7 @@ type allDevices struct {
 func (a allDevices) Code() string                                { return a.code }
 func (a allDevices) Check(_ context.Context, c *Context) []Issue { return a.fn(c) }
 
-type emitter func(code string, sev Severity, path, format string, args ...any)
+type emitter = rule.Emitter
 
 func devPath(i int, rest string) string {
 	if rest == "" {

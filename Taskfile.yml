@@ -113,6 +113,9 @@ tasks:
     cmds:
       - go build ./...
       - go run . < ../../testdata/configs/mock-estate.yaml
+      - go run . < ../../testdata/configs/frr-router.yaml
+      # With no vendor imported, every device fails with CV3007 (ADR-0056).
+      - go run ./novendor < ../../testdata/configs/mock-estate.yaml
 
   test:mutation:
     desc: Mutation testing (advisory, not part of ci)

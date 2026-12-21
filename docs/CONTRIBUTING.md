@@ -260,7 +260,8 @@ rules page. Changing what an existing code means needs an ADR.
 
 ### Add or verify a model profile
 
-Profiles live in `validate/models/`. Set `verified: true` only with a cited
+Profiles live with their platform's plugin, in
+`plugins/<vendor>/<platform>/models/` (`plugins/frr/models/` for FRR). Set `verified: true` only with a cited
 vendor source URL and check date; the catalog test enforces this
 ([ADR-0007](adr/0007-model-profiles-unverified-warn.md)). A release train
 goes in `software.supported` only while it is before the vendor's last date
@@ -272,10 +273,19 @@ reviews profile changes.
 
 1. An ADR first, ranked against [ADR-0019](adr/0019-multi-vendor-platform-roadmap.md),
    accepted by the owner.
-2. The `platform` value, capability rules (layer 3) and interface-name rules.
-3. Model profiles with cited sources and supported releases.
-4. An `ACC-VER-*` case, with a subtest per supported release.
-5. In its own phase: a driver that passes the conformance suite, idempotency,
+2. The `platform` value in the proto enum and the vendor's row in the
+   known-vendor index (`spec/ext`), with its rule code blocks.
+3. A plugin under `plugins/<vendor>/` that registers one
+   `platform.Descriptor` per platform: an answer for every core feature,
+   interface-name pattern, transports, built-in VRFs, reserved VLANs and the
+   scope full lockout check. Its test runs `platformtest.Run`
+   ([ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md)).
+   The plugin imports only `platform`, `validate/rule` and `spec`; the
+   `vendor-boundary` lint rule rejects `internal/`.
+4. Model profiles with cited sources and supported releases, in the
+   plugin's `models/`.
+5. An `ACC-VER-*` case, with a subtest per supported release.
+6. In its own phase: a driver that passes the conformance suite, idempotency,
    drift-guard and rollback tests, a poller mapping with a round trip, and a
    `native.<platform>` escape hatch that warns.
 
