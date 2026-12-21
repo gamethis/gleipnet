@@ -12,7 +12,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 type catalog struct {

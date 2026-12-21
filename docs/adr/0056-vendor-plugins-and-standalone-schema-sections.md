@@ -60,17 +60,17 @@ The code today does not allow any of this:
 - **Cross-section checks.** `validate/refs.go` and `validate/crossdevice.go`
   check references that span sections, such as an interface naming a VRF
   defined under routing.
-- **A placeholder module path.** The module is `gleipnet.local/gleipnet`
-  (ADR-0002). A plugin in another repository must `require` the core by a
-  path that `go` can fetch.
+- **A placeholder module path.** Until migration step 1 the module had a
+  placeholder path (ADR-0002) that `go` could not fetch. A plugin in another
+  repository must `require` the core by a path that `go` can fetch.
 - **No release tag yet.** `task apidiff` and `task proto:breaking` compare
   against the last tag and pass when there is none. Release PR #8 would tag
   1.0.0. From then on, semantic versioning forbids breaking the public API
   without a new major module path.
 - **Go's `internal/` rule is by import path, not by module.** A nested
-  module such as `gleipnet.local/gleipnet/plugins/cisco` may import
-  `gleipnet.local/gleipnet/internal/...` and compile. It stops compiling
-  only after it moves to another path.
+  module such as `github.com/gamethis/gleipnet/plugins/cisco` may import
+  `github.com/gamethis/gleipnet/internal/...` and compile. It stops
+  compiling only after it moves to another path.
 - **Build tags select files, not requirements.** `go mod tidy` ignores
   build tags. A tag can leave a vendor out of the binary, but the vendor's
   module stays in `go.mod`.
@@ -376,6 +376,9 @@ from the core and that vendor alone.
 
 ### 10. Releases and moving a vendor to its own repository
 
+The amendment at the end changes the module path and vendor move bullets
+below: the path is `github.com/gamethis/gleipnet`, not a vanity path.
+
 - **Module path.** Migration step 1 picks a vanity import path, served by
   a `go-import` meta page the owner controls. Moving a vendor to another
   repository then changes only that page, not the module path. Builds and
@@ -411,8 +414,9 @@ from the core and that vendor alone.
 
 Cisco and FRR go first. Each step is its own change with its own issue.
 
-1. **Module path.** The owner picks the vanity path in place of
-   `gleipnet.local/gleipnet`. Every module, import and doc changes once.
+1. **Module path.** The owner picks a fetchable path in place of the
+   placeholder path (see the amendment). Every module, import and doc
+   changes once.
 2. **Platform registry.** Add `platform`, `validate/rule`, `platformtest`,
    `gleip.Main` and the `cmd/gleip` module. Move the Cisco and FRR rows of
    `validate/platform.go`, the interface patterns, transports, built-in
@@ -524,3 +528,23 @@ the owner tags 1.0.0 first, this migration becomes 2.0.0.
   vendor in another repository could never add its own platform value.
 - **Keep the module path and move vendors to new paths.** Each move would
   change every importer's imports, against "without breaking builds".
+
+## Amendment (2026-12-20, migration step 1, issue #92)
+
+The owner chose the module path `github.com/gamethis/gleipnet`, not a
+vanity path. Step 1 replaced the placeholder path with it everywhere. The
+JSON Schema `$id` became a URL on the docs site,
+`https://gamethis.github.io/gleipnet/schema/<version>/configset.json`. The
+`$id` only names the schema: nothing publishes the file at that URL yet.
+
+This changes section 10 and accepts, for vendor moves, the cost of the
+rejected option "Keep the module path and move vendors to new paths". With
+no `go-import` page to repoint, a vendor moved to its own repository gets a
+new module path, `github.com/gamethis/<repo>`, and its importers, custom
+`main` modules and `plugins/defaults` change their imports once, at the
+move. The Context goal "move to its own repository later without breaking
+builds" now holds only for builds pinned to versions tagged before the
+move: those stay under the old path in the core repository. The re-tag
+step, the vanity page and the reason given for a `LICENSE` file in each
+vendor module (an identical re-tagged zip) fall away; the moved module
+starts its own version line under its new path.

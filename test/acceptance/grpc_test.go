@@ -20,8 +20,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	"gleipnet.local/gleipnet/internal/gen/validatorv1"
-	"gleipnet.local/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/internal/gen/validatorv1"
+	"github.com/gamethis/gleipnet/internal/testutil"
 )
 
 // The generated client stub is the gRPC contract (proto/gleipnet/validator/v1),

@@ -15,7 +15,7 @@ publisher, executor and poller are planned, not available
 ([status](index.md#status)).
 
 The names in this page are the current ones: Gleipnet, the CLI `gleip`, the
-module `gleipnet.local/gleipnet`, environment variables `GLEIP_*` and
+module `github.com/gamethis/gleipnet`, environment variables `GLEIP_*` and
 `apiVersion: gleipnet/v1` ([ADR-0017](adr/0017-product-name-gleipnet.md)).
 
 A note at the start of a section names each ADR that changed it:
@@ -49,9 +49,9 @@ approvals, change windows and rollout orchestration live in a separate
 upstream app. That app restricts what can call Gleipnet. Gleipnet does not
 implement them.
 
-Four parts, one repo, one Go module, `gleipnet.local/gleipnet`
-([ADR-0002](adr/0002-four-parts-one-binary.md)). The module path is still a
-placeholder.
+Four parts, one repo, one Go module, `github.com/gamethis/gleipnet`
+([ADR-0002](adr/0002-four-parts-one-binary.md),
+[ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md)).
 
 1. **Validator.** A public Go library, a standalone CLI and a standalone
    server. It checks a multi-device config file: schema, semantics, platform
@@ -120,7 +120,7 @@ Environment facts when the plan was written:
 Public packages. Everything else stays in `internal/`. The API as built:
 
 ```text
-gleipnet.local/gleipnet/
+github.com/gamethis/gleipnet/
   spec/      Types generated from proto/: ConfigSet, Group, Device, Target,
              Intent and every resource.
              Load(io.Reader) (*ConfigSet, error)     YAML or JSON, strict

@@ -1,6 +1,6 @@
 # Path prefixes left out of the coverage gate (see Taskfile cover:check).
 # cmd/gleip/main.go is a 3-line main (cli.Run is tested); testutil is test-only.
-gleipnet.local/gleipnet/cmd/gleip/main.go
-gleipnet.local/gleipnet/internal/testutil/
+github.com/gamethis/gleipnet/cmd/gleip/main.go
+github.com/gamethis/gleipnet/internal/testutil/
 # Generated gRPC stubs (buf.gen.api.yaml, ADR-0013).
-gleipnet.local/gleipnet/internal/gen/
+github.com/gamethis/gleipnet/internal/gen/

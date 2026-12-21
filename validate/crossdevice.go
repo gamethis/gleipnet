@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/netip"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 type ifAddr struct {

@@ -4,7 +4,7 @@ syntax = "proto3";
 // same report as the CLI (gleip validate) and HTTP (POST /v1/validate).
 package gleipnet.validator.v1;
 
-option go_package = "gleipnet.local/gleipnet/internal/gen/validatorv1";
+option go_package = "github.com/gamethis/gleipnet/internal/gen/validatorv1";
 
 // ValidatorService checks gleip config files.
 service ValidatorService {

@@ -4825,7 +4825,7 @@
       "type": "object"
     }
   },
-  "$id": "https://gleipnet.local/schema/v1/configset.json",
+  "$id": "https://gamethis.github.io/gleipnet/schema/v1/configset.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {

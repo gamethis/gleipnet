@@ -324,7 +324,7 @@ const file_gleipnet_options_v1_options_proto_rawDesc = "" +
 	"\x04yaml\x18\x01 \x01(\tR\x04yaml:V\n" +
 	"\x05field\x12\x1d.google.protobuf.FieldOptions\x18\xb9\x8e\x03 \x01(\v2\x1f.gleipnet.options.v1.FieldRulesR\x05field:^\n" +
 	"\amessage\x12\x1f.google.protobuf.MessageOptions\x18\xba\x8e\x03 \x01(\v2!.gleipnet.options.v1.MessageRulesR\amessage:^\n" +
-	"\x05value\x12!.google.protobuf.EnumValueOptions\x18\xbb\x8e\x03 \x01(\v2#.gleipnet.options.v1.EnumValueRulesR\x05valueB=Z;gleipnet.local/gleipnet/tools/protoc-gen-gleipnet/optionspbb\x06proto3"
+	"\x05value\x12!.google.protobuf.EnumValueOptions\x18\xbb\x8e\x03 \x01(\v2#.gleipnet.options.v1.EnumValueRulesR\x05valueBBZ@github.com/gamethis/gleipnet/tools/protoc-gen-gleipnet/optionspbb\x06proto3"
 
 var (
 	file_gleipnet_options_v1_options_proto_rawDescOnce sync.Once

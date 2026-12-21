@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"gleipnet.local/gleipnet/internal/testutil"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 type result struct {

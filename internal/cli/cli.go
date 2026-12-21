@@ -14,11 +14,11 @@ import (
 	"os"
 	"strings"
 
-	"gleipnet.local/gleipnet/internal/config"
-	"gleipnet.local/gleipnet/internal/output"
-	"gleipnet.local/gleipnet/internal/validatorsvc"
-	"gleipnet.local/gleipnet/spec"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/config"
+	"github.com/gamethis/gleipnet/internal/output"
+	"github.com/gamethis/gleipnet/internal/validatorsvc"
+	"github.com/gamethis/gleipnet/spec"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // Exit codes shared by every command.

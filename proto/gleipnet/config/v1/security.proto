@@ -4,7 +4,7 @@ package gleipnet.config.v1;
 
 import "gleipnet/options/v1/options.proto";
 
-option go_package = "gleipnet.local/gleipnet/spec";
+option go_package = "github.com/gamethis/gleipnet/spec";
 
 // Security covers ACLs, object groups, zone-based firewall, CoPP, uRPF and PKI.
 message Security {

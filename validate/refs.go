@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 // builtinVRFs are VRFs that exist on a platform without being configured.

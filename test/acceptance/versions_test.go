@@ -11,7 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // Vendor version matrix (ADR-0016). One case per platform; each release

@@ -14,7 +14,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"gleipnet.local/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/internal/testutil"
 )
 
 // skipDirs are never scanned: VCS data and build or tool output.

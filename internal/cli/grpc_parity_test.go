@@ -12,9 +12,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"gleipnet.local/gleipnet/internal/gen/validatorv1"
-	"gleipnet.local/gleipnet/internal/output"
-	"gleipnet.local/gleipnet/internal/validatorsvc"
+	"github.com/gamethis/gleipnet/internal/gen/validatorv1"
+	"github.com/gamethis/gleipnet/internal/output"
+	"github.com/gamethis/gleipnet/internal/validatorsvc"
 )
 
 // startServeBoth runs validator serve with HTTP and gRPC listeners and

@@ -9,7 +9,7 @@ import (
 	"io"
 	"os"
 
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 func main() {

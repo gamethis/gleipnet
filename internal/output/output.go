@@ -11,7 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // Formats accepted by Render.

@@ -12,7 +12,7 @@ and as a long-running server.
 
 ## Decision
 
-One Go module (`gleipnet.local/gleipnet`, placeholder path) builds one static
+One Go module (`github.com/gamethis/gleipnet`, ADR-0056) builds one static
 binary with a subcommand per part and per mode. Each CLI command and its server
 endpoint call the same internal service function.
 

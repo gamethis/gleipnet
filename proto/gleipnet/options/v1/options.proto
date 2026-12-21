@@ -7,7 +7,7 @@ package gleipnet.options.v1;
 
 import "google/protobuf/descriptor.proto";
 
-option go_package = "gleipnet.local/gleipnet/tools/protoc-gen-gleipnet/optionspb";
+option go_package = "github.com/gamethis/gleipnet/tools/protoc-gen-gleipnet/optionspb";
 
 // FieldRules are the schema rules for one config field.
 message FieldRules {

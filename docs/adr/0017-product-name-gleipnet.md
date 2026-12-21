@@ -20,7 +20,8 @@ is cheap now and expensive later.
 Rename in one change:
 
 - Product and repo: Gleipnet. Binary and CLI: `gleip` (`cmd/gleip`).
-- Go module path: `gleipnet.local/gleipnet` (still a placeholder, ADR-0003).
+- Go module path: a placeholder (ADR-0002), since replaced by
+  `github.com/gamethis/gleipnet` (ADR-0056, step 1).
 - Environment variables: `CISCOCTL_*` become `GLEIP_*`.
 - Proto packages: `ciscoctl.*.v1` become `gleipnet.*.v1`; the plugin
   `protoc-gen-ciscoctl` becomes `protoc-gen-gleipnet`.

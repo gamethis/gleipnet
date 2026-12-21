@@ -697,7 +697,7 @@ const file_gleipnet_validator_v1_validator_proto_rawDesc = "" +
 	"\amessage\x18\a \x01(\tR\amessage2\xcf\x01\n" +
 	"\x10ValidatorService\x12[\n" +
 	"\bValidate\x12&.gleipnet.validator.v1.ValidateRequest\x1a'.gleipnet.validator.v1.ValidateResponse\x12^\n" +
-	"\tListRules\x12'.gleipnet.validator.v1.ListRulesRequest\x1a(.gleipnet.validator.v1.ListRulesResponseB2Z0gleipnet.local/gleipnet/internal/gen/validatorv1b\x06proto3"
+	"\tListRules\x12'.gleipnet.validator.v1.ListRulesRequest\x1a(.gleipnet.validator.v1.ListRulesResponseB7Z5github.com/gamethis/gleipnet/internal/gen/validatorv1b\x06proto3"
 
 var (
 	file_gleipnet_validator_v1_validator_proto_rawDescOnce sync.Once

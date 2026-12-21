@@ -1,4 +1,4 @@
-module gleipnet.local/gleipnet/tools
+module github.com/gamethis/gleipnet/tools
 
 go 1.27.0
 
