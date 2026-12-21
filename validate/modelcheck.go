@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 // checkModel applies model, license and firmware limits.

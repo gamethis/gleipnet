@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"gleipnet.local/gleipnet/internal/cli"
+	"github.com/gamethis/gleipnet/internal/cli"
 )
 
 func main() {

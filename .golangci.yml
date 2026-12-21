@@ -28,8 +28,8 @@ linters:
           allow:
             - $gostd
             - gopkg.in/yaml.v3
-            - gleipnet.local/gleipnet/spec
-            - gleipnet.local/gleipnet/validate
+            - github.com/gamethis/gleipnet/spec
+            - github.com/gamethis/gleipnet/validate
     errcheck:
       exclude-functions:
         # writes to buffers and tabwriters; the final Flush/Write error is checked

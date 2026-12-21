@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 var ctx = context.Background()

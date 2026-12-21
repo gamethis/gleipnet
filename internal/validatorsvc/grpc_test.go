@@ -14,11 +14,11 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	"gleipnet.local/gleipnet/internal/config"
-	"gleipnet.local/gleipnet/internal/gen/validatorv1"
-	"gleipnet.local/gleipnet/internal/output"
-	"gleipnet.local/gleipnet/internal/testutil"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/config"
+	"github.com/gamethis/gleipnet/internal/gen/validatorv1"
+	"github.com/gamethis/gleipnet/internal/output"
+	"github.com/gamethis/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // startGRPC serves the gRPC API on a loopback port and returns a client.

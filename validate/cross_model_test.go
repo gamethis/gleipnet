@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 func parseResolve(t *testing.T, doc string) (spec.ResolvedDevice, *spec.ConfigSet) {

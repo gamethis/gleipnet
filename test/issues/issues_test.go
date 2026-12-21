@@ -17,7 +17,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"gleipnet.local/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/internal/testutil"
 )
 
 type issue struct {

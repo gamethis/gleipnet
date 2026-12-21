@@ -27,8 +27,8 @@ import (
 	"testing"
 	"time"
 
-	"gleipnet.local/gleipnet/internal/config"
-	"gleipnet.local/gleipnet/internal/validatorsvc"
+	"github.com/gamethis/gleipnet/internal/config"
+	"github.com/gamethis/gleipnet/internal/validatorsvc"
 )
 
 // validConfigs lists every config ADR-0055 section 2 gives a topology.

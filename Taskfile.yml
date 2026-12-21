@@ -7,7 +7,7 @@ vars:
   TOOL: go tool -modfile=tools/go.mod
   VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo v0.0.0-dev
-  LDFLAGS: -s -w -X gleipnet.local/gleipnet/validate.Version={{.VERSION}}
+  LDFLAGS: -s -w -X github.com/gamethis/gleipnet/validate.Version={{.VERSION}}
   FUZZTIME: '{{.FUZZTIME | default "30s"}}'
   COVER_MIN: '{{.COVER_MIN | default "95"}}'
   PLATFORMS: linux/amd64 linux/arm64 windows/amd64
@@ -58,7 +58,7 @@ tasks:
         last=$(git describe --tags --abbrev=0 2>/dev/null || true)
         if [ -z "$last" ]; then echo "apidiff: no release tag yet, nothing to compare"; exit 0; fi
         for p in spec validate; do
-          {{.TOOL}} apidiff -incompatible "gleipnet.local/gleipnet/$p@$last" "./$p" | tee /dev/stderr | (! grep -q .)
+          {{.TOOL}} apidiff -incompatible "github.com/gamethis/gleipnet/$p@$last" "./$p" | tee /dev/stderr | (! grep -q .)
         done
 
   test:

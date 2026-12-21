@@ -1,4 +1,4 @@
-module gleipnet.local/gleipnet
+module github.com/gamethis/gleipnet
 
 go 1.26.0
 

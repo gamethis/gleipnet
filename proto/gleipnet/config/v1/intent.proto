@@ -8,7 +8,7 @@ import "gleipnet/config/v1/security.proto";
 import "gleipnet/config/v1/services.proto";
 import "gleipnet/options/v1/options.proto";
 
-option go_package = "gleipnet.local/gleipnet/spec";
+option go_package = "github.com/gamethis/gleipnet/spec";
 
 // Intent is the desired configuration of one device (or a reusable group).
 // Every section is optional; an absent section is left untouched on the device

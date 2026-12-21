@@ -5,7 +5,7 @@ package gleipnet.config.v1;
 import "gleipnet/config/v1/intent.proto";
 import "gleipnet/options/v1/options.proto";
 
-option go_package = "gleipnet.local/gleipnet/spec";
+option go_package = "github.com/gamethis/gleipnet/spec";
 
 // ConfigSet is the top-level document: shared groups plus many devices.
 message ConfigSet {

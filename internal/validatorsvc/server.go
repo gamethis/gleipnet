@@ -19,10 +19,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gleipnet.local/gleipnet/internal/config"
-	"gleipnet.local/gleipnet/internal/output"
-	"gleipnet.local/gleipnet/spec"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/config"
+	"github.com/gamethis/gleipnet/internal/output"
+	"github.com/gamethis/gleipnet/spec"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // Service serves validation over HTTP.

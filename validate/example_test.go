@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"gleipnet.local/gleipnet/spec"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/spec"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 const doc = `apiVersion: gleipnet/v1

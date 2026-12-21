@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"gleipnet.local/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/internal/testutil"
 )
 
 // TestCatalogPage keeps the docs site page in step with catalog.yaml.

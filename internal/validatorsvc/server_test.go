@@ -17,9 +17,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"gleipnet.local/gleipnet/internal/config"
-	"gleipnet.local/gleipnet/internal/testutil"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/config"
+	"github.com/gamethis/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 func newSvc(t *testing.T, mut func(*config.Validator)) (*Service, *bytes.Buffer) {

@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"strings"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 // checkSemantic applies cross-field rules within one device.

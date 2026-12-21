@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"gleipnet.local/gleipnet/internal/testutil"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 func reports(t *testing.T) map[string]*validate.Report {

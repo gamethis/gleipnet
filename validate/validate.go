@@ -10,7 +10,7 @@ import (
 	"context"
 	"io/fs"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 // Version of the validator. Bundles record it.

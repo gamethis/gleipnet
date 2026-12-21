@@ -12,7 +12,7 @@ func JSONSchema() []byte {
 	g := &schemaGen{defs: map[string]any{}}
 	root := g.object(reflect.TypeOf(ConfigSet{}))
 	root["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-	root["$id"] = "https://gleipnet.local/schema/" + SchemaVersion + "/configset.json"
+	root["$id"] = "https://gamethis.github.io/gleipnet/schema/" + SchemaVersion + "/configset.json"
 	root["title"] = "Gleipnet ConfigSet " + SchemaVersion
 	root["$defs"] = g.defs
 	b, _ := json.MarshalIndent(root, "", "  ") // map of plain values: cannot fail

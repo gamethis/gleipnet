@@ -22,7 +22,7 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 
-	"gleipnet.local/gleipnet/tools/protoc-gen-gleipnet/optionspb"
+	"github.com/gamethis/gleipnet/tools/protoc-gen-gleipnet/optionspb"
 )
 
 const configPackage = "gleipnet.config.v1"

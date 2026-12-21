@@ -5,7 +5,7 @@ package gleipnet.config.v1;
 import "gleipnet/options/v1/options.proto";
 import "google/protobuf/struct.proto";
 
-option go_package = "gleipnet.local/gleipnet/spec";
+option go_package = "github.com/gamethis/gleipnet/spec";
 
 // Services covers NTP, syslog, SNMP, DHCP and DNS.
 message Services {

@@ -3,7 +3,7 @@ package validate
 import (
 	"fmt"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 // FeatureUse is one feature an intent uses, with where it is used.

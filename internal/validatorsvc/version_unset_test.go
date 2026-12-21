@@ -8,10 +8,10 @@ import (
 
 	"google.golang.org/grpc/credentials/insecure"
 
-	"gleipnet.local/gleipnet/internal/config"
-	"gleipnet.local/gleipnet/internal/gen/validatorv1"
-	"gleipnet.local/gleipnet/internal/output"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/config"
+	"github.com/gamethis/gleipnet/internal/gen/validatorv1"
+	"github.com/gamethis/gleipnet/internal/output"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // versionDoc is a one-device document; ver is the target tail that declares

@@ -11,8 +11,8 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 
-	"gleipnet.local/gleipnet/internal/gen/validatorv1"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/gen/validatorv1"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // grpcAPI implements validatorv1.ValidatorServiceServer on top of Service, so

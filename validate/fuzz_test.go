@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 func seedCorpus(f *testing.F) {

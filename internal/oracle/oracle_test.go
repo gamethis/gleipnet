@@ -14,9 +14,9 @@ import (
 	"strings"
 	"testing"
 
-	"gleipnet.local/gleipnet/internal/testutil"
-	"gleipnet.local/gleipnet/spec"
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/spec"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 func TestSchemaOracle(t *testing.T) {

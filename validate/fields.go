@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gleipnet.local/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 var (

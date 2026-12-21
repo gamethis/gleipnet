@@ -30,7 +30,7 @@ import (
 	"strings"
 	"testing"
 
-	"gleipnet.local/gleipnet/validate"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 var update = flag.Bool("update", false, "rewrite demo outputs and generated pages")
