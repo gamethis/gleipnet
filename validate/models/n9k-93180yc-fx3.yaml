@@ -48,13 +48,16 @@ notes: >-
   (https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/scalability/cisco-nexus-9000-series-nx-os-verified-scalability-guide-1064m.html
   and https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/93x/scalability/guide-9313/cisco-nexus-9000-series-nx-os-verified-scalability-guide-9316.html).
   The scale values are the scalability guides' verified limits for this
-  SKU and release, not the data sheet's hardware figures.
+  SKU and release, not the data sheet's hardware figures, except
+  port-channels (see below).
   VLANs are 3967 in RPVST mode, and in MST mode in the 10.x guides. VRFs 1000. BGP neighbors are 1024,
   IPv4 and IPv6 combined. SVIs 510. Static routes: the 10.x guides give 8000 IPv4 and 8000 IPv6
   as separate rows, set per family; 9.3(16) has one 8000 row that does not
   say which family, and no limit is set for the combined count.
-  Port-channels 512: the data sheet; the scalability guides give 511 only in
-  a row that includes FEX, with no standalone FX3 row.
+  Port-channels 512: the data sheet (Table 7). The 10.6(4)M scalability
+  guide gives 511 only in a row for FX/FX2/FX3/GX/GX2 switches with FEX,
+  and no row for FX3 alone, so the data sheet figure is used. Subinterfaces
+  of a port-channel do not count toward it.
   The data sheet's hardware figures differ: 4096 VLANs and 16,000 VRFs.
 ports:
   - pattern: "Ethernet1/{1-54}"

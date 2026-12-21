@@ -286,13 +286,13 @@ func TestCompareVersions(t *testing.T) {
 }
 
 func TestScaleCounts(t *testing.T) {
-	d, _ := parseResolve(t, onXE(`interfaces: [{name: Vlan1}, {name: Port-channel1}, {name: Tunnel1, tunnel: {type: gre, source: Lo0, destination: 1.1.1.1}}, {name: GigabitEthernet1/0/1}]
+	d, _ := parseResolve(t, onXE(`interfaces: [{name: Vlan1}, {name: Port-channel1}, {name: Port-channel1.10}, {name: Tunnel1, tunnel: {type: gre, source: Lo0, destination: 1.1.1.1}}, {name: GigabitEthernet1/0/1}]
 routing: {vrfs: [{name: A}], static_routes: [{prefix: 0.0.0.0/0, next_hop: Null0}, {prefix: "2001:db8::/32", next_hop: Null0}, {prefix: 10.0.0.0/8, next_hop: Null0}], ospf: [{process: 1}], bgp: {asn: 1, neighbors: [{address: 1.1.1.2, remote_as: 2}]}}
 security: {acls: [{name: A, type: ipv4-standard, entries: [{seq: 1, action: permit}, {seq: 2, action: deny}]}]}
 aaa: {users: [{name: a}]}
 stacking: {members: [{number: 1}]}`))
 	got := ScaleCounts(d.Intent)
-	want := map[string]int{"interfaces": 4, "svis": 1, "port_channels": 1, "tunnels": 1, "vrfs": 1, "static_routes": 3,
+	want := map[string]int{"interfaces": 5, "svis": 1, "port_channels": 1, "tunnels": 1, "vrfs": 1, "static_routes": 3,
 		"static_routes_ipv4": 2, "static_routes_ipv6": 1,
 		"ospf_processes": 1, "bgp_neighbors": 1, "acl_entries": 2, "acls": 1, "local_users": 1, "stack_members": 1}
 	for k, v := range want {
@@ -412,6 +412,21 @@ func TestNexusVerifiedFindingsAreErrors(t *testing.T) {
 			}
 		})
 	}
+	t.Run("scale/8000 IPv4 plus 8000 IPv6 is at the limit, not over it", func(t *testing.T) {
+		routes := seq(8000, func(i int) string { return fmt.Sprintf("{prefix: 10.%d.%d.0/24, next_hop: Null0}", i/250, i%250) }) +
+			seq(8000, func(i int) string { return fmt.Sprintf("{prefix: \"2001:db8:%x::/48\", next_hop: Null0}", i) })
+		r := ValidateBytes(ctx, []byte(nexus("10.4.3", "routing: {static_routes: "+strings.Replace(routes, "][", ", ", 1)+"}")))
+		if issueOn(r, CodeModelScale, SeverityError, "") || !r.Valid {
+			t.Errorf("8000 routes per family is the limit: %v", summary(r))
+		}
+	})
+	t.Run("scale/port-channel subinterfaces are not port-channels", func(t *testing.T) {
+		ifs := "[{name: port-channel1}, " + strings.TrimPrefix(seq(513, func(i int) string { return fmt.Sprintf("{name: port-channel1.%d}", i+1) }), "[")
+		r := ValidateBytes(ctx, []byte(nexus("10.4.3", "interfaces: "+ifs)))
+		if issueOn(r, CodeModelScale, SeverityError, "") {
+			t.Errorf("one port-channel with 513 subinterfaces is under the limit: %v", summary(r))
+		}
+	})
 	t.Run("scale/at limit is not an error", func(t *testing.T) {
 		r := ValidateBytes(ctx, []byte(nexus("10.4.3", "routing: {vrfs: "+seq(1000, func(i int) string { return fmt.Sprintf("{name: V%d}", i) })+"}")))
 		if issueOn(r, CodeModelScale, SeverityError, "") {
