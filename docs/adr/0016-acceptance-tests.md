@@ -119,3 +119,10 @@ network per config, with every server in its own container. Its tests live in
 `task test:container`, outside `task ci`. Cases `ACC-CTR-*` and
 `ACC-CHAOS-*` use it. The `lab` level may run on the owner's Linux hosts
 (ADR-0055 section 9).
+
+## Amendment (2026-12-20, #49)
+
+The condition for the Cisco cases is met: the Cisco profiles carry sourced
+`software.supported` lists, and `ACC-VER-001`..`004` are implemented on the
+version-matrix harness (PR #90). A profile may list trains while it stays
+`verified: false`; its findings stay warnings (ADR-0007).
