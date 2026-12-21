@@ -57,9 +57,21 @@ tasks:
       - |
         last=$(git describe --tags --abbrev=0 2>/dev/null || true)
         if [ -z "$last" ]; then echo "apidiff: no release tag yet, nothing to compare"; exit 0; fi
+        # apidiff takes import paths or export data, not path@version: write
+        # the tag's export data from a copy of the tag, then compare. No pipe,
+        # so an apidiff error fails the step instead of looking like no output.
+        tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+        mkdir "$tmp/old"
+        git archive -o "$tmp/old.tar" "$last"
+        tar -xf "$tmp/old.tar" -C "$tmp/old"
+        root=$(pwd)
+        status=0
         for p in spec validate; do
-          {{.TOOL}} apidiff -incompatible "github.com/gamethis/gleipnet/$p@$last" "./$p" | tee /dev/stderr | (! grep -q .)
+          (cd "$tmp/old" && go tool -modfile="$root/tools/go.mod" apidiff -w "$tmp/$p.export" "./$p")
+          out=$({{.TOOL}} apidiff -incompatible "$tmp/$p.export" "./$p")
+          if [ -n "$out" ]; then echo "apidiff $p since $last:"; echo "$out"; status=1; fi
         done
+        exit $status
 
   test:
     desc: Unit, golden, example and parity tests
