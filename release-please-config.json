@@ -32,16 +32,20 @@
       ]
     },
     "plugins/cisco": {
-      "package-name": "plugins/cisco"
+      "package-name": "plugins/cisco",
+      "component": "plugins/cisco"
     },
     "plugins/frr": {
-      "package-name": "plugins/frr"
+      "package-name": "plugins/frr",
+      "component": "plugins/frr"
     },
     "plugins/defaults": {
-      "package-name": "plugins/defaults"
+      "package-name": "plugins/defaults",
+      "component": "plugins/defaults"
     },
     "cmd/gleip": {
-      "package-name": "cmd/gleip"
+      "package-name": "cmd/gleip",
+      "component": "cmd/gleip"
     }
   }
 }

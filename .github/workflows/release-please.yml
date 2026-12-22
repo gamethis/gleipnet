@@ -52,10 +52,12 @@ jobs:
       - name: Gate
         run: go tool -modfile=tools/go.mod task ci
       - name: Build static binaries
-        # The tag is cmd/gleip/vX.Y.Z; the binary reports vX.Y.Z.
-        env:
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: go tool -modfile=tools/go.mod task build VERSION="${TAG#cmd/gleip/}"
+        # The binary reports the validator version: the core's, which the core
+        # release writes into validate/validate.go, not the cmd/gleip tag.
+        run: |
+          v=$(sed -n 's/^var Version = "\(v[^"]*\)".*/\1/p' validate/validate.go)
+          [ -n "$v" ] || { echo "no Version in validate/validate.go"; exit 1; }
+          go tool -modfile=tools/go.mod task build VERSION="$v"
       - name: Checksums
         run: cd dist && sha256sum gleip-* > SHA256SUMS
       - name: Attach to release
