@@ -42,8 +42,9 @@ notes: >-
   limitations scoped to Cisco 1000 Series ISRs, so it says nothing about
   802.1X on the built-in Layer 3 ports. interface.dot1x is therefore not
   in features.unsupported: the FAQ is the only Cisco statement, and it
-  lists Identity-based networking (802.1x) for the 8300 series. No Cisco source found
-  (2026-12-22) for stacking or port security; Feature Navigator
+  lists Identity-based networking (802.1x) for the 8300 series, in a
+  platform-level security list that does not say which ports. No Cisco
+  source found (2026-12-22) for stacking or port security; Feature Navigator
   (https://cfnng.cisco.com/) does not render without JavaScript. License
   tiers: no licenses block is set, because no text-readable Catalyst 8300
   license feature table was found; the FAQ only states that MPLS needs a

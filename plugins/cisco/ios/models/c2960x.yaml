@@ -28,7 +28,7 @@ notes: |
   Recheck of the scale dispute (all checked 2026-12-22, URLs as above); the figures still conflict, so no scale value is set:
   - VLANs (active): datasheet LAN Base 1023; 15.2(7)Ex release notes up to 1024; Q&A 1K; the 15.2(7)E SDM chapter text gives the LAN Base default template 1024 VLANs, but its table gives 255 active VLANs for the Default, LAN Base default and LAN Base routing templates.
   - Static routes: the 15.2(7)E IP unicast routing chapter and the Q&A give 16 static routes, including the default route. The datasheet (LAN Base default) gives 1000 IPv4 indirect routes, and the SDM table gives 1 K indirect routes for LAN Base default and 80 for LAN Base routing. Indirect routes are a hardware table size, not a configured static route limit, but Cisco does not say which one bounds static routes.
-  - ACL entries: datasheet LAN Base default 600 IPv4 and 600 IPv6 security ACEs; the SDM table and the Q&A give 625 for LAN Base default and 375 IPv4 (250 IPv6) for LAN Base routing.
+  - ACL entries: datasheet LAN Base default 600 IPv4 and 600 IPv6 security ACEs; the SDM table and the Q&A give 625 for LAN Base default and 375 IPv4 (250 IPv6; the SDM table cell is printed ".25") for LAN Base routing.
   - Default template: the datasheet labels its LAN Base column as the default template. The SDM chapter does not name the default template for a standalone LAN Base switch, and its restrictions contradict each other: one says the default template is the only template on the LAN Base image, another that the LAN Base routing template is supported only on the LAN Base image.
   Recheck of the absence-only license gates (checked 2026-12-22): no Cisco page found states that LAN Base lacks IS-IS, BGP, VRF, MPLS, VPN, NAT or zone firewall. For IS-IS and BGP the only direct statement is the 15.2(7)E unicast routing chapter's "no routing protocols" sentence, which the SDM chapter contradicts for OSPF. VRF is not shown as unsupported: the 15.2(7)Ex release notes list a VRF stack-switchover limitation (CSCtn71151), and the 15.2(7)E PBR chapter has VRF restrictions, neither tied to a license level. The datasheet, the Q&A and the release notes do not mention MPLS, NAT, IPsec/VPN or zone firewall.
 ports:
@@ -45,8 +45,8 @@ licenses:
       - routing.ospf             # disputed between Cisco documents, see notes
       - routing.ospfv3           # disputed between Cisco documents, see notes
       - routing.eigrp            # datasheet: EIGRP stub only on 2960-XR (IP Lite)
-      - routing.isis             # no chapter in the 15.2(7)E guide; no direct Cisco statement
-      - routing.bgp              # no chapter in the 15.2(7)E guide; no direct Cisco statement
+      - routing.isis             # no chapter in the 15.2(7)E guide; only the switch-wide "no routing protocols" sentence, see notes
+      - routing.bgp              # no chapter in the 15.2(7)E guide; only the switch-wide "no routing protocols" sentence, see notes
       - routing.vrf              # no chapter in the 15.2(7)E guide; no direct Cisco statement
       - routing.pbr              # disputed between Cisco documents, see notes
       - routing.mpls             # no chapter in the 15.2(7)E guide; no direct Cisco statement

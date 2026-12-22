@@ -85,10 +85,13 @@ notes: >-
   DMVPN: the IP Addressing Services Configuration Guide 17.15.x, Configuring
   NHRP
   (https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip/b_1715_ip_9300_cg/configuring_nhrp.html)
-  documents NHRP and multipoint GRE tunnels, rules out DMVPN with IPsec on
-  C9300X, and says C9300 has no hardware-assisted IPsec. So DMVPN with IPsec
+  documents NHRP and multipoint GRE tunnels and says C9300 has no
+  hardware-assisted IPsec. Its only DMVPN statement is a C9300X restriction,
+  "Dynamic Multipoint Virtual Private Network (DMVPN) or NHRP with IPsec and
+  FlexVPN are not supported", which can be read as ruling out DMVPN on C9300X
+  with or without IPsec; it does not name the C9300-48P. So DMVPN with IPsec
   is unsupported on C9300-48P, but no Cisco page rules out DMVPN without
-  IPsec; the tunnel.dmvpn entry is not backed as written.
+  IPsec on it; the tunnel.dmvpn entry is not backed as written.
   Zone-based firewall: no C9300 configuration guide 17.15.x has a zone-based
   firewall chapter (Security and IP Addressing Services guide indexes), and
   Cisco Feature Navigator could not be read; no Cisco page states support or
@@ -137,7 +140,7 @@ features:
   unsupported:
     - vpn                      # IPsec: Catalyst 9300X only (Security Configuration Guide 17.15.x)
     - tunnel.ipsec-vti         # same source
-    - tunnel.dmvpn             # only DMVPN with IPsec is ruled out (NHRP chapter 17.15.x), see notes
+    - tunnel.dmvpn             # NHRP chapter 17.15.x: no hardware-assisted IPsec on C9300; DMVPN without IPsec not ruled out, see notes
     - security.zone_firewall   # no Cisco source yet, see notes
 scale:
   vlans: 4094
