@@ -19,7 +19,7 @@ import (
 )
 
 // Version of the validator. Bundles record it.
-var Version = "v0.1.0-dev" // x-release-please-version
+var Version = "v1.0.0" // x-release-please-version
 
 // Rule is a validation rule. Importers can add their own with WithRules.
 type Rule interface {
