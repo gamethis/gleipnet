@@ -47,7 +47,10 @@ Repo skills (`.claude/skills/`): `wsl-go`, `phase-gate`, `add-validator-rule`, `
 | Path | Holds |
 | --- | --- |
 | `spec/` | Public types, strict YAML/JSON loader, schema, group resolve |
-| `validate/` | Public rule engine, CV codes, model profiles in `validate/models/` |
+| `validate/` | Public rule engine and CV codes; `validate/rule` is the rule API plugins use |
+| `platform/` | Public platform registry (ADR-0056), `fakeplatform` for core tests, `platformtest` conformance suite |
+| `spec/ext` | Index of known vendors, their platforms and rule code blocks |
+| `plugins/` | Vendor plugins: `cisco/{iosxe,nxos,iosxr,ios}`, `frr`, each with its `models/`; `defaults` imports the default set |
 | `internal/cli` | Subcommands, flags, env, exit codes |
 | `internal/validatorsvc` | Validator HTTP and gRPC servers |
 | `proto/` | Schema source and gRPC APIs; `tools/protoc-gen-gleipnet` generates `spec` and the glossary |

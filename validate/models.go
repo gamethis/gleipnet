@@ -2,7 +2,6 @@ package validate
 
 import (
 	"bytes"
-	"embed"
 	"fmt"
 	"io/fs"
 	"path"
@@ -12,10 +11,9 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
-)
 
-//go:embed models/*.yaml
-var embeddedModels embed.FS
+	"github.com/gamethis/gleipnet/spec/ext"
+)
 
 // ModelProfile describes what one hardware model can do. Values come from
 // vendor datasheets; Verified is false until each value has been checked
@@ -85,18 +83,14 @@ type Catalog struct {
 
 // Lookup returns the profile for a model on a platform, or nil.
 func (c *Catalog) Lookup(platform, model string) *ModelProfile {
-	p := c.byModel[strings.ToUpper(model)]
-	if p == nil || p.Platform != platform {
-		return nil
-	}
-	return p
+	return c.byModel[modelKey(platform, model)]
 }
 
 // Profiles returns all profiles sorted by name.
 func (c *Catalog) Profiles() []*ModelProfile { return c.list }
 
 // LoadCatalog reads the model profiles (*.yaml) at the root of fsys, or the
-// embedded profiles when fsys is nil.
+// profiles of every registered platform when fsys is nil.
 func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	cat, issues := loadCatalog(fsys)
 	if len(issues) > 0 {
@@ -105,29 +99,49 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	return cat, nil
 }
 
-// loadCatalog reads *.yaml at the root of fsys (embedded profiles when nil).
+// loadCatalog reads *.yaml at the root of fsys, or the profiles of every
+// registered platform when fsys is nil. A profile must name a registered
+// platform, and a platform's own profiles must name that platform.
 func loadCatalog(fsys fs.FS) (*Catalog, []Issue) {
-	dir := "."
-	if fsys == nil {
-		fsys, dir = embeddedModels, "models"
-	}
-	cat := &Catalog{byModel: map[string]*ModelProfile{}}
+	cat := &Catalog{byModel: map[string]*ModelProfile{}, list: []*ModelProfile{}}
 	var issues []Issue
 	bad := func(file, format string, args ...any) {
 		issues = append(issues, Issue{Code: CodeModelCatalog, Severity: SeverityError, Path: file,
 			Message: fmt.Sprintf(format, args...)})
 	}
+	if fsys != nil {
+		cat.read(fsys, ".", "", bad)
+	} else {
+		for _, p := range registeredPlatforms() {
+			if d, ok := lookupPlatform(p); ok && d.Models != nil {
+				cat.read(d.Models, ".", p, bad)
+			}
+		}
+	}
+	sort.Slice(cat.list, func(i, j int) bool { return cat.list[i].Name < cat.list[j].Name })
+	return cat, issues
+}
+
+// read adds the profiles in dir of fsys. With owner set, each profile must
+// be for that platform, and paths in findings name the platform's plugin.
+func (cat *Catalog) read(fsys fs.FS, dir, owner string, bad func(file, format string, args ...any)) {
+	where := func(name string) string {
+		if owner == "" {
+			return path.Join(dir, name)
+		}
+		return owner + ":" + path.Join(dir, name)
+	}
 	entries, err := fs.ReadDir(fsys, dir)
 	if err != nil {
-		bad(dir, "read model catalog: %v", err)
-		return cat, issues
+		bad(where(""), "read model catalog: %v", err)
+		return
 	}
 	for _, e := range entries {
 		if e.IsDir() || path.Ext(e.Name()) != ".yaml" {
 			continue
 		}
-		file := path.Join(dir, e.Name())
-		b, err := fs.ReadFile(fsys, file)
+		file := where(e.Name())
+		b, err := fs.ReadFile(fsys, path.Join(dir, e.Name()))
 		if err != nil {
 			bad(file, "read: %v", err)
 			continue
@@ -139,8 +153,21 @@ func loadCatalog(fsys fs.FS) (*Catalog, []Issue) {
 			bad(file, "parse: %v", err)
 			continue
 		}
-		if p.Kind != "ModelProfile" || p.Name == "" || len(p.Models) == 0 || platformBit[p.Platform] == 0 {
-			bad(file, "profile needs kind ModelProfile, a name, models and a known platform")
+		if p.Kind != "ModelProfile" || p.Name == "" || len(p.Models) == 0 {
+			bad(file, "profile needs kind ModelProfile, a name and models")
+			continue
+		}
+		if _, registered := lookupPlatform(p.Platform); !registered {
+			// A shared catalog may hold profiles for vendors this build leaves
+			// out. Their devices fail with CV3007; the profile is not needed.
+			if _, known := ext.VendorOf(p.Platform); known && owner == "" {
+				continue
+			}
+			bad(file, "profile names platform %q, which is not in this build", p.Platform)
+			continue
+		}
+		if owner != "" && p.Platform != owner {
+			bad(file, "profile is for %s but ships with the %s plugin", p.Platform, owner)
 			continue
 		}
 		ok := true
@@ -157,8 +184,8 @@ func loadCatalog(fsys fs.FS) (*Catalog, []Issue) {
 			continue
 		}
 		for _, m := range p.Models {
-			if prev, dup := cat.byModel[strings.ToUpper(m)]; dup {
-				bad(file, "model %s already defined by profile %s", m, prev.Name)
+			if prev, dup := cat.byModel[modelKey(p.Platform, m)]; dup {
+				bad(file, "model %s on %s already defined by profile %s", m, p.Platform, prev.Name)
 				ok = false
 			}
 		}
@@ -167,13 +194,15 @@ func loadCatalog(fsys fs.FS) (*Catalog, []Issue) {
 		}
 		pp := p
 		for _, m := range p.Models {
-			cat.byModel[strings.ToUpper(m)] = &pp
+			cat.byModel[modelKey(p.Platform, m)] = &pp
 		}
 		cat.list = append(cat.list, &pp)
 	}
-	sort.Slice(cat.list, func(i, j int) bool { return cat.list[i].Name < cat.list[j].Name })
-	return cat, issues
 }
+
+// modelKey keys a profile by platform and model: two vendors may profile
+// the same hardware SKU.
+func modelKey(platform, model string) string { return platform + "\x00" + strings.ToUpper(model) }
 
 type portMatcher struct {
 	rule   PortRule
@@ -233,12 +262,14 @@ func (p *ModelProfile) MatchPort(name string) *PortRule {
 	return nil
 }
 
-var reVirtual = regexp.MustCompile(`(?i)^(vlan|loopback|tunnel|port-channel|bdi|dialer|virtual-template|null|nve|bundle-ether|bvi|tunnel-ip|tunnel-te)\d`)
+// IsVirtualInterface reports whether name is a logical interface (not a
+// port) on a registered platform.
+func IsVirtualInterface(plat, name string) bool {
+	d, ok := lookupPlatform(plat)
+	return ok && d.VirtualInterface != nil && d.VirtualInterface.MatchString(name)
+}
 
-// IsVirtualInterface reports whether name is a logical interface (not a port).
-func IsVirtualInterface(name string) bool { return reVirtual.MatchString(name) }
-
-// CompareVersions compares Cisco-style versions ("17.12.4", "15.2(7)E9",
+// CompareVersions compares dotted and Cisco-style versions ("17.12.4", "15.2(7)E9",
 // "10.4(3)"). It returns -1, 0 or 1. Trailing zero parts are ignored, so
 // "10.3" equals "10.3.0".
 func CompareVersions(a, b string) int {

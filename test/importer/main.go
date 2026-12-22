@@ -1,6 +1,7 @@
 // Command importer is a stand-in for another application that imports the
 // gleip validator as a library. It must build with only the public
-// packages; task test:importer builds and runs it.
+// packages and the default vendor set; task test:importer builds and runs
+// it on a Cisco and an FRR config.
 package main
 
 import (
@@ -9,6 +10,7 @@ import (
 	"io"
 	"os"
 
+	_ "github.com/gamethis/gleipnet/plugins/defaults"
 	"github.com/gamethis/gleipnet/validate"
 )
 

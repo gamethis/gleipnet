@@ -75,12 +75,12 @@ func TestFRRPlatform(t *testing.T) {
 	}
 
 	for _, n := range []string{"eth0", "swp1", "bond0.100", "lo", "vrf-blue", "enp3s0f1"} {
-		if !ValidInterfaceName(PlatformFRR, n) {
+		if !ValidInterfaceName("frr", n) {
 			t.Errorf("%s should be a valid FRR interface name", n)
 		}
 	}
 	for _, n := range []string{"GigabitEthernet0/0/1", "averyverylongname0", "1eth", "eth 0"} {
-		if ValidInterfaceName(PlatformFRR, n) {
+		if ValidInterfaceName("frr", n) {
 			t.Errorf("%s should not be a valid FRR interface name", n)
 		}
 	}

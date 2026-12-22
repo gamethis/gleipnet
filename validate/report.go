@@ -2,27 +2,21 @@ package validate
 
 import (
 	"sort"
+
+	"github.com/gamethis/gleipnet/validate/rule"
 )
 
 // Severity of an Issue.
-type Severity string
+type Severity = rule.Severity
 
 // Severities.
 const (
-	SeverityError   Severity = "error"
-	SeverityWarning Severity = "warning"
+	SeverityError   = rule.SeverityError
+	SeverityWarning = rule.SeverityWarning
 )
 
 // Issue is one finding.
-type Issue struct {
-	Code     string   `json:"code"`
-	Severity Severity `json:"severity"`
-	Device   string   `json:"device,omitempty"`
-	Path     string   `json:"path,omitempty"`
-	Line     int      `json:"line,omitempty"`
-	Column   int      `json:"column,omitempty"`
-	Message  string   `json:"message"`
-}
+type Issue = rule.Issue
 
 // DeviceResult summarises one device.
 type DeviceResult struct {

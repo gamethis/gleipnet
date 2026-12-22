@@ -7,12 +7,14 @@ import (
 	"testing"
 )
 
-// TestDependencyBoundary keeps the public library light: spec and validate
-// may import only the standard library, yaml.v3 and each other. Importers
+// TestDependencyBoundary keeps the public library light: spec, validate and
+// the platform registry may import only the standard library, yaml.v3 and
+// each other (ADR-0056 section 1). Importers
 // must never pull in device drivers, gRPC or cloud SDKs.
 func TestDependencyBoundary(t *testing.T) {
 	out, err := exec.Command("go", "list", "-deps", "-f", "{{if not .Standard}}{{.ImportPath}}{{end}}",
-		"github.com/gamethis/gleipnet/spec", "github.com/gamethis/gleipnet/validate").Output()
+		"github.com/gamethis/gleipnet/spec", "github.com/gamethis/gleipnet/validate",
+		"github.com/gamethis/gleipnet/platform/...").Output()
 	if err != nil {
 		// Skip only when the go tool is missing. A failing go list (a wrong
 		// module path after a rename, for one) must fail, not pass vacuously.
@@ -27,9 +29,14 @@ func TestDependencyBoundary(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	allowed := map[string]bool{
-		"github.com/gamethis/gleipnet/spec":     true,
-		"github.com/gamethis/gleipnet/validate": true,
-		"gopkg.in/yaml.v3":                      true,
+		"github.com/gamethis/gleipnet/spec":                  true,
+		"github.com/gamethis/gleipnet/spec/ext":              true,
+		"github.com/gamethis/gleipnet/validate":              true,
+		"github.com/gamethis/gleipnet/validate/rule":         true,
+		"github.com/gamethis/gleipnet/platform":              true,
+		"github.com/gamethis/gleipnet/platform/fakeplatform": true,
+		"github.com/gamethis/gleipnet/platform/platformtest": true,
+		"gopkg.in/yaml.v3":                                   true,
 	}
 	for _, p := range strings.Fields(string(out)) {
 		seen[p] = true

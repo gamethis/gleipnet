@@ -179,7 +179,7 @@
             {
               "id": "CV3002",
               "shortDescription": {
-                "text": "feature not available on this platform"
+                "text": "feature not available on this platform, or not answered by its plugin"
               }
             },
             {
@@ -192,6 +192,12 @@
               "id": "CV3005",
               "shortDescription": {
                 "text": "transport not available on this platform"
+              }
+            },
+            {
+              "id": "CV3007",
+              "shortDescription": {
+                "text": "platform not in this build; import its plugin or build with its vendor"
               }
             },
             {

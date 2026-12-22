@@ -3,8 +3,10 @@ package validate
 import (
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 
+	"github.com/gamethis/gleipnet/platform"
 	"github.com/gamethis/gleipnet/spec"
 )
 
@@ -13,10 +15,11 @@ func checkSemantic(c *Context, i int, emit emitter) {
 	d := c.Devices[i]
 	in := d.Intent
 	plat := d.Target.Platform
+	desc, registered := lookupPlatform(plat)
 
-	if in.Layer2 != nil && (plat == "iosxe" || plat == "ios") {
+	if in.Layer2 != nil {
 		for j, v := range in.Layer2.VLANs.Items {
-			if v.ID >= 1002 && v.ID <= 1005 {
+			if slices.ContainsFunc(desc.ReservedVLANs, func(r platform.VLANRange) bool { return r.Contains(v.ID) }) {
 				emit(CodeVLAN, SeverityError, fmt.Sprintf("intent.layer2.vlans[%d].id", j),
 					"VLAN %d is reserved on %s", v.ID, plat)
 			}
@@ -94,8 +97,9 @@ func checkSemantic(c *Context, i int, emit emitter) {
 		checkBGP(r.BGP, emit)
 	}
 
-	// On FRR, scope full owns only frr.conf; SSH and users live on the host.
-	if in.Scope == "full" && d.Target.Platform != PlatformFRR {
+	// Unless the host owns management access (FRR: scope full owns only
+	// frr.conf; SSH and users live on the host), scope full must keep it.
+	if in.Scope == "full" && registered && !desc.HostOwnsAccess {
 		var missing []string
 		if in.Management == nil || in.Management.SSH == nil {
 			missing = append(missing, "management.ssh")

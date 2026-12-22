@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	_ "github.com/gamethis/gleipnet/plugins/defaults" // Cisco and FRR platforms
 	"github.com/gamethis/gleipnet/spec"
 	"github.com/gamethis/gleipnet/validate"
 )

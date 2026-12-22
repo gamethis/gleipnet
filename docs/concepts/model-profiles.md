@@ -14,16 +14,20 @@ The validator looks up a profile by `target.model` (case does not matter)
 and `target.platform`. Both must match. If no profile matches, it reports
 CV5107 as a warning and runs only the platform checks.
 
-The built-in profiles live in `validate/models/` in the repo:
+The built-in profiles ship with each platform's plugin (ADR-0056). A
+build holds only the profiles of the platforms it registers:
 
 | File | Model | Platform |
 | --- | --- | --- |
-| `c9300.yaml` | C9300-48P | iosxe |
-| `c8300.yaml` | C8300-1N1S-6T | iosxe |
-| `c2960x.yaml` | WS-C2960X-24PS-L | ios |
-| `n9k-93180yc-fx3.yaml` | N9K-C93180YC-FX3 | nxos |
-| `asr9901.yaml` | ASR-9901 | iosxr |
-| `frr-10.yaml` | frr | frr |
+| `plugins/cisco/iosxe/models/c9300.yaml` | C9300-48P | iosxe |
+| `plugins/cisco/iosxe/models/c8300.yaml` | C8300-1N1S-6T | iosxe |
+| `plugins/cisco/ios/models/c2960x.yaml` | WS-C2960X-24PS-L | ios |
+| `plugins/cisco/nxos/models/n9k-93180yc-fx3.yaml` | N9K-C93180YC-FX3 | nxos |
+| `plugins/cisco/iosxr/models/asr9901.yaml` | ASR-9901 | iosxr |
+| `plugins/frr/models/frr-10.yaml` | frr | frr |
+
+A plugin's profile must name that plugin's platform, or the catalog fails
+with CV5108.
 
 ## What a profile checks
 

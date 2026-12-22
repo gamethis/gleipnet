@@ -67,9 +67,13 @@ tasks:
         tar -xf "$tmp/old.tar" -C "$tmp/old"
         root=$(pwd)
         status=0
-        for p in spec validate; do
-          (cd "$tmp/old" && go tool -modfile="$root/tools/go.mod" apidiff -w "$tmp/$p.export" "./$p")
-          out=$({{.TOOL}} apidiff -incompatible "$tmp/$p.export" "./$p")
+        # Every public package (ADR-0056). One that is new since the tag has
+        # nothing to compare against.
+        for p in spec spec/ext validate validate/rule platform platform/fakeplatform platform/platformtest; do
+          [ -d "$tmp/old/$p" ] || { echo "apidiff $p: new since $last"; continue; }
+          exp="$tmp/$(echo "$p" | tr / _).export"
+          (cd "$tmp/old" && go tool -modfile="$root/tools/go.mod" apidiff -w "$exp" "./$p")
+          out=$({{.TOOL}} apidiff -incompatible "$exp" "./$p")
           if [ -n "$out" ]; then echo "apidiff $p since $last:"; echo "$out"; status=1; fi
         done
         exit $status
@@ -113,6 +117,9 @@ tasks:
     cmds:
       - go build ./...
       - go run . < ../../testdata/configs/mock-estate.yaml
+      - go run . < ../../testdata/configs/frr-router.yaml
+      # With no vendor imported, every device fails with CV3007 (ADR-0056).
+      - go run ./novendor < ../../testdata/configs/mock-estate.yaml
 
   test:mutation:
     desc: Mutation testing (advisory, not part of ci)

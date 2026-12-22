@@ -3,7 +3,12 @@
 // firmware limits. It is the shared validator used by the publisher and the
 // executor, and it can be imported by any other Go application.
 //
-// It depends only on the standard library and gopkg.in/yaml.v3.
+// Vendor platforms are plugins (ADR-0056). Import their packages, for
+// example github.com/gamethis/gleipnet/plugins/defaults for Cisco and FRR.
+// A device whose platform no imported plugin registers fails with CV3007.
+//
+// It depends only on the standard library, gopkg.in/yaml.v3 and the
+// spec and platform packages.
 package validate
 
 import (
@@ -55,7 +60,7 @@ func WithStrict() Option { return func(o *options) { o.strict = true } }
 // WithRules adds extra rules.
 func WithRules(rules ...Rule) Option { return func(o *options) { o.rules = append(o.rules, rules...) } }
 
-// WithModelCatalog replaces the embedded model profiles with the *.yaml files
+// WithModelCatalog replaces the registered plugins' model profiles with the *.yaml files
 // at the root of fsys.
 func WithModelCatalog(fsys fs.FS) Option { return func(o *options) { o.catalog = fsys } }
 

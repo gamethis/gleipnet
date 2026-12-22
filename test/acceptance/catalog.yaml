@@ -22,6 +22,7 @@ features:
   - validator.secret-literal-rejected
   - validator.model-limits
   - validator.platform.frr
+  - validator.platform.not-in-build
   - validator.srv6
   - validator.config-accepted
   - validator.grpc
@@ -685,6 +686,16 @@ cases:
     features:
       - validator.grpc.shutdown
       - security.tls-insecure-warns
+  - id: ACC-VAL-018
+    title: A platform no plugin registers fails, never passes
+    given: the validator library imported with no vendor plugin (ADR-0056)
+    when: validate the mock estate in-process
+    then: every device fails with CV3007 at target.platform, naming the plugin to import; the report is invalid
+    phase: 1
+    level: fake
+    status: implemented
+    features:
+      - validator.platform.not-in-build
 
   # ---------------- phase 2: publisher ----------------
   - id: ACC-PUB-001

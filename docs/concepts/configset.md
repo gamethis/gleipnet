@@ -53,8 +53,9 @@ devices:                     # required; one entry per device
   pushed and does not count toward the device hash.
 - **`firmware`** is an optional software upgrade or downgrade request.
 
-`platform` is one of `iosxe`, `nxos`, `iosxr` or `ios`. It picks the platform
-rules, the model profile and the transports that apply.
+`platform` is one of `iosxe`, `nxos`, `iosxr`, `ios` or `frr`. Its plugin
+(ADR-0056) supplies the platform rules, the model profiles and the transports
+that apply. A platform whose plugin is not in the build fails with CV3007.
 
 ## Intent, not commands
 

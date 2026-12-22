@@ -7,15 +7,6 @@ import (
 	"github.com/gamethis/gleipnet/spec"
 )
 
-// builtinVRFs are VRFs that exist on a platform without being configured.
-var builtinVRFs = map[string][]string{
-	"iosxe": {"Mgmt-vrf", "Mgmt-intf", "default"},
-	"nxos":  {"management", "default"},
-	"iosxr": {"Mgmt-intf", "default"},
-	"ios":   {"default"},
-	"frr":   {"default"},
-}
-
 type names map[string]bool
 
 func (n names) add(vs ...string) {
@@ -28,6 +19,7 @@ func (n names) add(vs ...string) {
 func checkReferences(c *Context, i int, emit emitter) {
 	d := c.Devices[i]
 	in := d.Intent
+	desc, registered := lookupPlatform(d.Target.Platform)
 	def := map[string]names{}
 	get := func(kind string) names {
 		if def[kind] == nil {
@@ -36,13 +28,15 @@ func checkReferences(c *Context, i int, emit emitter) {
 		return def[kind]
 	}
 	ref := func(kind, name, path string) {
-		if name == "" || get(kind)[name] {
+		// With no plugin for the platform (CV3007) its built-in VRFs are
+		// unknown: do not guess which VRF names are undefined.
+		if name == "" || get(kind)[name] || kind == "vrf" && !registered {
 			return
 		}
 		emit(CodeUndefinedRef, SeverityError, path, "%s %q is not defined in this device's intent", kind, name)
 	}
 
-	get("vrf").add(builtinVRFs[d.Target.Platform]...)
+	get("vrf").add(desc.BuiltinVRFs...)
 	get("class").add("class-default")
 	if r := in.Routing; r != nil {
 		for _, v := range r.VRFs.Items {

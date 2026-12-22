@@ -219,7 +219,7 @@ func TestPortMatching(t *testing.T) {
 			t.Errorf("%s: want %v", name, want)
 		}
 	}
-	if !IsVirtualInterface("Port-channel5") || IsVirtualInterface("GigabitEthernet1/0/1") {
+	if !IsVirtualInterface("iosxe", "Port-channel5") || IsVirtualInterface("iosxe", "GigabitEthernet1/0/1") || IsVirtualInterface("junos", "ae0") {
 		t.Fatal("virtual detection")
 	}
 }
