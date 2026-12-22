@@ -1,9 +1,13 @@
 package ext_test
 
 import (
+	"path/filepath"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/gamethis/gleipnet/spec"
 	"github.com/gamethis/gleipnet/spec/ext"
 )
 
@@ -58,6 +62,41 @@ func TestInBlock(t *testing.T) {
 	} {
 		if cisco.InBlock(code) != want[0] || frr.InBlock(code) != want[1] {
 			t.Errorf("%s: cisco %v frr %v, want %v", code, cisco.InBlock(code), frr.InBlock(code), want)
+		}
+	}
+}
+
+// TestIndexMatchesSchema: the loader's platform enum and the index must
+// name the same platforms. A schema value missing from the index passes the
+// loader, then fails as CV1004 instead of CV3007 with no plugin to name; an
+// index entry missing from the schema can never be loaded at all.
+func TestIndexMatchesSchema(t *testing.T) {
+	f, ok := reflect.TypeFor[spec.Target]().FieldByName("Platform")
+	if !ok {
+		t.Fatal("spec.Target has no Platform field")
+	}
+	enum := strings.Split(f.Tag.Get("enum"), "|")
+	if !slices.Equal(slices.Sorted(slices.Values(enum)), slices.Sorted(slices.Values(ext.Platforms()))) {
+		t.Fatalf("schema enum %v, index %v", enum, ext.Platforms())
+	}
+}
+
+// TestPackagesExist: CV3007 tells the user to import Vendor.Package(p). Each
+// such path must be a package in this repository while the vendor is
+// in-tree, or the hint sends users to an import that does not compile.
+func TestPackagesExist(t *testing.T) {
+	const root = "github.com/gamethis/gleipnet/"
+	for _, v := range ext.Vendors() {
+		if !strings.HasPrefix(v.Module, root+"plugins/") {
+			t.Errorf("%s module %s is not under plugins/", v.Name, v.Module)
+			continue
+		}
+		for _, p := range v.Platforms {
+			dir := filepath.Join("..", "..", filepath.FromSlash(strings.TrimPrefix(v.Package(p), root)))
+			gofiles, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+			if len(gofiles) == 0 {
+				t.Errorf("%s: %s has no Go package at %s", p, v.Package(p), dir)
+			}
 		}
 	}
 }

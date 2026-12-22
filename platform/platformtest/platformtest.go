@@ -4,6 +4,7 @@
 package platformtest
 
 import (
+	"io/fs"
 	"testing"
 
 	"github.com/gamethis/gleipnet/platform"
@@ -55,6 +56,15 @@ func Run(t *testing.T, name string) {
 		cat, err := validate.LoadCatalog(d.Models)
 		if err != nil {
 			t.Fatal(err)
+		}
+		// A profile for another platform is skipped by a catalog read in a
+		// build without that platform, so count files against profiles.
+		files, err := fs.Glob(d.Models, "*.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(files) != len(cat.Profiles()) {
+			t.Errorf("%s ships %d profile files but %d load as %s profiles", d.Name, len(files), len(cat.Profiles()), d.Name)
 		}
 		for _, p := range cat.Profiles() {
 			if p.Platform != d.Name {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/gamethis/gleipnet/platform"
@@ -84,5 +85,100 @@ func TestFeatureNames(t *testing.T) {
 	names[0] = "changed"
 	if platform.FeatureNames()[0] == "changed" {
 		t.Fatal("FeatureNames must return a copy")
+	}
+}
+
+// TestCheckBounds pins each edge of Check: a range touching VLAN 0 or 4095,
+// and a name that is empty or starts with a digit.
+func TestCheckBounds(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		vlan platform.VLANRange
+		want string
+	}{
+		{"p", platform.VLANRange{Low: 0, High: 10}, "not within 1-4094"},
+		{"p", platform.VLANRange{Low: 4000, High: 4095}, "not within 1-4094"},
+		{"p", platform.VLANRange{Low: 4094, High: 4094}, ""},
+		{"p", platform.VLANRange{Low: 1, High: 1}, ""},
+		{"", platform.VLANRange{Low: 1, High: 1}, "must be lowercase"},
+		{"1ios", platform.VLANRange{Low: 1, High: 1}, "must be lowercase"},
+		{"ios xe", platform.VLANRange{Low: 1, High: 1}, "must be lowercase"},
+		{"ios2", platform.VLANRange{Low: 1, High: 1}, ""},
+	} {
+		d := fakeplatform.New("p")
+		d.Name = tc.name
+		d.ReservedVLANs = []platform.VLANRange{tc.vlan}
+		err := d.Check()
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%q %v: got %v, want %q", tc.name, tc.vlan, err, tc.want)
+		}
+	}
+}
+
+// TestRegistryCopiesEverySlice: validation reads ReservedVLANs, BuiltinVRFs
+// and the interface samples from the registry. No caller of Register or
+// Lookup may change them afterwards.
+func TestRegistryCopiesEverySlice(t *testing.T) {
+	t.Cleanup(platform.ResetForTest())
+	d := fakeplatform.New("p")
+	d.ReservedVLANs = []platform.VLANRange{{Low: 7, High: 7}}
+	platform.Register(d)
+	d.ReservedVLANs[0].Low = 1
+	d.BuiltinVRFs[0] = "x"
+	d.GoodInterfaceNames[0] = "x"
+	d.BadInterfaceNames[0] = "x"
+	got, _ := platform.Lookup("p")
+	got.ReservedVLANs[0].High = 4094
+	got.BuiltinVRFs[0] = "y"
+	got.GoodInterfaceNames[0] = "y"
+	got.BadInterfaceNames[0] = "y"
+	again, _ := platform.Lookup("p")
+	if again.ReservedVLANs[0] != (platform.VLANRange{Low: 7, High: 7}) || again.BuiltinVRFs[0] != "default" ||
+		again.GoodInterfaceNames[0] != "if0" || again.BadInterfaceNames[0] != "if 0" {
+		t.Fatalf("registry shares a slice with its callers: %v %v %v %v",
+			again.ReservedVLANs, again.BuiltinVRFs, again.GoodInterfaceNames, again.BadInterfaceNames)
+	}
+}
+
+// TestResetForTest: the restore function brings back exactly the registry
+// it saved, so one test's platforms never leak into the next.
+func TestResetForTest(t *testing.T) {
+	t.Cleanup(platform.ResetForTest())
+	platform.Register(fakeplatform.New("kept"))
+	restore := platform.ResetForTest()
+	if got := platform.Names(); len(got) != 0 {
+		t.Fatalf("reset registry holds %v", got)
+	}
+	if d, ok := platform.Lookup("kept"); ok || d.Name != "" || d.Features != nil {
+		t.Fatalf("Lookup of a missing platform = %+v, %v", d, ok)
+	}
+	platform.Register(fakeplatform.New("temp"))
+	restore()
+	if got := platform.Names(); !slices.Equal(got, []string{"kept"}) {
+		t.Fatalf("after restore: %v", got)
+	}
+}
+
+// TestRegistryConcurrent: plugins register from init, but a library may
+// look platforms up from many goroutines. Run with -race.
+func TestRegistryConcurrent(t *testing.T) {
+	t.Cleanup(platform.ResetForTest())
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			platform.Register(fakeplatform.New(fmt.Sprintf("p%d", i)))
+		}()
+		go func() {
+			defer wg.Done()
+			for _, n := range platform.Names() {
+				platform.Lookup(n)
+			}
+		}()
+	}
+	wg.Wait()
+	if got := platform.Names(); len(got) != 8 {
+		t.Fatalf("got %v", got)
 	}
 }

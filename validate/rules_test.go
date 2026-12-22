@@ -1,11 +1,16 @@
 package validate
 
 import (
+	"bytes"
 	"fmt"
+	"os"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/gamethis/gleipnet/platform"
+	"github.com/gamethis/gleipnet/spec"
 )
 
 // dev builds a one-device document. target overrides go in extra.
@@ -223,5 +228,48 @@ native: {yang: [{path: /a, op: merge}], nxapi: [{dn: sys}], cli: [x]}`)
 	}
 	if !r.HasCode(CodePlatformFeature) {
 		t.Error("NX-OS features on iosxe must be flagged")
+	}
+	// The reverse: every name Features emits is a core feature. checkPlatform
+	// blocks an undefined name with CV3002 (the old table skipped it), so a
+	// typo here would reject every config that uses the feature.
+	for f := range got {
+		if !platform.IsFeature(f) {
+			t.Errorf("Features emits %s, which is not a core feature", f)
+		}
+	}
+	for _, is := range r.Issues {
+		if strings.Contains(is.Message, "is not a feature Gleipnet defines") {
+			t.Errorf("%s: %s", is.Path, is.Message)
+		}
+	}
+}
+
+// TestEveryEmittedFeatureIsCore reads every feature name Features can emit,
+// literal or built from the tunnel type enum, and checks it is a core
+// feature. TestFeaturesCoverage sees only the names its document reaches.
+func TestEveryEmittedFeatureIsCore(t *testing.T) {
+	src, err := os.ReadFile("features.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lits := regexp.MustCompile(`use\("([^"]+)",`).FindAllSubmatch(src, -1)
+	if len(lits) < 50 {
+		t.Fatalf("found %d use(...) calls; the pattern no longer matches features.go", len(lits))
+	}
+	names := []string{}
+	for _, m := range lits {
+		names = append(names, string(m[1]))
+	}
+	f, ok := reflect.TypeFor[spec.Tunnel]().FieldByName("Type")
+	if !ok || !bytes.Contains(src, []byte(`use("tunnel."+ifc.Tunnel.Type`)) {
+		t.Fatal("tunnel features are no longer built from spec.Tunnel.Type: update this test")
+	}
+	for _, typ := range strings.Split(f.Tag.Get("enum"), "|") {
+		names = append(names, "tunnel."+typ)
+	}
+	for _, n := range names {
+		if !platform.IsFeature(n) {
+			t.Errorf("Features can emit %s, which is not a core feature: CV3002 would block it on every platform", n)
+		}
 	}
 }
