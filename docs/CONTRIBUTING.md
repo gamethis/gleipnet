@@ -306,7 +306,7 @@ reviews profile changes.
    module to `MODULES` in `Taskfile.yml`, to the `require` and `replace`
    lines of `cmd/gleip`, `plugins/defaults` (default vendors),
    `test/container` and `test/importer`, and as a package in
-   `release-please-config.json`. Add `plugins/<vendor>/LICENSE`, as every
+   `release-please-config.json` and `.release-please-manifest.json`. Add `plugins/<vendor>/LICENSE`, as every
    module has.
 4. `cmd/gleip/vendor_<vendor>.go` with the build line of its set: default
    vendors (`Default: true` in `spec/ext`, also imported by

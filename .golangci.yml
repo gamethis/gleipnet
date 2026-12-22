@@ -40,8 +40,8 @@ linters:
             - github.com/gamethis/gleipnet/platform
         vendor-boundary:
           # A vendor plugin imports only the public packages, never internal/
-          # (ADR-0056 section 1). The compiler allows it while the plugin
-          # sits under this module's path, so lint must not.
+          # (ADR-0056 section 1). Go checks internal/ by import path, not by
+          # module, so the compiler allows it from a plugin module; lint must not.
           list-mode: lax
           files:
             - "**/plugins/**/*.go"

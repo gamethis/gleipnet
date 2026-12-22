@@ -36,13 +36,7 @@ jobs:
           # together. Not go-version-file: it installs the go directive's
           # exact 1.27.0, whose standard library fails govulncheck.
           go-version: "1.27.5"
-          cache-dependency-path: |
-            go.sum
-            tools/go.sum
-            plugins/*/go.sum
-            cmd/gleip/go.sum
-            test/container/go.sum
-            test/importer/go.sum
+          cache-dependency-path: "**/go.sum"
       - name: Gate
         run: go tool -modfile=tools/go.mod task ci
 
@@ -60,13 +54,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.5"   # same as the gate job
-          cache-dependency-path: |
-            go.sum
-            tools/go.sum
-            plugins/*/go.sum
-            cmd/gleip/go.sum
-            test/container/go.sum
-            test/importer/go.sum
+          cache-dependency-path: "**/go.sum"
       - name: Container tests
         shell: bash
         run: |

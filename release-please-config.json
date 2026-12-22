@@ -2,6 +2,9 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "release-type": "go",
   "include-v-in-tag": true,
+  "include-component-in-tag": true,
+  "tag-separator": "/",
+  "changelog-path": "CHANGELOG.md",
   "bump-minor-pre-major": true,
   "changelog-sections": [
     {"type": "feat", "section": "Features"},
@@ -18,7 +21,6 @@
     ".": {
       "package-name": "gleipnet",
       "include-component-in-tag": false,
-      "changelog-path": "CHANGELOG.md",
       "extra-files": [
         "validate/validate.go"
       ],
@@ -30,32 +32,16 @@
       ]
     },
     "plugins/cisco": {
-      "package-name": "plugins/cisco",
-      "component": "plugins/cisco",
-      "include-component-in-tag": true,
-      "tag-separator": "/",
-      "changelog-path": "CHANGELOG.md"
+      "package-name": "plugins/cisco"
     },
     "plugins/frr": {
-      "package-name": "plugins/frr",
-      "component": "plugins/frr",
-      "include-component-in-tag": true,
-      "tag-separator": "/",
-      "changelog-path": "CHANGELOG.md"
+      "package-name": "plugins/frr"
     },
     "plugins/defaults": {
-      "package-name": "plugins/defaults",
-      "component": "plugins/defaults",
-      "include-component-in-tag": true,
-      "tag-separator": "/",
-      "changelog-path": "CHANGELOG.md"
+      "package-name": "plugins/defaults"
     },
     "cmd/gleip": {
-      "package-name": "cmd/gleip",
-      "component": "cmd/gleip",
-      "include-component-in-tag": true,
-      "tag-separator": "/",
-      "changelog-path": "CHANGELOG.md"
+      "package-name": "cmd/gleip"
     }
   }
 }
