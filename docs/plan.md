@@ -868,12 +868,12 @@ was not created. Acceptance and container tests do that job.
 - Targets added since: `generate`, `generate:check`, `proto:lint`,
   `proto:breaking` (ADR-0013), `test:acceptance`, `docs:acceptance`
   (ADR-0016), `test:container` (ADR-0055), `test:docs`, `docs:update`
-  (ADR-0014), `test:importer`, `apidiff`, `issues:index`. Targets for later
-  phases (`run:publisher`, `test:integration` and others) come with their
-  phase.
+  (ADR-0014), `test:importer`, `apidiff`, `issues:index`, `test:version`
+  (#95). Targets for later phases (`run:publisher`, `test:integration` and
+  others) come with their phase.
 - `task ci` today runs: fmt check, proto lint, generated-file check, proto
   breaking changes, vet, lint, vuln, apidiff, `test:all` (unit, acceptance,
-  docs, importer, fuzz), `test:version` (every test again with a
+  docs, importer, fuzz), `test:version` (`go test ./...` again with a
   non-default `validate.Version`), race, the coverage gate and the static
   build check.
 - Git hooks, installed by `task setup`, live in `.githooks/`. The plan had a

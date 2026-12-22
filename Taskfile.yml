@@ -82,7 +82,7 @@ tasks:
       - "go test -count=1 {{.TESTFLAGS}} ./..."
 
   test:version:
-    desc: Every test with a non-default validate.Version, as a release PR sets it (#95)
+    desc: go test ./... with a non-default validate.Version, as a release PR sets it (#95)
     vars:
       V: v9.9.9
     cmds:
