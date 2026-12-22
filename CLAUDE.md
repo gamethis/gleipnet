@@ -52,7 +52,7 @@ Repo skills (`.claude/skills/`): `wsl-go`, `phase-gate`, `add-validator-rule`, `
 | `spec/ext` | Index of known vendors, their platforms and rule code blocks |
 | `plugins/` | Vendor plugins: `cisco/{iosxe,nxos,iosxr,ios}`, `frr`, each with its `models/`; `defaults` imports the default set |
 | `gleip/`, `cmd/gleip` | `gleip.Main`; the binary, one `vendor_<name>.go` per vendor with its build tags |
-| `cmd/gleip/vendortests/` | Tests of core packages that need real vendors; core tests use `fakeplatform` and import no plugin |
+| `cmd/gleip/vendortests/` | Tests of core packages that need real vendors; core tests import no plugin and register `fakeplatform` descriptors where they need one |
 | `internal/cli` | Subcommands, flags, env, exit codes |
 | `internal/validatorsvc` | Validator HTTP and gRPC servers |
 | `proto/` | Schema source and gRPC APIs; `tools/protoc-gen-gleipnet` generates `spec` and the glossary |

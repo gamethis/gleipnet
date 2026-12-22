@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/gamethis/gleipnet/platform/fakeplatform"
 )
 
 // TestTrainFloorAndHas pins trainFloor and trainHas on every pattern form a
@@ -219,11 +221,15 @@ func withFRRProfile(doc, profile string) *Report {
 // TestDeviceResultVersionOmitted: the report leaves software_version out
 // when the document did not declare one, and keeps it when it did.
 func TestDeviceResultVersionOmitted(t *testing.T) {
+	withPlatforms(t, fakeplatform.New("frr"))
 	prof := frrFeatureProfile(true, "10.4.x")
 	unset := withFRRProfile(frrUnset("system: {hostname: f1}", ""), prof)
 	set := withFRRProfile(frrUnset("system: {hostname: f1}", `, software_version: "10.4.1"`), prof)
 	if unset.Devices[0].SoftwareVersion != "" || set.Devices[0].SoftwareVersion != "10.4.1" {
 		t.Fatalf("unset %q set %q", unset.Devices[0].SoftwareVersion, set.Devices[0].SoftwareVersion)
+	}
+	if unset.Devices[0].ModelProfile != "test-frr" || set.Devices[0].ModelProfile != "test-frr" {
+		t.Fatalf("the test profile was not applied: unset %q set %q", unset.Devices[0].ModelProfile, set.Devices[0].ModelProfile)
 	}
 	for name, tc := range map[string]struct {
 		rep  *Report
@@ -261,6 +267,7 @@ func TestDeviceResultVersionOmitted(t *testing.T) {
 // a version asserted later (or changed) shows up as a changed device, while a
 // document with no version hashes the same however the empty value is written.
 func TestUnsetVersionDeviceHash(t *testing.T) {
+	withPlatforms(t, fakeplatform.New("frr"))
 	prof := frrFeatureProfile(true, "10.4.x")
 	hash := func(tail string) string {
 		return withFRRProfile(frrUnset("system: {hostname: f1}", tail), prof).Devices[0].ResolvedSHA256

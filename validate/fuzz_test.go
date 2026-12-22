@@ -5,7 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/gamethis/gleipnet/platform"
+	"github.com/gamethis/gleipnet/platform/fakeplatform"
 	"github.com/gamethis/gleipnet/spec"
+	"github.com/gamethis/gleipnet/spec/ext"
 )
 
 func seedCorpus(f *testing.F) {
@@ -24,8 +27,15 @@ func seedCorpus(f *testing.F) {
 }
 
 // FuzzValidateBytes checks that no input makes the validator panic, and that
-// a report is always consistent with its issues.
+// a report is always consistent with its issues. The core imports no vendor,
+// so a fake platform under every known name lets inputs reach the platform
+// and semantic checks instead of stopping at CV3007.
 func FuzzValidateBytes(f *testing.F) {
+	var fakes []platform.Descriptor
+	for _, p := range ext.Platforms() {
+		fakes = append(fakes, fakeplatform.New(p))
+	}
+	withPlatforms(f, fakes...)
 	seedCorpus(f)
 	f.Fuzz(func(t *testing.T, b []byte) {
 		r := ValidateBytes(ctx, b)

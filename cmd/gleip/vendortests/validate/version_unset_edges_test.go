@@ -2,10 +2,11 @@ package validatetest
 
 import (
 	"fmt"
-	"github.com/gamethis/gleipnet/validate"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // frrFeatureProfile is an in-memory FRR profile with two gated features.

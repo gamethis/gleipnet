@@ -3,7 +3,6 @@ package validatorsvctest
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/gamethis/gleipnet/internal/validatorsvc"
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/gamethis/gleipnet/internal/config"
 	"github.com/gamethis/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/internal/validatorsvc"
 	"github.com/gamethis/gleipnet/validate"
 )
 

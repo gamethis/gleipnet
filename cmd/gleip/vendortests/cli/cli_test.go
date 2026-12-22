@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"github.com/gamethis/gleipnet/internal/cli"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/gamethis/gleipnet/internal/cli"
 	"github.com/gamethis/gleipnet/internal/testutil"
 	"github.com/gamethis/gleipnet/validate"
 )

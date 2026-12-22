@@ -3,9 +3,9 @@ package outputtest
 import (
 	"bytes"
 	"context"
-	"github.com/gamethis/gleipnet/internal/output"
 	"testing"
 
+	"github.com/gamethis/gleipnet/internal/output"
 	"github.com/gamethis/gleipnet/internal/testutil"
 	"github.com/gamethis/gleipnet/validate"
 )

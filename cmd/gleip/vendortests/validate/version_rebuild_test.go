@@ -1,10 +1,11 @@
 package validatetest
 
 import (
-	"github.com/gamethis/gleipnet/validate"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/gamethis/gleipnet/validate"
 )
 
 const classicIOSProfile = `apiVersion: gleipnet/v1

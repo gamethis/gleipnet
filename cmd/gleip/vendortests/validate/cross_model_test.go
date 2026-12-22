@@ -2,13 +2,13 @@ package validatetest
 
 import (
 	"fmt"
-	"github.com/gamethis/gleipnet/validate"
 	"io/fs"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/gamethis/gleipnet/spec"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 func parseResolve(t *testing.T, doc string) (spec.ResolvedDevice, *spec.ConfigSet) {

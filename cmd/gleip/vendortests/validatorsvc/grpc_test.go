@@ -2,7 +2,6 @@ package validatorsvctest
 
 import (
 	"context"
-	"github.com/gamethis/gleipnet/internal/validatorsvc"
 	"net"
 	"strings"
 	"testing"
@@ -15,7 +14,9 @@ import (
 
 	"github.com/gamethis/gleipnet/internal/config"
 	"github.com/gamethis/gleipnet/internal/gen/validatorv1"
+	"github.com/gamethis/gleipnet/internal/output"
 	"github.com/gamethis/gleipnet/internal/testutil"
+	"github.com/gamethis/gleipnet/internal/validatorsvc"
 	"github.com/gamethis/gleipnet/validate"
 )
 
@@ -77,5 +78,25 @@ func TestGRPCValidateAndRules(t *testing.T) {
 	}
 	if err := stop(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestReportRoundTrip: a report survives the proto form unchanged. It needs
+// real vendors: with none registered the reports carry no model profile, so
+// a field dropped from the proto mapping would pass unseen.
+func TestReportRoundTrip(t *testing.T) {
+	for _, f := range []string{"mock-estate.yaml", "device-all-options.yaml"} {
+		rep := validate.ValidateBytes(context.Background(), testutil.Fixture(t, "configs", f))
+		back := validatorsvc.ReportFromProto(validatorsvc.ReportToProto(rep))
+		var a, b strings.Builder
+		if err := output.JSON(&a, rep); err != nil {
+			t.Fatal(err)
+		}
+		if err := output.JSON(&b, back); err != nil {
+			t.Fatal(err)
+		}
+		if a.String() != b.String() {
+			t.Fatalf("%s: report changed through proto\n%s\n%s", f, a.String(), b.String())
+		}
 	}
 }

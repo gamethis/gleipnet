@@ -110,6 +110,7 @@ tasks:
     cmds:
       - go test -run='^$' -fuzz='^FuzzValidateBytes$' -fuzztime={{.FUZZTIME}} ./validate
       - go test -run='^$' -fuzz='^FuzzParseResolve$' -fuzztime={{.FUZZTIME}} ./validate
+      - go test -run='^$' -fuzz='^FuzzValidateBytesVendors$' -fuzztime={{.FUZZTIME}} ./cmd/gleip/vendortests/validate
 
   test:importer:
     desc: Build and run the external-importer module against the library

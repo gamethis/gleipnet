@@ -2,8 +2,6 @@ package validatetest
 
 import (
 	"context"
-	"github.com/gamethis/gleipnet/internal/testutil"
-	"github.com/gamethis/gleipnet/validate"
 	"os"
 	"path/filepath"
 	"sort"
@@ -11,18 +9,16 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/gamethis/gleipnet/internal/testutil"
 	"github.com/gamethis/gleipnet/spec"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 var ctx = context.Background()
 
 func fixture(t *testing.T, parts ...string) []byte {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(append([]string{testutil.RepoRoot(t), "testdata", "configs"}, parts...)...))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
+	return testutil.Fixture(t, append([]string{"configs"}, parts...)...)
 }
 
 func summary(r *validate.Report) []string {

@@ -3,7 +3,6 @@ package validate
 import (
 	"bytes"
 	"fmt"
-	"github.com/gamethis/gleipnet/platform/fakeplatform"
 	"os"
 	"reflect"
 	"regexp"
@@ -11,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/gamethis/gleipnet/platform"
+	"github.com/gamethis/gleipnet/platform/fakeplatform"
 	"github.com/gamethis/gleipnet/spec"
 )
 
@@ -45,8 +45,11 @@ type ruleCase struct {
 	not  string // code that must NOT appear
 }
 
+// runCases validates each case with a fake iosxe registered, so the cases
+// run past the platform check as they would in a build with the vendor.
 func runCases(t *testing.T, cases []ruleCase) {
 	t.Helper()
+	withPlatforms(t, fakeplatform.New("iosxe"))
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			r := ValidateBytes(ctx, []byte(tc.doc))
@@ -107,7 +110,8 @@ func TestAvailableOn(t *testing.T) {
 
 // TestEveryEmittedFeatureIsCore reads every feature name Features can emit,
 // literal or built from the tunnel type enum, and checks it is a core
-// feature. TestFeaturesCoverage sees only the names its document reaches.
+// feature. TestFeaturesCoverage, in cmd/gleip/vendortests/validate, sees
+// only the names its document reaches.
 func TestEveryEmittedFeatureIsCore(t *testing.T) {
 	src, err := os.ReadFile("features.go")
 	if err != nil {

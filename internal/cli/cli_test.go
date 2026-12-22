@@ -6,9 +6,7 @@ import (
 	"errors"
 	"io"
 	"net"
-	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -32,10 +30,6 @@ func run(t *testing.T, env map[string]string, stdin string, args ...string) resu
 	}
 	code := Run(context.Background(), args, e)
 	return result{code, out.String(), errb.String()}
-}
-
-func fixturePath(t *testing.T, parts ...string) string {
-	return filepath.Join(append([]string{testutil.RepoRoot(t), "testdata", "configs"}, parts...)...)
 }
 
 func TestUtilityCommands(t *testing.T) {
@@ -95,39 +89,6 @@ func startServe(t *testing.T, args ...string) (string, context.CancelFunc, chan 
 		t.Fatal("serve did not start")
 	}
 	return "", cancel, done
-}
-
-// TestParity checks that the CLI and the server give byte-identical JSON
-// reports for the same input and options.
-func TestParity(t *testing.T) {
-	addr, cancel, done := startServe(t, "--insecure-http")
-	defer func() {
-		cancel()
-		if r := <-done; r.code != ExitOK {
-			t.Errorf("serve exit %d: %s", r.code, r.stderr)
-		}
-	}()
-	inputs := []string{"mock-estate.yaml", "device-all-options.yaml", "invalid/nxapi-on-iosxe.yaml", "invalid/missing-region.yaml"}
-	for _, in := range inputs {
-		for _, q := range []struct{ query, flags string }{{"", ""}, {"?region=us-central1&strict=true", "--region us-central1 --strict"}} {
-			path := fixturePath(t, strings.Split(in, "/")...)
-			args := append([]string{"validate", "-f", path, "--output", "json"}, strings.Fields(q.flags)...)
-			cli := run(t, nil, "", args...)
-			body, _ := os.ReadFile(path)
-			resp, err := http.Post("http://"+addr+"/v1/validate"+q.query, "application/yaml", bytes.NewReader(body))
-			if err != nil {
-				t.Fatal(err)
-			}
-			srv, _ := io.ReadAll(resp.Body)
-			resp.Body.Close()
-			if cli.stdout != string(srv) {
-				t.Errorf("%s %s: CLI and server differ\nCLI:\n%s\nserver:\n%s", in, q.query, cli.stdout, srv)
-			}
-			if (cli.code == ExitOK) != (resp.StatusCode == 200) {
-				t.Errorf("%s: exit %d vs HTTP %d", in, cli.code, resp.StatusCode)
-			}
-		}
-	}
 }
 
 func TestServeTLSAndErrors(t *testing.T) {

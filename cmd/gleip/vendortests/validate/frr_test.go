@@ -2,12 +2,10 @@ package validatetest
 
 import (
 	"context"
-	"github.com/gamethis/gleipnet/internal/testutil"
-	"github.com/gamethis/gleipnet/validate"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // frrDoc builds a one-device FRR document with the given intent YAML.
@@ -32,11 +30,7 @@ func intentOr(s string) string {
 // Cisco-only features are rejected, names and transports follow FRR.
 func TestFRRPlatform(t *testing.T) {
 	ctx := context.Background()
-	b, err := os.ReadFile(filepath.Join(testutil.RepoRoot(t), "testdata", "configs", "frr-router.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if r := validate.ValidateBytes(ctx, b); !r.Valid || r.Errors+r.Warnings != 0 {
+	if r := validate.ValidateBytes(ctx, fixture(t, "frr-router.yaml")); !r.Valid || r.Errors+r.Warnings != 0 {
 		t.Fatalf("frr-router.yaml: %v", summary(r))
 	}
 

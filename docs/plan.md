@@ -813,7 +813,7 @@ Test types, each in its own place and Task target:
 | Unit, table-driven | every function's branches | `*_test.go` beside the code |
 | CLI and server parity | each CLI command and its endpoint give identical results; settings precedence; exit codes 0 to 5; graceful shutdown mid-job | `internal/cli`, acceptance tests |
 | Golden | renders, diffs, summary table and results JSON are stable | `testdata/golden/`; `task fixtures:update` regenerates |
-| Validator rules | every rule code has a passing and a failing case; Appendix A and `invalid/` variants; the external importer builds | `validate/`, `test/importer/` |
+| Validator rules | every rule code has a passing and a failing case; Appendix A and `invalid/` variants; the external importer builds | `validate/`, `cmd/gleip/vendortests/validate/` (cases that need a real vendor), `test/importer/` |
 | Fuzz (native Go) | YAML and JSON parser, redactor, diff and CLI parsers never panic; the redactor never leaks | `Fuzz*` functions; `task test:fuzz` runs each for a short time in CI |
 | Property | idempotency on generated intents (apply, then plan is empty; apply twice, 0 changes); merge order laws | seeded generator, no extra dependency |
 | Driver conformance | every driver passes one shared suite (connect, get, plan, apply, rollback, close, timeouts) | `internal/driver/drivertest`, against each fake |
@@ -1020,8 +1020,9 @@ The plan also expected a CV5101 for `nat`, and a CV5102 warning on
 **The smart-limits pair.** The same file with `model: C8300-1N1S-6T` flags
 `layer2`, `stacking`, the PoE and 802.1X settings, and switch ports that do
 not exist on the router (CV5103), and passes the VPN sections.
-`TestDeviceAllOptionsOnRouter` in `validate/validate_test.go` and an
-acceptance case check this. The findings are warnings while the profile is
+`TestDeviceAllOptionsOnRouter` in
+`cmd/gleip/vendortests/validate/validate_test.go` and an acceptance case
+check this. The findings are warnings while the profile is
 unverified.
 
 ## Appendix D: model profiles (smart limits)

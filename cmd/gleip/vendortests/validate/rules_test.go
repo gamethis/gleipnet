@@ -2,11 +2,11 @@ package validatetest
 
 import (
 	"fmt"
-	"github.com/gamethis/gleipnet/validate"
 	"strings"
 	"testing"
 
 	"github.com/gamethis/gleipnet/platform"
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // dev builds a one-device document. target overrides go in extra.
@@ -74,8 +74,9 @@ func TestPlatformRules(t *testing.T) {
 }
 
 // TestPlatformFeatureNamesRegisteredVendors: the core TestAvailableOn runs on
-// fake platforms. Here the real default set must answer in registration
-// order, so a vendor dropped from the list, or the list reordered, shows up.
+// fake platforms. Here the real default set must answer in the order of the
+// known-platform index (spec/ext), so a vendor dropped from the list, or the
+// list reordered, shows up.
 func TestPlatformFeatureNamesRegisteredVendors(t *testing.T) {
 	r := validate.ValidateBytes(ctx, []byte(frrDoc("layer2: {vlans: [{id: 10}]}")))
 	const want = "layer2.vlans is not available on frr (available on: iosxe, nxos, ios)"
