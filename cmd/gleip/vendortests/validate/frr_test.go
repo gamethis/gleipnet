@@ -1,10 +1,11 @@
-package validate
+package validatetest
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
+
+	"github.com/gamethis/gleipnet/validate"
 )
 
 // frrDoc builds a one-device FRR document with the given intent YAML.
@@ -29,11 +30,7 @@ func intentOr(s string) string {
 // Cisco-only features are rejected, names and transports follow FRR.
 func TestFRRPlatform(t *testing.T) {
 	ctx := context.Background()
-	b, err := os.ReadFile("../testdata/configs/frr-router.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if r := ValidateBytes(ctx, b); !r.Valid || r.Errors+r.Warnings != 0 {
+	if r := validate.ValidateBytes(ctx, fixture(t, "frr-router.yaml")); !r.Valid || r.Errors+r.Warnings != 0 {
 		t.Fatalf("frr-router.yaml: %v", summary(r))
 	}
 
@@ -53,7 +50,7 @@ func TestFRRPlatform(t *testing.T) {
 		"native yang":   "native: {yang: [{path: /a, op: merge}]}",
 	}
 	for name, in := range reject {
-		if r := ValidateBytes(ctx, []byte(frrDoc(in))); !r.HasCode(CodePlatformFeature) {
+		if r := validate.ValidateBytes(ctx, []byte(frrDoc(in))); !r.HasCode(validate.CodePlatformFeature) {
 			t.Errorf("%s must be rejected on frr: %v", name, summary(r))
 		}
 	}
@@ -68,30 +65,30 @@ func TestFRRPlatform(t *testing.T) {
 		"vrf default": "routing: {static_routes: [{prefix: 0.0.0.0/0, next_hop: 10.0.0.1, vrf: default}]}",
 	}
 	for name, in := range accept {
-		r := ValidateBytes(ctx, []byte(frrDoc(in)))
-		if r.HasCode(CodePlatformFeature) || r.HasCode(CodeLockout) || r.HasCode(CodeInterfaceName) {
+		r := validate.ValidateBytes(ctx, []byte(frrDoc(in)))
+		if r.HasCode(validate.CodePlatformFeature) || r.HasCode(validate.CodeLockout) || r.HasCode(validate.CodeInterfaceName) {
 			t.Errorf("%s must be accepted on frr: %v", name, summary(r))
 		}
 	}
 
 	for _, n := range []string{"eth0", "swp1", "bond0.100", "lo", "vrf-blue", "enp3s0f1"} {
-		if !ValidInterfaceName("frr", n) {
+		if !validate.ValidInterfaceName("frr", n) {
 			t.Errorf("%s should be a valid FRR interface name", n)
 		}
 	}
 	for _, n := range []string{"GigabitEthernet0/0/1", "averyverylongname0", "1eth", "eth 0"} {
-		if ValidInterfaceName("frr", n) {
+		if validate.ValidInterfaceName("frr", n) {
 			t.Errorf("%s should not be a valid FRR interface name", n)
 		}
 	}
 
-	if r := ValidateBytes(ctx, []byte(frrDoc("", ", transport_preference: [sshcli]"))); !r.HasCode(CodeTransport) {
+	if r := validate.ValidateBytes(ctx, []byte(frrDoc("", ", transport_preference: [sshcli]"))); !r.HasCode(validate.CodeTransport) {
 		t.Error("sshcli must be rejected on frr")
 	}
-	if r := ValidateBytes(ctx, []byte(frrDoc("", ", transport_preference: [vtysh]"))); r.HasCode(CodeTransport) {
+	if r := validate.ValidateBytes(ctx, []byte(frrDoc("", ", transport_preference: [vtysh]"))); r.HasCode(validate.CodeTransport) {
 		t.Error("vtysh must be accepted on frr")
 	}
-	if r := ValidateBytes(ctx, []byte(onXE("", ", transport_preference: [vtysh]"))); !r.HasCode(CodeTransport) {
+	if r := validate.ValidateBytes(ctx, []byte(onXE("", ", transport_preference: [vtysh]"))); !r.HasCode(validate.CodeTransport) {
 		t.Error("vtysh must be rejected on iosxe")
 	}
 }
@@ -112,19 +109,19 @@ func TestFRRSRv6(t *testing.T) {
         - {sid: "2001:db8:1:1:3::/80", locator: MAIN, behavior: ua, interface: eth1, next_hop: "fe80::2"}`
 
 	cases := []struct{ name, intent, code string }{
-		{"ipv4 locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: 10.0.0.0/24}]}}}`, CodeSRv6},
-		{"ipv4 encap source", `routing: {segment_routing: {srv6: {encapsulation_source: 10.0.0.1}}}`, CodeSRv6},
-		{"block+node too long", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8::/48", block_len: 40, node_len: 16}]}}}`, CodeSRv6},
-		{"func bits too long", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8::/120", func_bits: 16}]}}}`, CodeSRv6},
-		{"sid outside locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:2::/64", locator: L, behavior: un}]}}}`, CodeSRv6},
-		{"sid shorter than locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8::/32", locator: L, behavior: un}]}}}`, CodeSRv6},
-		{"udt4 without vrf", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: udt4}]}}}`, CodeSRv6},
-		{"ua without next hop", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: ua, interface: eth1}]}}}`, CodeSRv6},
-		{"unknown locator", `routing: {segment_routing: {srv6: {static_sids: [{sid: "2001:db8:1:0:1::/80", locator: NOPE, behavior: un}]}}}`, CodeUndefinedRef},
-		{"unknown vrf", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: udt6, vrf: NOPE}]}}}`, CodeUndefinedRef},
+		{"ipv4 locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: 10.0.0.0/24}]}}}`, validate.CodeSRv6},
+		{"ipv4 encap source", `routing: {segment_routing: {srv6: {encapsulation_source: 10.0.0.1}}}`, validate.CodeSRv6},
+		{"block+node too long", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8::/48", block_len: 40, node_len: 16}]}}}`, validate.CodeSRv6},
+		{"func bits too long", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8::/120", func_bits: 16}]}}}`, validate.CodeSRv6},
+		{"sid outside locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:2::/64", locator: L, behavior: un}]}}}`, validate.CodeSRv6},
+		{"sid shorter than locator", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8::/32", locator: L, behavior: un}]}}}`, validate.CodeSRv6},
+		{"udt4 without vrf", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: udt4}]}}}`, validate.CodeSRv6},
+		{"ua without next hop", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: ua, interface: eth1}]}}}`, validate.CodeSRv6},
+		{"unknown locator", `routing: {segment_routing: {srv6: {static_sids: [{sid: "2001:db8:1:0:1::/80", locator: NOPE, behavior: un}]}}}`, validate.CodeUndefinedRef},
+		{"unknown vrf", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: udt6, vrf: NOPE}]}}}`, validate.CodeUndefinedRef},
 	}
 	for _, c := range cases {
-		if r := ValidateBytes(ctx, []byte(frrDoc(c.intent))); !r.HasCode(c.code) {
+		if r := validate.ValidateBytes(ctx, []byte(frrDoc(c.intent))); !r.HasCode(c.code) {
 			t.Errorf("%s: want %s, got %v", c.name, c.code, summary(r))
 		}
 	}
@@ -133,32 +130,32 @@ func TestFRRSRv6(t *testing.T) {
 	sid := func(b string) string {
 		return `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: ` + b + `, interface: eth1, next_hop: "fe80::2"}]}}}`
 	}
-	old := func(intent, ver string) *Report {
-		return ValidateBytes(ctx, []byte(strings.Replace(frrDoc(intent), `software_version: "10.2.1"`, `software_version: "`+ver+`"`, 1)))
+	old := func(intent, ver string) *validate.Report {
+		return validate.ValidateBytes(ctx, []byte(strings.Replace(frrDoc(intent), `software_version: "10.2.1"`, `software_version: "`+ver+`"`, 1)))
 	}
 	if r := old(good, "10.7.1"); r.Errors+r.Warnings != 0 {
 		t.Fatalf("valid SRv6 on frr 10.7.1: %v", summary(r))
 	}
 
-	if r := old(sid("un"), "10.2.1"); !r.HasCode(CodeModelFirmware) {
+	if r := old(sid("un"), "10.2.1"); !r.HasCode(validate.CodeModelFirmware) {
 		t.Errorf("static SIDs on 10.2.1 must be flagged: %v", summary(r))
 	}
-	if r := old(sid("ua"), "10.3.4"); !r.HasCode(CodeModelFirmware) {
+	if r := old(sid("ua"), "10.3.4"); !r.HasCode(validate.CodeModelFirmware) {
 		t.Errorf("uA on 10.3.4 must be flagged: %v", summary(r))
 	}
-	if r := old(sid("ua"), "10.4.5"); r.HasCode(CodeModelFirmware) {
+	if r := old(sid("ua"), "10.4.5"); r.HasCode(validate.CodeModelFirmware) {
 		t.Errorf("uA on 10.4.5 must pass: %v", summary(r))
 	}
 
 	// Locators are fine on IOS XR, static SIDs are not; IOS XE has no SRv6.
 	xr := dev("iosxr", "ASR-9901", "7.11.2", `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}]}}}`)
-	if r := ValidateBytes(ctx, []byte(xr)); r.HasCode(CodePlatformFeature) {
+	if r := validate.ValidateBytes(ctx, []byte(xr)); r.HasCode(validate.CodePlatformFeature) {
 		t.Errorf("SRv6 locators must be accepted on iosxr: %v", summary(r))
 	}
-	if r := ValidateBytes(ctx, []byte(dev("iosxr", "ASR-9901", "7.11.2", sid("un")))); !r.HasCode(CodePlatformFeature) {
+	if r := validate.ValidateBytes(ctx, []byte(dev("iosxr", "ASR-9901", "7.11.2", sid("un")))); !r.HasCode(validate.CodePlatformFeature) {
 		t.Error("static SIDs must be rejected on iosxr")
 	}
-	if r := ValidateBytes(ctx, []byte(onXE(`routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}]}}}`))); !r.HasCode(CodePlatformFeature) {
+	if r := validate.ValidateBytes(ctx, []byte(onXE(`routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}]}}}`))); !r.HasCode(validate.CodePlatformFeature) {
 		t.Error("SRv6 must be rejected on iosxe")
 	}
 }

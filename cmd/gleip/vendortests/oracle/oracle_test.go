@@ -1,7 +1,7 @@
 // Package oracle pins the externally visible results of the validator —
 // JSON Schema, report JSON and per-device hashes for every fixture — so a
 // rework of the schema source (ADR-0013) can prove it changed nothing.
-// Regenerate only on purpose: go test ./internal/oracle -update.
+// Regenerate only on purpose: go test ./cmd/gleip/vendortests/oracle -update.
 package oracle
 
 import (

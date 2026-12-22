@@ -13,7 +13,7 @@ import (
 
 // withPlatforms makes the validator see only the given descriptors, as a
 // build that registers just those would.
-func withPlatforms(t *testing.T, ds ...platform.Descriptor) {
+func withPlatforms(t testing.TB, ds ...platform.Descriptor) {
 	t.Helper()
 	reg := map[string]platform.Descriptor{}
 	var names []string

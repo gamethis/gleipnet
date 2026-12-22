@@ -29,8 +29,14 @@ codes are public API (ADR-0003). Changing what an existing code means needs an A
 
 ## 3. Test
 
-- In `validate/rules_test.go`, add `ruleCase`s with the helpers `dev(...)`,
-  `onXE(...)`, `runCases(t, ...)`: one that fires, one near-miss that must not.
+- Add `ruleCase`s with the helpers `dev(...)`, `onXE(...)`,
+  `runCases(t, ...)`: one that fires, one near-miss that must not. A case
+  whose result depends on a real platform (semantic, reference, platform and
+  model rules) goes in `cmd/gleip/vendortests/validate/rules_test.go`. A
+  platform-independent field rule goes in `validate/rules_test.go`, where
+  `runCases` registers a fake iosxe. Core tests import no plugin
+  (`TestCoreTestsImportNoPlugin`); they register `platform/fakeplatform`
+  descriptors with `withPlatforms`.
 - If users can hit it, add `testdata/configs/invalid/<name>.yaml` whose first
   line is `# expect: CODE @ path`. The fixture test reads that header.
 - Confirm the mock estate (`testdata/configs/mock-estate.yaml`) result is
