@@ -259,8 +259,8 @@ func setup(ctx context.Context, tmp string) error {
 	if err := os.MkdirAll(bctx, 0o755); err != nil {
 		return err
 	}
-	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", filepath.Join(bctx, "gleip"), "./cmd/gleip")
-	build.Dir = repoRoot()
+	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", filepath.Join(bctx, "gleip"), ".")
+	build.Dir = filepath.Join(repoRoot(), "cmd", "gleip") // its own module (ADR-0056)
 	build.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux")
 	if out, err := build.CombinedOutput(); err != nil {
 		return fmt.Errorf("build gleip: %w\n%s", err, out)

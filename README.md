@@ -63,7 +63,7 @@ vendor and every vendor whose platform ADR is accepted (Cisco and FRR today):
 
 ```sh
 task build                  # default set
-task build VENDORS=cisco    # only Cisco: go build -tags gleip_custom,gleip_cisco ./cmd/gleip
+task build VENDORS=cisco    # only Cisco: -tags gleip_custom,gleip_cisco
 task build VENDORS=full     # every in-tree vendor: -tags gleip_full
 ```
 

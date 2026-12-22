@@ -1,3 +1,7 @@
 {
-  ".": "0.0.0"
+  ".": "0.0.0",
+  "plugins/cisco": "0.0.0",
+  "plugins/frr": "0.0.0",
+  "plugins/defaults": "0.0.0",
+  "cmd/gleip": "0.0.0"
 }

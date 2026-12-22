@@ -1,6 +1,9 @@
 # Release Please (ADR-0018): keeps a release PR open with the next version
-# and CHANGELOG.md from conventional commits. Merging that PR tags vX.Y.Z and
-# creates the GitHub release; the build job then attaches static binaries.
+# and CHANGELOG.md of each Go module from conventional commits (ADR-0056
+# section 10). Merging that PR tags the core as vX.Y.Z and each nested module
+# as <path>/vX.Y.Z, for example cmd/gleip/v0.2.0, and creates the GitHub
+# releases. When cmd/gleip is released, the build job attaches its static
+# binaries to that release.
 name: release-please
 
 on:
@@ -19,8 +22,9 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      # The binary is the cmd/gleip module (ADR-0056 section 3).
+      release_created: ${{ steps.release.outputs['cmd/gleip--release_created'] }}
+      tag_name: ${{ steps.release.outputs['cmd/gleip--tag_name'] }}
     steps:
       - id: release
         uses: googleapis/release-please-action@v4
@@ -44,13 +48,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.5"   # same as ci.yml and WSL; move together
-          cache-dependency-path: |
-            go.sum
-            tools/go.sum
+          cache-dependency-path: "**/go.sum"
       - name: Gate
         run: go tool -modfile=tools/go.mod task ci
       - name: Build static binaries
-        run: go tool -modfile=tools/go.mod task build VERSION=${{ needs.release-please.outputs.tag_name }}
+        # The binary reports the validator version: the core's, which the core
+        # release writes into validate/validate.go, not the cmd/gleip tag.
+        run: |
+          v=$(sed -n 's/^var Version = "\(v[^"]*\)".*/\1/p' validate/validate.go)
+          [ -n "$v" ] || { echo "no Version in validate/validate.go"; exit 1; }
+          go tool -modfile=tools/go.mod task build VERSION="$v"
       - name: Checksums
         run: cd dist && sha256sum gleip-* > SHA256SUMS
       - name: Attach to release

@@ -4,10 +4,20 @@
 version: "3"
 
 vars:
-  TOOL: go tool -modfile=tools/go.mod
+  TOOL: go tool -modfile={{.ROOT_DIR}}/tools/go.mod
+  # The Go modules task ci covers (ADR-0056 section 3). ./... stops at a
+  # nested go.mod, so every per-module task loops over this list, and
+  # modules:check fails when a go.mod is added or removed without it.
+  # test/container (build tag container, needs Docker), test/importer and
+  # tools have their own tasks.
+  MODULES: . plugins/cisco plugins/frr plugins/defaults cmd/gleip
+  EXTRA_MODULES: test/container test/importer tools
+  MODULE_PATH: github.com/gamethis/gleipnet
+  # Core release tags are vX.Y.Z; nested modules tag <path>/vX.Y.Z.
+  TAG_MATCH: v[0-9]*
   VERSION:
-    sh: git describe --tags --always --dirty 2>/dev/null || echo v0.0.0-dev
-  VERSION_VAR: github.com/gamethis/gleipnet/validate.Version
+    sh: git describe --tags --match '{{.TAG_MATCH}}' --always --dirty 2>/dev/null || echo v0.0.0-dev
+  VERSION_VAR: '{{.MODULE_PATH}}/validate.Version'
   LDFLAGS: -s -w -X {{.VERSION_VAR}}={{.VERSION}}
   FUZZTIME: '{{.FUZZTIME | default "30s"}}'
   COVER_MIN: '{{.COVER_MIN | default "95"}}'
@@ -21,8 +31,10 @@ tasks:
   setup:
     desc: Download modules and install the git hooks
     cmds:
-      - go mod download
-      - go -C tools mod download
+      - task: each
+        vars:
+          MODS: '{{.MODULES}} {{.EXTRA_MODULES}}'
+          CMD: 'go mod download'
       - git config core.hooksPath .githooks
 
   fmt:
@@ -35,28 +47,59 @@ tasks:
     cmds:
       - test -z "$(gofmt -l .)" || (gofmt -l . && echo "run task fmt" && exit 1)
 
+  modules:check:
+    desc: Fail if the go.mod files in the repository differ from MODULES and the extra modules
+    cmds:
+      - |
+        git rev-parse --git-dir >/dev/null || { echo "modules:check: needs git"; exit 1; }
+        want=$(printf '%s\n' {{.MODULES}} {{.EXTRA_MODULES}} | sort)
+        have=$( (git ls-files ':(glob)**/go.mod'; git ls-files --others --exclude-standard ':(glob)**/go.mod') | xargs -r -n1 dirname | sort)
+        if [ "$want" != "$have" ]; then
+          echo "modules:check: go.mod files differ from MODULES in Taskfile.yml"
+          echo "want:"; echo "$want"; echo "have:"; echo "$have"; exit 1
+        fi
+
+  mod:tidy:check:
+    desc: Fail if any module's go.mod or go.sum is not tidy
+    cmds:
+      # tools/ pins dev tools (ADR-0009) and is left as it is.
+      - task: each
+        vars:
+          MODS: '{{.MODULES}} test/container test/importer'
+          CMD: 'go mod tidy -diff'
+
   vet:
     desc: go vet
     cmds:
-      - "go vet ./..."
-      - "go vet -tags container ./test/container/..."
+      - task: each
+        vars:
+          MODS: '{{.MODULES}}'
+          CMD: 'go vet ./...'
+      - "cd test/container && go vet -tags container ./..."
       - "cd test/importer && go vet ./..."
 
   lint:
     desc: golangci-lint (config in .golangci.yml)
     cmds:
-      - "{{.TOOL}} golangci-lint run ./..."
+      - task: each
+        vars:
+          MODS: '{{.MODULES}} test/container'
+          CMD: '{{.TOOL}} golangci-lint run ./...'
 
   vuln:
     desc: Known-vulnerability scan of the module and its dependencies
     cmds:
-      - "{{.TOOL}} govulncheck ./..."
+      # The library and the binary: cmd/gleip reaches every in-tree vendor.
+      - task: each
+        vars:
+          MODS: '. cmd/gleip'
+          CMD: '{{.TOOL}} govulncheck ./...'
 
   apidiff:
     desc: Flag breaking changes to the public library since the last tag
     cmds:
       - |
-        last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+        last=$(git describe --tags --match '{{.TAG_MATCH}}' --abbrev=0 2>/dev/null || true)
         if [ -z "$last" ]; then echo "apidiff: no release tag yet, nothing to compare"; exit 0; fi
         # apidiff takes import paths or export data, not path@version: write
         # the tag's export data from a copy of the tag, then compare. No pipe,
@@ -80,17 +123,19 @@ tasks:
 
   test:
     desc: Unit, golden, example and parity tests
-    env:
-      GLEIP_TEST_VERSION: '{{.WANT_VERSION}}'  # set by test:version; TestVersionStamp checks it
     cmds:
-      - "go test -count=1 {{.TESTFLAGS}} ./..."
+      # GLEIP_TEST_VERSION is set by test:version; TestVersionStamp checks it.
+      - task: each
+        vars:
+          MODS: '{{.MODULES}}'
+          CMD: 'GLEIP_TEST_VERSION="{{.WANT_VERSION}}" go test -count=1 {{.TESTFLAGS}} ./...'
 
   test:version:
     desc: go test ./... with a non-default validate.Version, as a release PR sets it (#95)
     vars:
       V: v9.9.9
     cmds:
-      - go run -ldflags "-X {{.VERSION_VAR}}={{.V}}" ./cmd/gleip version | grep -F "validator {{.V}} "
+      - go -C cmd/gleip run -ldflags "-X {{.VERSION_VAR}}={{.V}}" . version | grep -F "validator {{.V}} "
       - task: test
         vars:
           WANT_VERSION: '{{.V}}'
@@ -103,14 +148,14 @@ tasks:
         if ! command -v gcc >/dev/null 2>&1; then
           echo "test:race: NOT RUN - no C compiler (gcc) on this host"; exit 1
         fi
-        CGO_ENABLED=1 go test -race -count=1 ./...
+        for d in {{.MODULES}}; do (cd "$d" && CGO_ENABLED=1 go test -race -count=1 ./...) || { echo "failed in $d"; exit 1; }; done
 
   test:fuzz:
     desc: Run each fuzz target for FUZZTIME (default 30s)
     cmds:
       - go test -run='^$' -fuzz='^FuzzValidateBytes$' -fuzztime={{.FUZZTIME}} ./validate
       - go test -run='^$' -fuzz='^FuzzParseResolve$' -fuzztime={{.FUZZTIME}} ./validate
-      - go test -run='^$' -fuzz='^FuzzValidateBytesVendors$' -fuzztime={{.FUZZTIME}} ./cmd/gleip/vendortests/validate
+      - go -C cmd/gleip test -run='^$' -fuzz='^FuzzValidateBytesVendors$' -fuzztime={{.FUZZTIME}} ./vendortests/validate
 
   test:importer:
     desc: Build and run the external-importer module against the library
@@ -140,7 +185,7 @@ tasks:
   test:container:
     desc: Container acceptance level (ADR-0055); needs a Docker engine, not part of ci
     cmds:
-      - "go test -v -tags container -count=1 -timeout 20m ./test/container/..."
+      - "cd test/container && go test -v -tags container -count=1 -timeout 20m ./..."
 
   issues:index:
     desc: Check issue files and regenerate issues/README.md (ADR-0052)
@@ -167,10 +212,21 @@ tasks:
       - task: test:fuzz
 
   cover:
-    desc: Merged coverage profile across all packages
+    desc: Merged coverage profile across all modules
     cmds:
-      - mkdir -p coverage
-      - go test -count=1 -covermode=atomic -coverpkg=./... -coverprofile=coverage/cover.out ./...
+      # Each module's tests count toward every package of the repository,
+      # so the core's coverage includes the tests in cmd/gleip/vendortests
+      # (ADR-0056 section 9). covercheck counts a block covered if any
+      # profile covered it.
+      - rm -rf coverage && mkdir -p coverage
+      - |
+        for d in {{.MODULES}}; do
+          n=$(echo "$d" | tr ./ __)
+          (cd "$d" && go test -count=1 -covermode=atomic -coverpkg={{.MODULE_PATH}}/... -coverprofile="{{.ROOT_DIR}}/coverage/part-$n.prof" ./...) || { echo "failed in $d"; exit 1; }
+        done
+      # One mode line: go tool cover rejects a profile with more than one.
+      - |
+        { echo "mode: atomic"; grep -hv '^mode:' coverage/part-*.prof; } > coverage/cover.out
 
   cover:check:
     desc: Fail if total coverage is below COVER_MIN (default 95)
@@ -184,12 +240,17 @@ tasks:
     deps:
       - cover
     cmds:
-      - "go tool cover -html=coverage/cover.out -o coverage/cover.html"
+      # From cmd/gleip, whose build list holds every module the profile names;
+      # the core module cannot resolve the plugin packages.
+      - "go -C cmd/gleip tool cover -html={{.ROOT_DIR}}/coverage/cover.out -o {{.ROOT_DIR}}/coverage/cover.html"
 
   bench:
     desc: Benchmarks
     cmds:
-      - "go test -run='^$' -bench=. -benchmem ./..."
+      - task: each
+        vars:
+          MODS: '{{.MODULES}}'
+          CMD: 'go test -run=^$ -bench=. -benchmem ./...'
 
   build:
     desc: Static binaries for every platform into dist/ (VENDORS=cisco,frr or full picks the vendors, ADR-0056)
@@ -219,7 +280,7 @@ tasks:
         cmd: |
           os=$(echo {{.ITEM}} | cut -d/ -f1); arch=$(echo {{.ITEM}} | cut -d/ -f2); ext=""
           [ "$os" = windows ] && ext=.exe
-          CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -tags "{{.VENDOR_TAGS}}" -ldflags "{{.LDFLAGS}}" -o dist/gleip-$os-$arch$ext ./cmd/gleip
+          CGO_ENABLED=0 GOOS=$os GOARCH=$arch go -C cmd/gleip build -trimpath -tags "{{.VENDOR_TAGS}}" -ldflags "{{.LDFLAGS}}" -o "{{.ROOT_DIR}}/dist/gleip-$os-$arch$ext" .
 
   build:full:
     desc: Build and smoke-run every in-tree vendor, -tags gleip_full (ACC-VAL-019 builds each vendor alone)
@@ -246,18 +307,28 @@ tasks:
       # it as a variable) cannot ship a reduced default build unnoticed.
       - ./dist/gleip-linux-amd64 validate -f testdata/configs/frr-router.yaml --output json > /dev/null
 
+  build:dev:
+    desc: Build dist/gleip-dev for this host, default vendors (validate and run:validator use it)
+    internal: true
+    cmds:
+      - "go -C cmd/gleip build -o {{.ROOT_DIR}}/dist/gleip-dev ."
+
   validate:
     desc: Validate a config file (FILE=path)
+    deps:
+      - build:dev
     cmds:
-      - "go run ./cmd/gleip validate -f {{.FILE}}"
+      - "./dist/gleip-dev validate -f {{.FILE}}"
     requires:
       vars:
         - FILE
 
   run:validator:
     desc: Run the validator server on :8443 over plain HTTP (local development only)
+    deps:
+      - build:dev
     cmds:
-      - "go run ./cmd/gleip validator serve --insecure-http --listen 127.0.0.1:8443"
+      - "./dist/gleip-dev validator serve --insecure-http --listen 127.0.0.1:8443"
 
   generate:
     desc: Regenerate the config model and glossary from proto/ (ADR-0013)
@@ -292,20 +363,22 @@ tasks:
     desc: Flag breaking schema changes since the last tag
     cmds:
       - |
-        last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+        last=$(git describe --tags --match '{{.TAG_MATCH}}' --abbrev=0 2>/dev/null || true)
         if [ -z "$last" ]; then echo "proto:breaking: no release tag yet, nothing to compare"; exit 0; fi
         {{.TOOL}} buf breaking --against ".git#tag=$last"
 
   fixtures:update:
     desc: Regenerate golden files after an intended change
     cmds:
-      - "go test -count=1 ./cmd/gleip/vendortests/output -update"
-      - "go test -count=1 ./cmd/gleip/vendortests/oracle -update"
+      - "go -C cmd/gleip test -count=1 ./vendortests/output -update"
+      - "go -C cmd/gleip test -count=1 ./vendortests/oracle -update"
 
   ci:
     desc: The gate for every phase
     cmds:
       - task: fmt:check
+      - task: modules:check
+      - task: mod:tidy:check
       - task: proto:lint
       - task: generate:check
       - task: proto:breaking
@@ -319,6 +392,13 @@ tasks:
       - task: cover:check
       - task: build:full
       - task: build:check-static
+
+  each:
+    desc: Run CMD in each module of MODS, stopping at the first failure
+    internal: true
+    cmds:
+      - |
+        for d in {{.MODS}}; do (cd "$d" && {{.CMD}}) || { echo "failed in module $d"; exit 1; }; done
 
   clean:
     desc: Remove build and coverage output

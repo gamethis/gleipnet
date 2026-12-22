@@ -23,15 +23,16 @@ the [reference](../reference/index.md) and the
 
 ## Getting the binary
 
-There is no release yet. Build it from the repo with Go:
+There is no release yet. Build it from the repo root with Go. The binary is
+its own Go module in `cmd/gleip`:
 
 ```sh
-go build -o Gleipnet ./cmd/gleip
+go -C cmd/gleip build -o ../../Gleipnet .
 ```
 
 On Windows with Smart App Control on, run Go in WSL instead. From the repo
 root in Git Bash:
 
 ```sh
-MSYS_NO_PATHCONV=1 wsl -d Debian --cd "$(pwd -W)" -- bash scripts/wsl.sh 'go run ./cmd/gleip validate -f demo/01-single-switch.yaml --output table'
+MSYS_NO_PATHCONV=1 wsl -d Debian --cd "$(pwd -W)" -- bash scripts/wsl.sh 'go -C cmd/gleip run . validate -f ../../demo/01-single-switch.yaml --output table'
 ```

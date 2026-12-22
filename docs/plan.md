@@ -49,7 +49,9 @@ approvals, change windows and rollout orchestration live in a separate
 upstream app. That app restricts what can call Gleipnet. Gleipnet does not
 implement them.
 
-Four parts, one repo, one Go module, `github.com/gamethis/gleipnet`
+Four parts, one repo, one binary. The core Go module is
+`github.com/gamethis/gleipnet`; `cmd/gleip` and each vendor are modules of
+their own
 ([ADR-0002](adr/0002-four-parts-one-binary.md),
 [ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md)).
 
@@ -798,7 +800,8 @@ release build.
 >   `task ci`.
 
 **Gate.** Total statement coverage of at least 95% across all packages,
-measured with `go test -covermode=atomic -coverpkg=./... ./...`.
+measured with `go test -covermode=atomic -coverpkg=github.com/gamethis/gleipnet/... ./...`
+in each Go module, the profiles merged (ADR-0056 section 9).
 `task cover:check` fails below 95.0%. The plan also merged binary coverage
 from end-to-end runs (`go build -cover`, `GOCOVERDIR`, `go tool covdata`).
 That merge is not built yet; `task cover` uses the `go test` profile only.
@@ -869,13 +872,17 @@ was not created. Acceptance and container tests do that job.
   `proto:breaking` (ADR-0013), `test:acceptance`, `docs:acceptance`
   (ADR-0016), `test:container` (ADR-0055), `test:docs`, `docs:update`
   (ADR-0014), `test:importer`, `apidiff`, `issues:index`, `test:version`
-  (#95), `build:full` (ADR-0056). Targets for later phases (`run:publisher`, `test:integration` and
+  (#95), `build:full` (ADR-0056), `modules:check` and `mod:tidy:check`
+  (#93). Targets for later phases (`run:publisher`, `test:integration` and
   others) come with their phase.
-- `task ci` today runs: fmt check, proto lint, generated-file check, proto
-  breaking changes, vet, lint, vuln, apidiff, `test:all` (unit, acceptance,
-  docs, importer, fuzz), `test:version` (`go test ./...` again with a
+- `task ci` today runs: fmt check, the module list and `go mod tidy`
+  checks, proto lint, generated-file check, proto breaking changes, vet,
+  lint, vuln, apidiff, `test:all` (unit, acceptance, docs, importer, fuzz),
+  `test:version` (the unit, acceptance and docs tests again with a
   non-default `validate.Version`), race, the coverage gate, a build of
-  every in-tree vendor (`build:full`) and the static build check.
+  every in-tree vendor (`build:full`) and the static build check. Vet,
+  lint, unit, race and coverage run in every module listed in `MODULES`
+  (ADR-0056).
 - Git hooks, installed by `task setup`, live in `.githooks/`. The plan had a
   pre-commit hook for `fmt:check vet lint test` and a pre-push hook for
   `task ci`. ADR-0018 and ADR-0052 add a `commit-msg` hook for conventional

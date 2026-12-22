@@ -93,12 +93,23 @@ repo root in Git Bash:
 MSYS_NO_PATHCONV=1 wsl -d Debian --cd "$(pwd -W)" -- bash scripts/wsl.sh 'go tool -modfile=tools/go.mod task ci'
 ```
 
-`task ci` is the gate: fmt, proto lint, generated-file check, proto breaking
-changes, vet, lint, vuln, apidiff, unit, fuzz, importer, acceptance and docs
-tests, the unit, acceptance and docs tests again with a non-default
-validator version, race, coverage of at least 95%, a build of every
-in-tree vendor (`build:full`), static build.
+`task ci` is the gate: fmt, the module list and `go mod tidy` check, proto
+lint, generated-file check, proto breaking changes, vet, lint, vuln,
+apidiff, unit, fuzz, importer, acceptance and docs tests, the unit,
+acceptance and docs tests again with a non-default validator version, race,
+coverage of at least 95%, a build of every in-tree vendor (`build:full`),
+static build.
 Green means that one command passed on the exact tree being merged.
+
+The repository holds several Go modules (ADR-0056): the core at the root,
+`cmd/gleip`, each vendor in `plugins/<vendor>`, `plugins/defaults`,
+`test/container`, `test/importer` and `tools`. `./...` stops at a nested
+`go.mod`, so every per-module task loops over `MODULES` in `Taskfile.yml`,
+and `task modules:check` fails when a `go.mod` is added or removed without
+it. Coverage merges the profiles of every module: the core's coverage counts
+the tests in `cmd/gleip/vendortests`. There is no `go.work`; a module that
+requires another module of this repository has a `replace` line to the code
+beside it.
 
 On GitHub, `.github/workflows/ci.yml` runs the same `task ci` on Linux
 (`ubuntu-latest`) for every pull request to `main` and every push to it.
@@ -291,7 +302,16 @@ reviews profile changes.
    ([ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md)).
    The plugin imports only the public packages and its own; the
    `vendor-boundary` lint rule rejects `internal/`.
-   Add `plugins/<vendor>/LICENSE`, as every module has.
+   The plugin is its own Go module: `plugins/<vendor>/go.mod` requires the
+   core at a published version and replaces it with `../..`. Add the
+   module to `MODULES` in `Taskfile.yml` and to the `require` and `replace`
+   lines of `cmd/gleip`. A default vendor also goes in those of
+   `plugins/defaults`, `test/container` and `test/importer`, which reach
+   vendors only through `plugins/defaults`. Add it as a package in
+   `release-please-config.json` and `.release-please-manifest.json`, and to
+   the root package's `exclude-paths`. Copy `deps_test.go` from
+   `plugins/frr` for its dependency boundary. Add
+   `plugins/<vendor>/LICENSE`, as every released module has.
 4. `cmd/gleip/vendor_<vendor>.go` with the build line of its set: default
    vendors (`Default: true` in `spec/ext`, also imported by
    `plugins/defaults`) use `!gleip_custom || gleip_<vendor>`, others
