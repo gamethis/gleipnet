@@ -14,7 +14,7 @@ this is true, and the next phase never starts without the owner's go-ahead.
    skill, as one command, in the background, and read the whole log. Every step
    must pass: fmt:check, vet, lint, vuln, apidiff, test:all (includes
    test:acceptance), test:version, test:race,
-   cover:check (>= 95%), build:check-static. A step you skipped or ran
+   cover:check (>= 95%), build:full, build:check-static. A step you skipped or ran
    separately is reported as such, never as "passed".
 2. **Safety.** For phases touching drivers, workflow, executor, poller or
    logging, spawn `safety-auditor` and include its findings.

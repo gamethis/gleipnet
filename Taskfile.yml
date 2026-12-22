@@ -230,7 +230,6 @@ tasks:
       - ./dist/gleip-linux-amd64 validate -f testdata/configs/mock-estate.yaml --output json > /dev/null
       - ./dist/gleip-linux-amd64 validate -f testdata/configs/frr-router.yaml --output json > /dev/null
 
-
   build:check-static:
     desc: Confirm the linux binaries are statically linked
     deps:

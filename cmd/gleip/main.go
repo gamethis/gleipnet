@@ -2,7 +2,7 @@
 // and poller, each as a one-shot command or a server.
 //
 // The vendors it carries are chosen at build time (ADR-0056): by default
-// every vendor whose platform ADR is Accepted. Build tags pick others:
+// every vendor with Default in spec/ext. Build tags pick others:
 //
 //	go build -tags gleip_full                  every in-tree vendor
 //	go build -tags gleip_custom,gleip_cisco    only Cisco

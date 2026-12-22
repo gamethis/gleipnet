@@ -58,8 +58,8 @@ idempotency, drift guard, rollback, and acceptance tests.
 
 Vendors are build-time plugins ([ADR-0056](docs/adr/0056-vendor-plugins-and-standalone-schema-sections.md)).
 A binary carries only the vendors it was built with; a config for any other
-vendor fails with CV3007. The default build carries every vendor whose
-platform ADR is accepted (Cisco and FRR today):
+vendor fails with CV3007. The default build carries the original-scope
+vendor and every vendor whose platform ADR is accepted (Cisco and FRR today):
 
 ```sh
 task build                  # default set
