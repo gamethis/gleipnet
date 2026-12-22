@@ -88,7 +88,8 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd "$(pwd -W)" -- bash scripts/wsl.sh 'go too
 
 `task ci` is the gate: fmt, proto lint, generated-file check, proto breaking
 changes, vet, lint, vuln, apidiff, unit, fuzz, importer, acceptance and docs
-tests, race, coverage of at least 95%, static build.
+tests, the unit, acceptance and docs tests again with a non-default
+validator version, race, coverage of at least 95%, static build.
 Green means that one command passed on the exact tree being merged.
 
 On GitHub, `.github/workflows/ci.yml` runs the same `task ci` on Linux

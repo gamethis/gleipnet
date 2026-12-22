@@ -79,7 +79,7 @@ gleip validate -f demo/04-invalid-vlan.yaml --output json
   "valid": false,
   "strict": false,
   "schema_version": "v1",
-  "validator_version": "v0.1.0-dev",
+  "validator_version": "vX.Y.Z",
   "errors": 2,
   "warnings": 0,
   "devices": [

@@ -51,7 +51,7 @@ The table has three parts.
   "valid": false,
   "strict": false,
   "schema_version": "v1",
-  "validator_version": "v0.1.0-dev",
+  "validator_version": "vX.Y.Z",
   "errors": 2,
   "warnings": 0,
   "devices": [
@@ -92,7 +92,7 @@ The table has three parts.
 | `valid` | `true` when there are no errors, and no warnings under strict. |
 | `strict` | Whether warnings counted as failures. |
 | `region` | The region filter. Left out when there is none. |
-| `schema_version`, `validator_version` | Which schema and validator made the report. |
+| `schema_version`, `validator_version` | Which schema and validator made the report. Examples on this site show the validator version as `vX.Y.Z`. |
 | `errors`, `warnings` | Totals. |
 | `devices[].in_scope` | `false` when `--region` excluded the device. |
 | `devices[].model_profile`, `profile_verified` | The profile used, and whether its limits are cited. |

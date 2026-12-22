@@ -7,7 +7,8 @@ vars:
   TOOL: go tool -modfile=tools/go.mod
   VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo v0.0.0-dev
-  LDFLAGS: -s -w -X github.com/gamethis/gleipnet/validate.Version={{.VERSION}}
+  VERSION_VAR: github.com/gamethis/gleipnet/validate.Version
+  LDFLAGS: -s -w -X {{.VERSION_VAR}}={{.VERSION}}
   FUZZTIME: '{{.FUZZTIME | default "30s"}}'
   COVER_MIN: '{{.COVER_MIN | default "95"}}'
   PLATFORMS: linux/amd64 linux/arm64 windows/amd64
@@ -75,8 +76,21 @@ tasks:
 
   test:
     desc: Unit, golden, example and parity tests
+    env:
+      GLEIP_TEST_VERSION: '{{.WANT_VERSION}}'  # set by test:version; TestVersionStamp checks it
     cmds:
-      - "go test -count=1 ./..."
+      - "go test -count=1 {{.TESTFLAGS}} ./..."
+
+  test:version:
+    desc: go test ./... with a non-default validate.Version, as a release PR sets it (#95)
+    vars:
+      V: v9.9.9
+    cmds:
+      - go run -ldflags "-X {{.VERSION_VAR}}={{.V}}" ./cmd/gleip version | grep -F "validator {{.V}} "
+      - task: test
+        vars:
+          WANT_VERSION: '{{.V}}'
+          TESTFLAGS: -ldflags "-X {{.VERSION_VAR}}={{.V}}"
 
   test:race:
     desc: Tests under the race detector (needs a C compiler for cgo)
@@ -259,6 +273,7 @@ tasks:
       - task: vuln
       - task: apidiff
       - task: test:all
+      - task: test:version
       - task: test:race
       - task: cover:check
       - task: build:check-static

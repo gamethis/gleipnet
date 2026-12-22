@@ -11,7 +11,9 @@
 //	<!-- demo-run: validate -f demo/01-single-switch.yaml --output table | exit 0 -->
 //	  the next fenced block must equal stdout then stderr of that command,
 //	  run from the repo root with no GLEIP_* variables; leading KEY=VALUE
-//	  words set environment variables.
+//	  words set environment variables. The binary carries the test's own
+//	  validate.Version, and output shows it as vX.Y.Z,
+//	  so pages never hold a version string (ADR-0057).
 //
 // Regenerate after an intended change: task docs:update
 package docs
@@ -24,16 +26,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/gamethis/gleipnet/internal/testutil"
 	"github.com/gamethis/gleipnet/validate"
 )
-
-var update = flag.Bool("update", false, "rewrite demo outputs and generated pages")
 
 var bin string
 
@@ -48,7 +50,8 @@ func TestMain(m *testing.M) {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	build := exec.Command("go", "build", "-o", bin, "./cmd/gleip")
+	stamp := "-X " + reflect.TypeFor[validate.Context]().PkgPath() + ".Version=" + validate.Version
+	build := exec.Command("go", "build", "-ldflags", stamp, "-o", bin, "./cmd/gleip")
 	build.Dir = root()
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
@@ -139,7 +142,7 @@ func checkPage(t *testing.T, path string) int {
 		if got == want {
 			continue
 		}
-		if *update {
+		if *testutil.Update {
 			repl := strings.Split(want, "\n")
 			lines = append(lines[:start], append(repl, lines[end:]...)...)
 			changed = true
@@ -203,14 +206,25 @@ func run(t *testing.T, cmdline string) (string, int) {
 	} else if err != nil {
 		t.Fatalf("run %q: %v", cmdline, err)
 	}
-	return out.String() + errb.String(), code
+	return string(testutil.Unversion([]byte(out.String() + errb.String()))), code
+}
+
+// TestBinaryCarriesTestVersion: the gleip built in TestMain reports the
+// test's validate.Version. The linker ignores -X on a misspelled package path,
+// so without this a dropped stamp leaves the demo pages passing on the default
+// version and failing, unreadably, on any other.
+func TestBinaryCarriesTestVersion(t *testing.T) {
+	out, code := run(t, "version")
+	if code != 0 || !strings.Contains(out, "validator vX.Y.Z ") {
+		t.Fatalf("gleip version exit %d, output %q: want it to carry validate.Version %q (as vX.Y.Z)", code, out, validate.Version)
+	}
 }
 
 // TestRulesPage keeps docs/reference/rules.md equal to validate.Rules().
 func TestRulesPage(t *testing.T) {
 	got := renderRules()
 	path := filepath.Join(root(), "docs", "reference", "rules.md")
-	if *update {
+	if *testutil.Update {
 		if err := os.WriteFile(path, got, 0o644); err != nil {
 			t.Fatal(err)
 		}
