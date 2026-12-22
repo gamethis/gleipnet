@@ -1,5 +1,5 @@
-// Package defaults registers the default vendor set: every in-tree vendor
-// whose platform ADR is Accepted (ADR-0056 section 4), today Cisco and FRR.
+// Package defaults registers the default vendor set: every vendor with
+// Default in spec/ext (ADR-0056 section 4), today Cisco and FRR.
 // Import it for its side effect:
 //
 //	import _ "github.com/gamethis/gleipnet/plugins/defaults"

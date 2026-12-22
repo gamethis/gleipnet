@@ -56,6 +56,19 @@ add vendor-shaped intent fields ([ADR-0019](docs/adr/0019-multi-vendor-platform-
 Each platform lands in its own phase with the same gates: driver conformance,
 idempotency, drift guard, rollback, and acceptance tests.
 
+Vendors are build-time plugins ([ADR-0056](docs/adr/0056-vendor-plugins-and-standalone-schema-sections.md)).
+A binary carries only the vendors it was built with; a config for any other
+vendor fails with CV3007. The default build carries the original-scope
+vendor and every vendor whose platform ADR is accepted (Cisco and FRR today):
+
+```sh
+task build                  # default set
+task build VENDORS=cisco    # only Cisco: go build -tags gleip_custom,gleip_cisco ./cmd/gleip
+task build VENDORS=full     # every in-tree vendor: -tags gleip_full
+```
+
+A custom `main` calls `gleip.Main()` and imports the vendor packages it wants.
+
 ## Scope
 
 Gleipnet is the config layer only. Authorization, change tickets, approvals,

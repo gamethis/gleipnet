@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 447 cases: 30 implemented, 417 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 448 cases: 31 implemented, 417 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -173,6 +173,15 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL018`
 - **When:** validate the mock estate in-process
 - **Then:** every device fails with CV3007 at target.platform, naming the plugin to import; the report is invalid
 - **Features:** `validator.platform.not-in-build`
+
+### ACC-VAL-019: A build carries only the vendors it selects
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL019`
+
+- **Given:** gleip built for one vendor, -tags gleip_custom,gleip_&lt;vendor&gt; (task build VENDORS=&lt;vendor&gt;, ADR-0056), for each indexed vendor
+- **When:** validate the mock estate and the FRR router
+- **Then:** a fixture of the vendor's own platforms is valid; any other fails with exit 1 and CV3007 naming the missing plugin
+- **Features:** `validator.build.vendor-selection`
 
 ## Vendor version matrix
 
@@ -4114,6 +4123,7 @@ Phase 3 · level `fake` · **planned**
 | `validator.model-limits` | ACC-VAL-008, ACC-VER-006, ACC-VER-007 |
 | `validator.platform.frr` | ACC-VAL-016 |
 | `validator.platform.not-in-build` | ACC-VAL-018 |
+| `validator.build.vendor-selection` | ACC-VAL-019 |
 | `validator.srv6` | ACC-VAL-017 |
 | `validator.config-accepted` | ACC-CFG-000 |
 | `validator.grpc` | ACC-VAL-009 |

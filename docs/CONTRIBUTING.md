@@ -36,7 +36,9 @@ Name the goal a change serves, and the one it costs, in its ADR or report.
   the standard library, `gopkg.in/yaml.v3` and each other. Never protobuf
   or gRPC. Vendor plugins in `plugins/` import only `platform`,
   `validate/rule`, `spec` with its sub-packages, and their own packages,
-  never `internal/` (ADR-0056). Everything else is `internal/`
+  never `internal/` (ADR-0056). `gleip` holds only `gleip.Main`, the entry
+  point every `main` calls; it may import `internal/`. Everything else is
+  `internal/`
   ([ADR-0003](adr/0003-validator-is-a-public-library.md),
   [ADR-0013](adr/0013-proto-is-the-schema-source.md)).
 - The config model is defined in `proto/`. `spec/*.gen.go`,
@@ -92,7 +94,8 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd "$(pwd -W)" -- bash scripts/wsl.sh 'go too
 `task ci` is the gate: fmt, proto lint, generated-file check, proto breaking
 changes, vet, lint, vuln, apidiff, unit, fuzz, importer, acceptance and docs
 tests, the unit, acceptance and docs tests again with a non-default
-validator version, race, coverage of at least 95%, static build.
+validator version, race, coverage of at least 95%, a build of every
+in-tree vendor (`build:full`), static build.
 Green means that one command passed on the exact tree being merged.
 
 On GitHub, `.github/workflows/ci.yml` runs the same `task ci` on Linux
@@ -286,10 +289,16 @@ reviews profile changes.
    ([ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md)).
    The plugin imports only the public packages and its own; the
    `vendor-boundary` lint rule rejects `internal/`.
-4. Model profiles with cited sources and supported releases, in the
+   Add `plugins/<vendor>/LICENSE`, as every module has.
+4. `cmd/gleip/vendor_<vendor>.go` with the build line of its set: default
+   vendors (`Default: true` in `spec/ext`, also imported by
+   `plugins/defaults`) use `!gleip_custom || gleip_<vendor>`, others
+   `gleip_full || gleip_<vendor>`. A fixture of its platforms goes in the
+   list `TestACCVAL019` reads.
+5. Model profiles with cited sources and supported releases, in the
    plugin's `models/`.
-5. An `ACC-VER-*` case, with a subtest per supported release.
-6. In its own phase: a driver that passes the conformance suite, idempotency,
+6. An `ACC-VER-*` case, with a subtest per supported release.
+7. In its own phase: a driver that passes the conformance suite, idempotency,
    drift-guard and rollback tests, a poller mapping with a round trip, and a
    `native.<platform>` escape hatch that warns.
 

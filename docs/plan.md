@@ -535,7 +535,7 @@ exist yet. The layout of what is built is in `CLAUDE.md` at the repo root.
 gleipnet/
   proto/                      config model and gRPC APIs (ADR-0013)
   spec/  validate/            PUBLIC: validator library (stdlib + yaml.v3 only)
-  cmd/gleip/main.go           short main, calls internal/cli
+  cmd/gleip/main.go           short main, calls gleip.Main (ADR-0056)
   internal/cli/               flag-based subcommands (no cobra)
   internal/config/            settings: flags, GLEIP_* env, env file, YAML file, API
   internal/secrets/           Provider{Get}: env, file; vault and gsm stubs
@@ -803,8 +803,8 @@ measured with `go test -covermode=atomic -coverpkg=./... ./...`.
 from end-to-end runs (`go build -cover`, `GOCOVERDIR`, `go tool covdata`).
 That merge is not built yet; `task cover` uses the `go test` profile only.
 `.coverignore` leaves out only generated code, test helpers and
-`cmd/gleip/main.go`, a short main that calls `cli.Run`. `cli.Run` is fully
-tested. The gate applies from phase 1, every phase.
+`cmd/gleip/main.go`, a one-line main that calls `gleip.Main`. What
+`gleip.Main` runs is tested. The gate applies from phase 1, every phase.
 
 Test types, each in its own place and Task target:
 
@@ -869,13 +869,13 @@ was not created. Acceptance and container tests do that job.
   `proto:breaking` (ADR-0013), `test:acceptance`, `docs:acceptance`
   (ADR-0016), `test:container` (ADR-0055), `test:docs`, `docs:update`
   (ADR-0014), `test:importer`, `apidiff`, `issues:index`, `test:version`
-  (#95). Targets for later phases (`run:publisher`, `test:integration` and
+  (#95), `build:full` (ADR-0056). Targets for later phases (`run:publisher`, `test:integration` and
   others) come with their phase.
 - `task ci` today runs: fmt check, proto lint, generated-file check, proto
   breaking changes, vet, lint, vuln, apidiff, `test:all` (unit, acceptance,
   docs, importer, fuzz), `test:version` (`go test ./...` again with a
-  non-default `validate.Version`), race, the coverage gate and the static
-  build check.
+  non-default `validate.Version`), race, the coverage gate, a build of
+  every in-tree vendor (`build:full`) and the static build check.
 - Git hooks, installed by `task setup`, live in `.githooks/`. The plan had a
   pre-commit hook for `fmt:check vet lint test` and a pre-push hook for
   `task ci`. ADR-0018 and ADR-0052 add a `commit-msg` hook for conventional

@@ -28,20 +28,29 @@ func TestMain(m *testing.M) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	bin = filepath.Join(dir, "gleip")
-	if runtime.GOOS == "windows" {
-		bin += ".exe"
-	}
-	build := exec.Command("go", "build", "-o", bin, "./cmd/gleip")
-	build.Dir = repoRoot()
-	build.Env = append(os.Environ(), "CGO_ENABLED=0")
-	if out, err := build.CombinedOutput(); err != nil {
-		fmt.Fprintf(os.Stderr, "build gleip: %v\n%s", err, out)
+	if bin, err = buildGleip(dir, ""); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
 	code := m.Run()
 	_ = os.RemoveAll(dir)
 	os.Exit(code)
+}
+
+// buildGleip builds cmd/gleip into dir with the given build tags (empty for
+// the default vendor set) and returns the binary's path.
+func buildGleip(dir, tags string) (string, error) {
+	path := filepath.Join(dir, "gleip"+strings.ReplaceAll(tags, ",", "-"))
+	if runtime.GOOS == "windows" {
+		path += ".exe"
+	}
+	build := exec.Command("go", "build", "-tags", tags, "-o", path, "./cmd/gleip")
+	build.Dir = repoRoot()
+	build.Env = append(os.Environ(), "CGO_ENABLED=0")
+	if out, err := build.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("build gleip -tags %q: %w\n%s", tags, err, out)
+	}
+	return path, nil
 }
 
 func repoRoot() string {
@@ -61,7 +70,13 @@ type result struct {
 // run executes the built binary with a clean GLEIP_* environment.
 func run(t *testing.T, stdin io.Reader, args ...string) result {
 	t.Helper()
-	cmd := exec.Command(bin, args...)
+	return runBin(t, bin, stdin, args...)
+}
+
+// runBin runs the binary at path, as run does for the default build.
+func runBin(t *testing.T, path string, stdin io.Reader, args ...string) result {
+	t.Helper()
+	cmd := exec.Command(path, args...)
 	cmd.Dir = repoRoot()
 	for _, e := range os.Environ() {
 		if !strings.HasPrefix(e, "GLEIP_") {

@@ -34,6 +34,11 @@ type Vendor struct {
 	// CV2500+50*Block to CV2549+50*Block, layer 3 codes CV3500+50*Block to
 	// CV3549+50*Block.
 	Block int
+	// Default says the vendor is in the default build (ADR-0056 section 4):
+	// an original-scope vendor such as Cisco, or one whose platform ADR is
+	// Accepted. Other in-tree vendors build only with gleip_full or their
+	// own tag.
+	Default bool
 }
 
 // vendors is the index. Append only: Block numbers are public API.
@@ -44,6 +49,7 @@ var vendors = []Vendor{
 		ADR:       "ADR-0019",
 		Platforms: []string{"iosxe", "nxos", "iosxr", "ios"},
 		Block:     0,
+		Default:   true,
 	},
 	{
 		Name:      "frr",
@@ -51,6 +57,7 @@ var vendors = []Vendor{
 		ADR:       "ADR-0046",
 		Platforms: []string{"frr"},
 		Block:     1,
+		Default:   true,
 	},
 }
 

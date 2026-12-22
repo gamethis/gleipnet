@@ -1,20 +1,16 @@
-// Command gleip is the Cisco configuration layer: validator, publisher,
-// executor and poller, each as a one-shot command or a server.
+// Command gleip is the configuration layer: validator, publisher, executor
+// and poller, each as a one-shot command or a server.
+//
+// The vendors it carries are chosen at build time (ADR-0056): by default
+// every vendor with Default in spec/ext. Build tags pick others:
+//
+//	go build -tags gleip_full                  every in-tree vendor
+//	go build -tags gleip_custom,gleip_cisco    only Cisco
+//
+// or task build VENDORS=cisco. A config for a vendor the build leaves out
+// fails with CV3007.
 package main
 
-import (
-	"context"
-	"os"
-	"os/signal"
-	"syscall"
+import "github.com/gamethis/gleipnet/gleip"
 
-	"github.com/gamethis/gleipnet/internal/cli"
-	_ "github.com/gamethis/gleipnet/plugins/defaults" // Cisco and FRR (ADR-0056)
-)
-
-func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	code := cli.Run(ctx, os.Args[1:], cli.OSEnv())
-	stop()
-	os.Exit(code)
-}
+func main() { gleip.Main() }

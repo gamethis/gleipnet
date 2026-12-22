@@ -23,6 +23,7 @@ features:
   - validator.model-limits
   - validator.platform.frr
   - validator.platform.not-in-build
+  - validator.build.vendor-selection
   - validator.srv6
   - validator.config-accepted
   - validator.grpc
@@ -696,6 +697,16 @@ cases:
     status: implemented
     features:
       - validator.platform.not-in-build
+  - id: ACC-VAL-019
+    title: A build carries only the vendors it selects
+    given: gleip built for one vendor, -tags gleip_custom,gleip_<vendor> (task build VENDORS=<vendor>, ADR-0056), for each indexed vendor
+    when: validate the mock estate and the FRR router
+    then: a fixture of the vendor's own platforms is valid; any other fails with exit 1 and CV3007 naming the missing plugin
+    phase: 1
+    level: fake
+    status: implemented
+    features:
+      - validator.build.vendor-selection
 
   # ---------------- phase 2: publisher ----------------
   - id: ACC-PUB-001
