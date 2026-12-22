@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/gamethis/gleipnet/spec/ext"
 )
 
 // ModelProfile describes what one hardware model can do. Values come from
@@ -81,11 +83,7 @@ type Catalog struct {
 
 // Lookup returns the profile for a model on a platform, or nil.
 func (c *Catalog) Lookup(platform, model string) *ModelProfile {
-	p := c.byModel[strings.ToUpper(model)]
-	if p == nil || p.Platform != platform {
-		return nil
-	}
-	return p
+	return c.byModel[modelKey(platform, model)]
 }
 
 // Profiles returns all profiles sorted by name.
@@ -105,7 +103,7 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 // registered platform when fsys is nil. A profile must name a registered
 // platform, and a platform's own profiles must name that platform.
 func loadCatalog(fsys fs.FS) (*Catalog, []Issue) {
-	cat := &Catalog{byModel: map[string]*ModelProfile{}}
+	cat := &Catalog{byModel: map[string]*ModelProfile{}, list: []*ModelProfile{}}
 	var issues []Issue
 	bad := func(file, format string, args ...any) {
 		issues = append(issues, Issue{Code: CodeModelCatalog, Severity: SeverityError, Path: file,
@@ -155,8 +153,17 @@ func (cat *Catalog) read(fsys fs.FS, dir, owner string, bad func(file, format st
 			bad(file, "parse: %v", err)
 			continue
 		}
-		if _, registered := lookupPlatform(p.Platform); p.Kind != "ModelProfile" || p.Name == "" || len(p.Models) == 0 || !registered {
-			bad(file, "profile needs kind ModelProfile, a name, models and a platform in this build")
+		if p.Kind != "ModelProfile" || p.Name == "" || len(p.Models) == 0 {
+			bad(file, "profile needs kind ModelProfile, a name and models")
+			continue
+		}
+		if _, registered := lookupPlatform(p.Platform); !registered {
+			// A shared catalog may hold profiles for vendors this build leaves
+			// out. Their devices fail with CV3007; the profile is not needed.
+			if _, known := ext.VendorOf(p.Platform); known && owner == "" {
+				continue
+			}
+			bad(file, "profile names platform %q, which is not in this build", p.Platform)
 			continue
 		}
 		if owner != "" && p.Platform != owner {
@@ -177,8 +184,8 @@ func (cat *Catalog) read(fsys fs.FS, dir, owner string, bad func(file, format st
 			continue
 		}
 		for _, m := range p.Models {
-			if prev, dup := cat.byModel[strings.ToUpper(m)]; dup {
-				bad(file, "model %s already defined by profile %s", m, prev.Name)
+			if prev, dup := cat.byModel[modelKey(p.Platform, m)]; dup {
+				bad(file, "model %s on %s already defined by profile %s", m, p.Platform, prev.Name)
 				ok = false
 			}
 		}
@@ -187,11 +194,15 @@ func (cat *Catalog) read(fsys fs.FS, dir, owner string, bad func(file, format st
 		}
 		pp := p
 		for _, m := range p.Models {
-			cat.byModel[strings.ToUpper(m)] = &pp
+			cat.byModel[modelKey(p.Platform, m)] = &pp
 		}
 		cat.list = append(cat.list, &pp)
 	}
 }
+
+// modelKey keys a profile by platform and model: two vendors may profile
+// the same hardware SKU.
+func modelKey(platform, model string) string { return platform + "\x00" + strings.ToUpper(model) }
 
 type portMatcher struct {
 	rule   PortRule

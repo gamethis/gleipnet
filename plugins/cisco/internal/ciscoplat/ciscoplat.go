@@ -160,7 +160,6 @@ func Descriptor(name, display string, bit int, ifName *regexp.Regexp, models fs.
 		VirtualInterface: Virtual,
 		Transports:       Transports(bit),
 		BuiltinVRFs:      []string{"default"},
-		Lockout:          []string{platform.LockoutSSH, platform.LockoutUsers, platform.LockoutMgmtInterface},
 		Models:           models,
 	}
 }

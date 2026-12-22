@@ -13,7 +13,9 @@ package platform
 import (
 	"fmt"
 	"io/fs"
+	"maps"
 	"regexp"
+	"slices"
 	"sort"
 	"sync"
 
@@ -46,11 +48,12 @@ type Descriptor struct {
 	BuiltinVRFs []string
 	// ReservedVLANs are VLAN IDs the platform keeps for itself (CV2002).
 	ReservedVLANs []VLANRange
-	// Lockout lists what scope full must find, or the executor could lock
-	// itself out (CV2010): LockoutSSH, LockoutUsers, LockoutMgmtInterface.
-	// Empty means scope full cannot remove the management access, as on FRR,
-	// where SSH and users live on the host.
-	Lockout []string
+	// HostOwnsAccess says management access (SSH, users, the management
+	// address) lives outside the config the executor replaces, as on FRR.
+	// False, the zero value, keeps the safe default: scope full must hold
+	// management.ssh, aaa.users and an interface with the management
+	// address, or the executor could lock itself out (CV2010).
+	HostOwnsAccess bool
 	// Models holds the platform's model profiles: *.yaml at its root, each
 	// a validate.ModelProfile with this platform. Nil means none.
 	Models fs.FS
@@ -61,13 +64,6 @@ type VLANRange struct{ Low, High int }
 
 // Contains reports whether id is in the range.
 func (r VLANRange) Contains(id int) bool { return id >= r.Low && id <= r.High }
-
-// What a scope full intent must hold (Descriptor.Lockout).
-const (
-	LockoutSSH           = "management.ssh"
-	LockoutUsers         = "aaa.users"
-	LockoutMgmtInterface = "mgmt_interface"
-)
 
 var namePattern = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
 
@@ -87,7 +83,19 @@ func Register(d Descriptor) {
 	if _, dup := registry[d.Name]; dup {
 		panic(fmt.Sprintf("platform.Register: %s registered twice", d.Name))
 	}
-	registry[d.Name] = d
+	registry[d.Name] = d.clone()
+}
+
+// clone copies the maps and slices, so neither the caller of Register nor
+// the caller of Lookup can change what later validations see.
+func (d Descriptor) clone() Descriptor {
+	d.Features = maps.Clone(d.Features)
+	d.GoodInterfaceNames = slices.Clone(d.GoodInterfaceNames)
+	d.BadInterfaceNames = slices.Clone(d.BadInterfaceNames)
+	d.Transports = slices.Clone(d.Transports)
+	d.BuiltinVRFs = slices.Clone(d.BuiltinVRFs)
+	d.ReservedVLANs = slices.Clone(d.ReservedVLANs)
+	return d
 }
 
 // Check reports the first thing wrong with d, or nil.
@@ -98,7 +106,7 @@ func (d Descriptor) Check() error {
 	if d.InterfaceName == nil {
 		return fmt.Errorf("%s has no interface name pattern", d.Name)
 	}
-	for f := range d.Features {
+	for _, f := range slices.Sorted(maps.Keys(d.Features)) {
 		if !IsFeature(f) {
 			return fmt.Errorf("%s answers unknown feature %q", d.Name, f)
 		}
@@ -108,20 +116,15 @@ func (d Descriptor) Check() error {
 			return fmt.Errorf("%s reserved VLAN range %d-%d is not within 1-4094", d.Name, r.Low, r.High)
 		}
 	}
-	for _, l := range d.Lockout {
-		if l != LockoutSSH && l != LockoutUsers && l != LockoutMgmtInterface {
-			return fmt.Errorf("%s lockout check %q is unknown", d.Name, l)
-		}
-	}
 	return nil
 }
 
-// Lookup returns the registered descriptor of a platform.
+// Lookup returns a copy of the registered descriptor of a platform.
 func Lookup(name string) (Descriptor, bool) {
 	mu.RLock()
 	defer mu.RUnlock()
 	d, ok := registry[name]
-	return d, ok
+	return d.clone(), ok
 }
 
 // Names returns the registered platforms: known platforms in index order
@@ -132,7 +135,7 @@ func Names() []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, p := range ext.Platforms() {
-		if _, ok := registry[p]; ok {
+		if _, ok := registry[p]; ok && !seen[p] {
 			out = append(out, p)
 			seen[p] = true
 		}

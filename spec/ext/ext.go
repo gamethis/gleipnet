@@ -11,9 +11,13 @@
 package ext
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
+
+// At most ten vendors fit: block 10 would reach CV3000 and CV4000, where
+// core codes start. Move the bases by ADR before an 11th vendor is added.
 
 // Vendor is one entry of the index.
 type Vendor struct {
@@ -53,7 +57,9 @@ var vendors = []Vendor{
 // Vendors returns the index, in the order vendors were added.
 func Vendors() []Vendor {
 	out := make([]Vendor, len(vendors))
-	copy(out, vendors)
+	for i, v := range vendors {
+		out[i] = v.clone()
+	}
 	return out
 }
 
@@ -71,11 +77,16 @@ func VendorOf(platform string) (Vendor, bool) {
 	for _, v := range vendors {
 		for _, p := range v.Platforms {
 			if p == platform {
-				return v, true
+				return v.clone(), true
 			}
 		}
 	}
 	return Vendor{}, false
+}
+
+func (v Vendor) clone() Vendor {
+	v.Platforms = slices.Clone(v.Platforms)
+	return v
 }
 
 // Package returns the import path of the Go package that registers

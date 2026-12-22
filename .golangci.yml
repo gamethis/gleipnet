@@ -22,9 +22,14 @@ linters:
           # and by vendor plugins: keep them to the standard library and
           # yaml.v3 (see validate/deps_test.go, ADR-0056).
           list-mode: strict
+          # "/**/" needs at least one folder in depguard's glob library, so
+          # each tree lists its top-level files too.
           files:
+            - "**/spec/*.go"
             - "**/spec/**/*.go"
+            - "**/validate/*.go"
             - "**/validate/**/*.go"
+            - "**/platform/*.go"
             - "**/platform/**/*.go"
             - "!$test"
           allow:

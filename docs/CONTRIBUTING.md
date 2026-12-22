@@ -32,8 +32,10 @@ Name the goal a change serves, and the one it costs, in its ADR or report.
 
 ## Hard rules
 
-- `spec` and `validate` import only the standard library, `gopkg.in/yaml.v3`
-  and each other. Never protobuf or gRPC. Everything else is `internal/`
+- `spec`, `validate` and `platform`, with their sub-packages, import only
+  the standard library, `gopkg.in/yaml.v3` and each other. Never protobuf
+  or gRPC. Vendor plugins in `plugins/` import only those and their own
+  packages, never `internal/` (ADR-0056). Everything else is `internal/`
   ([ADR-0003](adr/0003-validator-is-a-public-library.md),
   [ADR-0013](adr/0013-proto-is-the-schema-source.md)).
 - The config model is defined in `proto/`. `spec/*.gen.go`,
@@ -277,10 +279,11 @@ reviews profile changes.
    known-vendor index (`spec/ext`), with its rule code blocks.
 3. A plugin under `plugins/<vendor>/` that registers one
    `platform.Descriptor` per platform: an answer for every core feature,
-   interface-name pattern, transports, built-in VRFs, reserved VLANs and the
-   scope full lockout check. Its test runs `platformtest.Run`
+   interface-name pattern, transports, built-in VRFs, reserved VLANs, and
+   `HostOwnsAccess` only when the host, not the config, holds management
+   access. Its test runs `platformtest.Run`
    ([ADR-0056](adr/0056-vendor-plugins-and-standalone-schema-sections.md)).
-   The plugin imports only `platform`, `validate/rule` and `spec`; the
+   The plugin imports only the public packages and its own; the
    `vendor-boundary` lint rule rejects `internal/`.
 4. Model profiles with cited sources and supported releases, in the
    plugin's `models/`.

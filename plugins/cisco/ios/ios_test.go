@@ -6,4 +6,4 @@ import (
 	"github.com/gamethis/gleipnet/platform/platformtest"
 )
 
-func TestConformance(t *testing.T) { platformtest.Run(t, Descriptor()) }
+func TestConformance(t *testing.T) { platformtest.Run(t, Name) }

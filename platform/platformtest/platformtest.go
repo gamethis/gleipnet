@@ -10,17 +10,16 @@ import (
 	"github.com/gamethis/gleipnet/validate"
 )
 
-// Run checks one descriptor. The platform must be registered, as a
-// plugin's own init does, so its model profiles load.
-func Run(t *testing.T, d platform.Descriptor) {
+// Run checks the descriptor registered under name, as the plugin's own
+// init registers it: that is the one validation uses.
+func Run(t *testing.T, name string) {
 	t.Helper()
+	d, ok := platform.Lookup(name)
+	if !ok {
+		t.Fatalf("%s is not registered; import its package", name)
+	}
 	if err := d.Check(); err != nil {
 		t.Fatal(err)
-	}
-	if reg, ok := platform.Lookup(d.Name); !ok {
-		t.Fatalf("%s is not registered", d.Name)
-	} else if reg.DisplayName != d.DisplayName {
-		t.Errorf("registered %s descriptor differs from the one under test", d.Name)
 	}
 	t.Run("features", func(t *testing.T) {
 		for _, f := range platform.FeatureNames() {

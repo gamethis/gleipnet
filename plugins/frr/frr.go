@@ -42,8 +42,17 @@ var supported = map[string]bool{
 // ifName is a Linux interface name: at most 15 characters, no "/" or spaces.
 var ifName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.:-]{0,14}$`)
 
+// virtual matches Linux logical interfaces: loopback, VLAN, bond, bridge,
+// VRF, tunnels and VXLAN. They are never ports of a model profile.
+var virtual = regexp.MustCompile(`(?i)^(lo|loopback\d|vlan|bond|br|vrf|dummy|tun|tunnel|gre|vxlan|veth)`)
+
 // Descriptor is what the validator knows about FRR.
 func Descriptor() platform.Descriptor {
+	for f := range supported {
+		if !platform.IsFeature(f) {
+			panic("frr answers unknown feature " + f)
+		}
+	}
 	features := map[string]bool{}
 	for _, f := range platform.FeatureNames() {
 		features[f] = supported[f]
@@ -57,13 +66,14 @@ func Descriptor() platform.Descriptor {
 		DisplayName:        "FRR",
 		Features:           features,
 		InterfaceName:      ifName,
+		VirtualInterface:   virtual,
 		GoodInterfaceNames: []string{"eth0", "swp1", "bond0.100", "lo", "vrf-blue", "enp3s0f1"},
 		BadInterfaceNames:  []string{"GigabitEthernet0/0/1", "averyverylongname0", "1eth", "eth 0"},
 		Transports:         []string{"vtysh"},
 		BuiltinVRFs:        []string{"default"},
-		// No Lockout: scope full owns only frr.conf; SSH and users live on
-		// the host.
-		Models: sub,
+		// Scope full owns only frr.conf; SSH and users live on the host.
+		HostOwnsAccess: true,
+		Models:         sub,
 	}
 }
 

@@ -1,6 +1,7 @@
 package platform_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -11,11 +12,10 @@ import (
 
 func TestCheck(t *testing.T) {
 	bad := map[string]func(d *platform.Descriptor){
-		"must be lowercase":      func(d *platform.Descriptor) { d.Name = "IOS-XE" },
-		"no interface name":      func(d *platform.Descriptor) { d.InterfaceName = nil },
-		"unknown feature":        func(d *platform.Descriptor) { d.Features["no.such"] = true },
-		"not within 1-4094":      func(d *platform.Descriptor) { d.ReservedVLANs = []platform.VLANRange{{Low: 5, High: 4}} },
-		"lockout check \"x\" is": func(d *platform.Descriptor) { d.Lockout = []string{"x"} },
+		"must be lowercase": func(d *platform.Descriptor) { d.Name = "IOS-XE" },
+		"no interface name": func(d *platform.Descriptor) { d.InterfaceName = nil },
+		"unknown feature":   func(d *platform.Descriptor) { d.Features["no.such"] = true },
+		"not within 1-4094": func(d *platform.Descriptor) { d.ReservedVLANs = []platform.VLANRange{{Low: 5, High: 4}} },
 	}
 	for want, mutate := range bad {
 		d := fakeplatform.New("p")
@@ -25,7 +25,6 @@ func TestCheck(t *testing.T) {
 		}
 	}
 	d := fakeplatform.New("p")
-	d.Lockout = []string{platform.LockoutSSH, platform.LockoutUsers, platform.LockoutMgmtInterface}
 	d.ReservedVLANs = []platform.VLANRange{{Low: 1, High: 4094}}
 	if err := d.Check(); err != nil {
 		t.Fatal(err)
@@ -38,15 +37,15 @@ func TestCheck(t *testing.T) {
 func mustPanic(t *testing.T, want string, f func()) {
 	t.Helper()
 	defer func() {
-		if r := recover(); r == nil || !strings.Contains(r.(string), want) {
+		if r := recover(); r == nil || !strings.Contains(fmt.Sprint(r), want) {
 			t.Fatalf("want panic %q, got %v", want, r)
 		}
 	}()
 	f()
 }
 
-// TestRegister uses names no other test registers: the registry is global.
 func TestRegister(t *testing.T) {
+	t.Cleanup(platform.ResetForTest())
 	platform.Register(fakeplatform.New("zzfake"))
 	platform.Register(fakeplatform.New("frr")) // known in the index
 	platform.Register(fakeplatform.New("aafake"))
@@ -61,8 +60,18 @@ func TestRegister(t *testing.T) {
 	if _, ok := platform.Lookup("broken"); ok {
 		t.Fatal("an invalid descriptor must not register")
 	}
+	// Neither the caller of Register nor of Lookup can change the registry.
+	d := fakeplatform.New("copied")
+	platform.Register(d)
+	d.Features["routing.bgp"] = false
+	got, _ := platform.Lookup("copied")
+	got.Features["routing.ospf"] = false
+	got.Transports[0] = "x"
+	if again, _ := platform.Lookup("copied"); !again.Features["routing.bgp"] || !again.Features["routing.ospf"] || again.Transports[0] != "sshcli" {
+		t.Fatal("registry shares state with its callers")
+	}
 	// Known platforms come first, in index order, then the rest sorted.
-	if got := platform.Names(); !slices.Equal(got, []string{"frr", "aafake", "zzfake"}) {
+	if got := platform.Names(); !slices.Equal(got, []string{"frr", "aafake", "copied", "zzfake"}) {
 		t.Fatal(got)
 	}
 }

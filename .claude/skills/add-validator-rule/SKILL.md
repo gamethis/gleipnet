@@ -24,7 +24,8 @@ codes are public API (ADR-0003). Changing what an existing code means needs an A
 - Add a `RuleInfo` entry to `Rules()` (code, layer, severity, summary). `gleip rules` prints this list.
 - Emit the issue with the exact path of the offending node, e.g.
   `devices[0].intent.layer2.vlans[0].id`.
-- Imports: stdlib, `yaml.v3`, `spec`, `validate` only. depguard and `deps_test.go` fail otherwise.
+- Imports: stdlib, `yaml.v3`, `spec`, `validate`, `platform` and their sub-packages only. depguard and `deps_test.go` fail otherwise.
+- Per-platform data (which platform can do what) goes in the platform's `Descriptor` in `plugins/`, never in `validate`.
 
 ## 3. Test
 

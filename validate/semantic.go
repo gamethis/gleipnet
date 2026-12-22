@@ -15,7 +15,7 @@ func checkSemantic(c *Context, i int, emit emitter) {
 	d := c.Devices[i]
 	in := d.Intent
 	plat := d.Target.Platform
-	desc, _ := lookupPlatform(plat)
+	desc, registered := lookupPlatform(plat)
 
 	if in.Layer2 != nil {
 		for j, v := range in.Layer2.VLANs.Items {
@@ -97,25 +97,18 @@ func checkSemantic(c *Context, i int, emit emitter) {
 		checkBGP(r.BGP, emit)
 	}
 
-	// The platform says what scope full must keep. On FRR it owns only
-	// frr.conf; SSH and users live on the host, so it lists nothing.
-	if in.Scope == "full" && len(desc.Lockout) > 0 {
+	// Unless the host owns management access (FRR: scope full owns only
+	// frr.conf; SSH and users live on the host), scope full must keep it.
+	if in.Scope == "full" && registered && !desc.HostOwnsAccess {
 		var missing []string
-		for _, need := range desc.Lockout {
-			switch need {
-			case platform.LockoutSSH:
-				if in.Management == nil || in.Management.SSH == nil {
-					missing = append(missing, "management.ssh")
-				}
-			case platform.LockoutUsers:
-				if in.AAA == nil || in.AAA.Users.Len() == 0 {
-					missing = append(missing, "aaa.users")
-				}
-			case platform.LockoutMgmtInterface:
-				if !hasAddress(in, d.Target.MgmtAddress) {
-					missing = append(missing, "an interface with mgmt_address "+d.Target.MgmtAddress)
-				}
-			}
+		if in.Management == nil || in.Management.SSH == nil {
+			missing = append(missing, "management.ssh")
+		}
+		if in.AAA == nil || in.AAA.Users.Len() == 0 {
+			missing = append(missing, "aaa.users")
+		}
+		if !hasAddress(in, d.Target.MgmtAddress) {
+			missing = append(missing, "an interface with mgmt_address "+d.Target.MgmtAddress)
 		}
 		if len(missing) > 0 {
 			emit(CodeLockout, SeverityWarning, "intent.scope",

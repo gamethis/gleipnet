@@ -13,8 +13,22 @@ func TestIndex(t *testing.T) {
 	}
 	vs := ext.Vendors()
 	vs[0].Name = "changed"
-	if ext.Vendors()[0].Name != "cisco" {
-		t.Fatal("Vendors must return a copy")
+	vs[0].Platforms[0] = "changed"
+	v, _ := ext.VendorOf("frr")
+	v.Platforms[0] = "changed"
+	if ext.Vendors()[0].Name != "cisco" || ext.Platforms()[0] != "iosxe" || ext.Platforms()[4] != "frr" {
+		t.Fatal("Vendors and VendorOf must return copies")
+	}
+	// Ten blocks fit below CV3000 and CV4000, where core codes start.
+	if len(vs) > 10 {
+		t.Fatal("an 11th vendor block would overlap core codes: move the block bases first")
+	}
+	seen := map[string]bool{}
+	for _, p := range ext.Platforms() {
+		if seen[p] {
+			t.Errorf("platform %s is in the index twice", p)
+		}
+		seen[p] = true
 	}
 	for i, v := range ext.Vendors() {
 		if v.Block != i {

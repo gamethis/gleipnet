@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/gamethis/gleipnet/platform"
+	"github.com/gamethis/gleipnet/spec"
 	"github.com/gamethis/gleipnet/spec/ext"
 )
 
@@ -35,7 +36,15 @@ func checkPlatform(c *Context, i int, emit emitter) {
 	}
 	desc, ok := lookupPlatform(plat)
 	if !ok {
-		emit(CodeNotInBuild, SeverityError, "target.platform", "%s", notInBuild(plat))
+		if v, known := ext.VendorOf(plat); known {
+			emit(CodeNotInBuild, SeverityError, "target.platform",
+				"platform %s is not in this build; import %s or build with the %s vendor", plat, v.Package(plat), v.Name)
+		} else {
+			// Only a ConfigSet built in Go gets here: the loader's enum
+			// rejects the value first (ADR-0056 section 5).
+			emit(spec.CodeEnum, SeverityError, "target.platform",
+				"platform %q is not one of: %s", plat, listOrNone(registeredPlatforms()))
+		}
 		return
 	}
 	reported := map[string]bool{}
@@ -44,6 +53,9 @@ func checkPlatform(c *Context, i int, emit emitter) {
 			continue
 		}
 		switch can, answered := desc.Features[u.Feature]; {
+		case !platform.IsFeature(u.Feature):
+			reported[u.Feature] = true
+			emit(CodePlatformFeature, SeverityError, u.Path, "%s is not a feature Gleipnet defines", u.Feature)
 		case !answered:
 			reported[u.Feature] = true
 			emit(CodePlatformFeature, SeverityError, u.Path,
@@ -66,16 +78,6 @@ func checkPlatform(c *Context, i int, emit emitter) {
 				"transport %s is not available on %s", t, plat)
 		}
 	}
-}
-
-// notInBuild explains CV3007: which package or vendor build adds plat.
-func notInBuild(plat string) string {
-	v, known := ext.VendorOf(plat)
-	if !known {
-		return fmt.Sprintf("platform %s is not in this build (registered: %s)", plat, listOrNone(registeredPlatforms()))
-	}
-	return fmt.Sprintf("platform %s is not in this build; import %s or build with the %s vendor",
-		plat, v.Package(plat), v.Name)
 }
 
 // availableOn lists the registered platforms that can run feature.

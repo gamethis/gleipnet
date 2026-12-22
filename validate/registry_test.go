@@ -60,11 +60,16 @@ interfaces: [{name: GigabitEthernet1/0/1}]`)
 		t.Errorf("no profile can load without the plugin: %v", summary(r))
 	}
 
-	if got := notInBuild("junos"); got != "platform junos is not in this build (registered: none)" {
-		t.Error(got)
+	withPlatforms(t, fakeplatform.New("ios"))
+	_, set := parseResolve(t, dev("frr", "frr", "10.4.1", ""))
+	set.Devices[0].Target.Platform = "junos" // only Go code can build this
+	r = Validate(ctx, set)
+	if is := issueWith(r, "CV1004"); is == nil || is.Message != `platform "junos" is not one of: ios` {
+		t.Fatalf("an unindexed platform is CV1004: %v", summary(r))
 	}
-	if got := notInBuild("frr"); !strings.Contains(got, "import github.com/gamethis/gleipnet/plugins/frr or") {
-		t.Error(got)
+	r = ValidateBytes(ctx, []byte(dev("frr", "frr", "10.4.1", "")))
+	if is := issueWith(r, CodeNotInBuild); is == nil || !strings.Contains(is.Message, "import github.com/gamethis/gleipnet/plugins/frr or") {
+		t.Fatalf("got %v", summary(r))
 	}
 }
 
@@ -93,14 +98,18 @@ func TestUnansweredFeature(t *testing.T) {
 func TestFakePlatform(t *testing.T) {
 	d := fakeplatform.New("iosxe")
 	d.ReservedVLANs = []platform.VLANRange{{Low: 7, High: 7}}
-	d.Lockout = []string{platform.LockoutUsers}
 	withPlatforms(t, d)
 	r := ValidateBytes(ctx, []byte(onXE("scope: full\nlayer2: {vlans: [{id: 7}, {id: 8}]}\ninterfaces: [{name: x1}]", ", transport_preference: [sshcli]")))
 	if !r.HasCode(CodeVLAN) || !r.HasCode(CodeLockout) || r.HasCode(CodeInterfaceName) || r.HasCode(CodeTransport) {
 		t.Fatalf("got %v", summary(r))
 	}
-	if is := issueWith(r, CodeLockout); !strings.Contains(is.Message, "lacks aaa.users;") {
-		t.Fatalf("lockout must list only what the platform asks for: %s", is.Message)
+	if is := issueWith(r, CodeLockout); !strings.Contains(is.Message, "lacks management.ssh, aaa.users, an interface with mgmt_address") {
+		t.Fatalf("a platform that says nothing about access gets the full lockout check: %s", is.Message)
+	}
+	d.HostOwnsAccess = true
+	withPlatforms(t, d)
+	if r := ValidateBytes(ctx, []byte(onXE("scope: full"))); r.HasCode(CodeLockout) {
+		t.Fatalf("host-owned access needs no lockout check: %v", summary(r))
 	}
 	if IsVirtualInterface("iosxe", "Vlan1") {
 		t.Fatal("a platform with no virtual pattern has only ports")
@@ -123,5 +132,38 @@ func TestPluginModels(t *testing.T) {
 	}
 	if len(issues) != 1 || issues[0].Path != "iosxe:b.yaml" || !strings.Contains(issues[0].Message, "for nxos but ships with the iosxe plugin") {
 		t.Fatalf("issues = %v", issues)
+	}
+}
+
+// TestUserCatalogOtherVendors: a shared catalog may hold profiles of vendors
+// the build leaves out; only an unknown platform is an error.
+func TestUserCatalogOtherVendors(t *testing.T) {
+	withPlatforms(t, fakeplatform.New("iosxe"), fakeplatform.New("frr"))
+	body := func(name, model, plat string) *fstest.MapFile {
+		return &fstest.MapFile{Data: []byte("kind: ModelProfile\nname: " + name + "\nmodels: [" + model + "]\nplatform: " + plat + "\n")}
+	}
+	shared := fstest.MapFS{
+		"xe.yaml":  body("xe", "BOX-1", "iosxe"),
+		"frr.yaml": body("f", "BOX-1", "frr"), // same SKU, other platform
+		"nx.yaml":  body("nx", "N9K", "nxos"), // known vendor, not in this build
+	}
+	cat, err := LoadCatalog(shared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cat.Profiles()) != 2 || cat.Lookup("iosxe", "box-1").Name != "xe" || cat.Lookup("frr", "BOX-1").Name != "f" || cat.Lookup("nxos", "N9K") != nil {
+		t.Fatalf("profiles = %v", cat.Profiles())
+	}
+	shared["junos.yaml"] = body("j", "MX", "junos")
+	if _, err := LoadCatalog(shared); err == nil || !strings.Contains(err.Error(), `platform "junos", which is not in this build`) {
+		t.Fatalf("an unknown platform must fail: %v", err)
+	}
+	if _, err := LoadCatalog(fstest.MapFS{"a.yaml": body("a", "M", "iosxe"), "b.yaml": body("b", "m", "iosxe")}); err == nil ||
+		!strings.Contains(err.Error(), "model m on iosxe already defined by profile a") {
+		t.Fatalf("a duplicate on one platform must fail: %v", err)
+	}
+	empty, _ := LoadCatalog(fstest.MapFS{})
+	if empty.Profiles() == nil {
+		t.Fatal("Profiles must be [] not null in JSON")
 	}
 }

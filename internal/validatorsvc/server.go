@@ -38,7 +38,7 @@ type Service struct {
 	ready    atomic.Bool
 }
 
-// New returns a Service. catalog may be nil to use the embedded model profiles.
+// New returns a Service. catalog may be nil to use the registered plugins' model profiles.
 func New(cfg config.Validator, catalog fs.FS, log *slog.Logger) *Service {
 	s := &Service{cfg: cfg, catalog: catalog, log: log}
 	s.ready.Store(true)

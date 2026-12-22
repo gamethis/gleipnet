@@ -6,7 +6,7 @@ title: Acceptance catalog
 
 # Acceptance catalog
 
-Every acceptance case, what it proves, and its status. Current phase: **1**. 446 cases: 29 implemented, 417 planned. See [how acceptance tests work](./index.md).
+Every acceptance case, what it proves, and its status. Current phase: **1**. 447 cases: 30 implemented, 417 planned. See [how acceptance tests work](./index.md).
 
 ## Validator
 
@@ -164,6 +164,15 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL015`
 - **When:** start, then send SIGTERM
 - **Then:** a "without TLS" warning is logged; the process exits 0 within 15 s and the gRPC port closes
 - **Features:** `validator.grpc.shutdown`, `security.tls-insecure-warns`
+
+### ACC-VAL-018: A platform no plugin registers fails, never passes
+
+Phase 1 · level `fake` · **implemented** · `TestACCVAL018`
+
+- **Given:** the validator library imported with no vendor plugin (ADR-0056)
+- **When:** validate the mock estate in-process
+- **Then:** every device fails with CV3007 at target.platform, naming the plugin to import; the report is invalid
+- **Features:** `validator.platform.not-in-build`
 
 ## Vendor version matrix
 
@@ -4104,6 +4113,7 @@ Phase 3 · level `fake` · **planned**
 | `validator.secret-literal-rejected` | ACC-VAL-002 |
 | `validator.model-limits` | ACC-VAL-008, ACC-VER-006, ACC-VER-007 |
 | `validator.platform.frr` | ACC-VAL-016 |
+| `validator.platform.not-in-build` | ACC-VAL-018 |
 | `validator.srv6` | ACC-VAL-017 |
 | `validator.config-accepted` | ACC-CFG-000 |
 | `validator.grpc` | ACC-VAL-009 |
