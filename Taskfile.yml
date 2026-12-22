@@ -198,11 +198,14 @@ tasks:
       # comma list such as cisco,frr.
       V: '{{.VENDORS | default ""}}'
       VENDOR_TAGS: '{{if eq .V "full"}}gleip_full{{else if .V}}gleip_custom,gleip_{{.V | replace "," ",gleip_"}}{{end}}'
+    env:
+      # The raw value, so the check below sees it unquoted by the template.
+      GLEIP_VENDORS_CHECK: '{{.V}}'
     preconditions:
       # "full" alone, or a comma list of names with a cmd/gleip/vendor_<name>.go
       # each: no spaces or empty items, which go build would read differently.
       - sh: |
-          v='{{.V}}'
+          v="$GLEIP_VENDORS_CHECK"
           case "$v" in
             ""|full) exit 0 ;;
             *[!a-z0-9,]*|,*|*,|*,,*) exit 1 ;;
@@ -239,6 +242,9 @@ tasks:
       - echo "all binaries built with CGO_ENABLED=0 (static)"
       - ./dist/gleip-linux-amd64 version
       - ./dist/gleip-linux-amd64 validate -f testdata/configs/mock-estate.yaml --output json > /dev/null
+      # Every default vendor, so a VENDORS left in the environment (Task reads
+      # it as a variable) cannot ship a reduced default build unnoticed.
+      - ./dist/gleip-linux-amd64 validate -f testdata/configs/frr-router.yaml --output json > /dev/null
 
   validate:
     desc: Validate a config file (FILE=path)
