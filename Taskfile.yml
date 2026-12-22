@@ -76,6 +76,8 @@ tasks:
 
   test:
     desc: Unit, golden, example and parity tests
+    env:
+      GLEIP_TEST_VERSION: '{{.WANT_VERSION}}'  # set by test:version; TestVersionStamp checks it
     cmds:
       - "go test -count=1 {{.TESTFLAGS}} ./..."
 
@@ -87,6 +89,7 @@ tasks:
       - go run -ldflags "-X {{.VERSION_VAR}}={{.V}}" ./cmd/gleip version | grep -F "validator {{.V}} "
       - task: test
         vars:
+          WANT_VERSION: '{{.V}}'
           TESTFLAGS: -ldflags "-X {{.VERSION_VAR}}={{.V}}"
 
   test:race:

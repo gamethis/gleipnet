@@ -209,6 +209,17 @@ func run(t *testing.T, cmdline string) (string, int) {
 	return string(testutil.Unversion([]byte(out.String() + errb.String()))), code
 }
 
+// TestBinaryCarriesTestVersion: the gleip built in TestMain reports the
+// test's validate.Version. The linker ignores -X on a misspelled package path,
+// so without this a dropped stamp leaves the demo pages passing on the default
+// version and failing, unreadably, on any other.
+func TestBinaryCarriesTestVersion(t *testing.T) {
+	out, code := run(t, "version")
+	if code != 0 || !strings.Contains(out, "validator vX.Y.Z ") {
+		t.Fatalf("gleip version exit %d, output %q: want it to carry validate.Version %q (as vX.Y.Z)", code, out, validate.Version)
+	}
+}
+
 // TestRulesPage keeps docs/reference/rules.md equal to validate.Rules().
 func TestRulesPage(t *testing.T) {
 	got := renderRules()
