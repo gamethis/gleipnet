@@ -1,8 +1,9 @@
 # Gleipnet — agent guide
 
 Config layer for network devices from many vendors: validator, publisher,
-region-bound executors, region-bound read-only pollers. One Go module, one
-static binary, CLI and server mode for every part. Platforms: Cisco IOS XE,
+region-bound executors, region-bound read-only pollers. A core Go module plus
+one module per vendor plugin (`plugins/cisco`, `plugins/frr`) and `cmd/gleip`
+(ADR-0056); one static binary, CLI and server mode for every part. Platforms: Cisco IOS XE,
 NX-OS, IOS XR, classic IOS and FRR (routing only, ADR-0046); more proposed in
 ADR-0019.
 
