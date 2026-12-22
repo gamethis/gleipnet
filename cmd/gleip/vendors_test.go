@@ -214,3 +214,42 @@ func checkLinked(t *testing.T, tags string, want []ext.Vendor) {
 		}
 	}
 }
+
+// TestCoreTestsImportNoPlugin: the tests of the core packages run on
+// platform/fakeplatform. A test that needs a real vendor lives in
+// cmd/gleip/vendortests, so the core module never requires a plugin module
+// (ADR-0056 section 3).
+func TestCoreTestsImportNoPlugin(t *testing.T) {
+	const mod = "github.com/gamethis/gleipnet/"
+	out, err := exec.Command("go", "list", "-test", "-f", "{{.ImportPath}} {{join .Deps \" \"}}", mod+"...").Output()
+	if err != nil {
+		if errors.Is(err, exec.ErrNotFound) {
+			t.Skipf("go tool unavailable: %v", err)
+		}
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			t.Fatalf("go list failed: %v\n%s", err, ee.Stderr)
+		}
+		t.Fatalf("go list failed: %v", err)
+	}
+	var core int
+	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		fields := strings.Fields(line)
+		pkg := strings.TrimSuffix(fields[0], ".test")
+		pkg, _, _ = strings.Cut(pkg, " ")
+		rel := strings.TrimPrefix(pkg, mod)
+		if strings.HasPrefix(rel, "plugins/") || strings.HasPrefix(rel, "cmd/gleip") || strings.HasPrefix(rel, "test/") {
+			continue
+		}
+		core++
+		for _, d := range fields[1:] {
+			if strings.HasPrefix(d, mod+"plugins/") {
+				t.Errorf("%s reaches %s; move the test to cmd/gleip/vendortests or use fakeplatform", fields[0], d)
+			}
+		}
+	}
+	// Guard against a vacuous pass: go list must have walked the core.
+	if core < 10 {
+		t.Fatalf("go list saw %d core packages:\n%s", core, out)
+	}
+}

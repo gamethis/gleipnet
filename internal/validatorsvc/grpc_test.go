@@ -9,10 +9,8 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/status"
 
 	"github.com/gamethis/gleipnet/internal/config"
 	"github.com/gamethis/gleipnet/internal/gen/validatorv1"
@@ -42,39 +40,6 @@ func startGRPC(t *testing.T, mut func(*config.Validator), creds credentials.Tran
 		return <-errc
 	}
 	return validatorv1.NewValidatorServiceClient(conn), s, stop
-}
-
-func TestGRPCValidateAndRules(t *testing.T) {
-	c, s, stop := startGRPC(t, func(v *config.Validator) { v.Server.InsecureHTTP = true; v.Server.MaxBodyBytes = 64 << 10 }, insecure.NewCredentials())
-	ctx := context.Background()
-	estate := testutil.Fixture(t, "configs", "mock-estate.yaml")
-
-	resp, err := c.Validate(ctx, &validatorv1.ValidateRequest{Document: estate})
-	if err != nil || !resp.GetReport().GetValid() || resp.GetReport().GetWarnings() != 1 {
-		t.Fatalf("validate: %v %v", resp, err)
-	}
-	resp, err = c.Validate(ctx, &validatorv1.ValidateRequest{Document: estate, Region: "us-central1", Strict: true})
-	if err != nil || resp.GetReport().GetRegion() != "us-central1" || !resp.GetReport().GetStrict() {
-		t.Fatalf("region+strict: %v %v", resp, err)
-	}
-	bad := testutil.Fixture(t, "configs", "invalid", "vlan-4095.yaml")
-	resp, err = c.Validate(ctx, &validatorv1.ValidateRequest{Document: bad})
-	if err != nil || resp.GetReport().GetValid() || len(resp.GetReport().GetIssues()) == 0 {
-		t.Fatalf("invalid doc must be a normal response: %v %v", resp, err)
-	}
-	if _, err = c.Validate(ctx, &validatorv1.ValidateRequest{Document: make([]byte, 65<<10)}); status.Code(err) != codes.ResourceExhausted {
-		t.Fatalf("too large: %v", err)
-	}
-	rules, err := c.ListRules(ctx, &validatorv1.ListRulesRequest{})
-	if err != nil || len(rules.GetRules()) != len(validate.Rules()) || rules.GetRules()[0].GetCode() == "" {
-		t.Fatalf("rules: %v %v", rules, err)
-	}
-	if s.requests.Load() != 4 || s.valid.Load() != 2 || s.invalid.Load() != 1 || s.tooLarge.Load() != 1 {
-		t.Fatalf("metrics: req %d valid %d invalid %d large %d", s.requests.Load(), s.valid.Load(), s.invalid.Load(), s.tooLarge.Load())
-	}
-	if err := stop(); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestGRPCDefaultsFromConfig(t *testing.T) {

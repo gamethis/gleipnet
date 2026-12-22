@@ -298,8 +298,8 @@ tasks:
   fixtures:update:
     desc: Regenerate golden files after an intended change
     cmds:
-      - "go test -count=1 ./internal/output -update"
-      - "go test -count=1 ./internal/oracle -update"
+      - "go test -count=1 ./cmd/gleip/vendortests/output -update"
+      - "go test -count=1 ./cmd/gleip/vendortests/oracle -update"
 
   ci:
     desc: The gate for every phase

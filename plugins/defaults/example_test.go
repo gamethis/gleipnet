@@ -1,4 +1,6 @@
-package validate_test
+// The validator examples live here: they need real vendors, and the core
+// module imports none (ADR-0056 section 3).
+package defaults_test
 
 import (
 	"context"
@@ -19,8 +21,9 @@ devices:
         vlans: [{id: 10, name: USERS}, {id: 4095, name: BAD}]
 `
 
-// Validate a document held in memory and list its issues.
-func ExampleValidateBytes() {
+// Import the default vendors, then validate a document held in memory and
+// list its issues.
+func Example() {
 	rep := validate.ValidateBytes(context.Background(), []byte(doc))
 	fmt.Println("valid:", rep.Valid)
 	for _, is := range rep.Issues {
@@ -32,7 +35,7 @@ func ExampleValidateBytes() {
 }
 
 // Validate only the devices one regional executor owns.
-func ExampleWithRegion() {
+func Example_withRegion() {
 	rep := validate.ValidateBytes(context.Background(), []byte(doc), validate.WithRegion("us-east4"))
 	fmt.Println("valid:", rep.Valid, "in scope:", rep.Devices[0].InScope)
 	// Output:
@@ -56,7 +59,7 @@ func (siteRequired) Check(_ context.Context, c *validate.Context) []validate.Iss
 }
 
 // Add a rule of your own next to the built-in ones.
-func ExampleWithRules() {
+func Example_withRules() {
 	cs, errs := spec.Parse([]byte(doc))
 	if len(errs) > 0 {
 		panic(errs)
