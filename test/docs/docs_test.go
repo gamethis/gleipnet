@@ -52,7 +52,7 @@ func TestMain(m *testing.M) {
 	}
 	stamp := "-X " + reflect.TypeFor[validate.Context]().PkgPath() + ".Version=" + validate.Version
 	// The full vendor set, so the rules page lists every in-tree vendor
-	// (ADR-0056 section 9).
+	// (ADR-0056 section 7).
 	build := exec.Command("go", "build", "-tags", "gleip_full", "-ldflags", stamp, "-o", bin, ".")
 	build.Dir = filepath.Join(root(), "cmd", "gleip") // its own module (ADR-0056)
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")

@@ -10,8 +10,8 @@ import (
 // TestPluginDependencyBoundary: a vendor plugin imports only the public
 // packages and its own (ADR-0056 section 1), never internal/, gRPC,
 // protobuf or validate. depguard's vendor-boundary rule denies only
-// internal/; this go list test is the one ADR-0056 asks every vendor to
-// have, and it also sees what a plugin pulls in indirectly.
+// internal/. Each vendor module has its own TestDependencyBoundary; this one
+// checks the default set as plugins/defaults builds it, indirect imports too.
 func TestPluginDependencyBoundary(t *testing.T) {
 	out, err := exec.Command("go", "list", "-deps", "-f", "{{if not .Standard}}{{.ImportPath}}{{end}}",
 		"github.com/gamethis/gleipnet/plugins/...").Output()

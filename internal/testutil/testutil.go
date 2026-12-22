@@ -23,7 +23,8 @@ import (
 )
 
 // Update rewrites golden files instead of comparing against them
-// (go test ./... -update).
+// (go test -update, run from the package's own module; the tasks
+// fixtures:update, docs:update, docs:acceptance and issues:index pass it).
 var Update = flag.Bool("update", false, "rewrite golden files")
 
 // RepoRoot returns the repository root (the directory holding go.mod).

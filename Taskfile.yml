@@ -224,7 +224,9 @@ tasks:
           n=$(echo "$d" | tr ./ __)
           (cd "$d" && go test -count=1 -covermode=atomic -coverpkg={{.MODULE_PATH}}/... -coverprofile="{{.ROOT_DIR}}/coverage/part-$n.prof" ./...) || { echo "failed in $d"; exit 1; }
         done
-      - cat coverage/part-*.prof > coverage/cover.out
+      # One mode line: go tool cover rejects a profile with more than one.
+      - |
+        { echo "mode: atomic"; grep -hv '^mode:' coverage/part-*.prof; } > coverage/cover.out
 
   cover:check:
     desc: Fail if total coverage is below COVER_MIN (default 95)
@@ -238,7 +240,9 @@ tasks:
     deps:
       - cover
     cmds:
-      - "go tool cover -html=coverage/cover.out -o coverage/cover.html"
+      # From cmd/gleip, whose build list holds every module the profile names;
+      # the core module cannot resolve the plugin packages.
+      - "go -C cmd/gleip tool cover -html={{.ROOT_DIR}}/coverage/cover.out -o {{.ROOT_DIR}}/coverage/cover.html"
 
   bench:
     desc: Benchmarks
