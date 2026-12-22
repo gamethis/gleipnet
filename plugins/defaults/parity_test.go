@@ -138,8 +138,15 @@ var oldPlatforms = []string{"iosxe", "nxos", "iosxr", "ios", "frr"}
 // missing. A vendor may join the index before it joins defaults.
 func TestDefaultsAreIndexed(t *testing.T) {
 	for _, p := range platform.Names() {
-		if _, ok := ext.VendorOf(p); !ok {
-			t.Errorf("defaults registers %s, which is not in the index", p)
+		if v, ok := ext.VendorOf(p); !ok || !v.Default {
+			t.Errorf("defaults registers %s, which is not a default vendor's platform", p)
+		}
+	}
+	for _, v := range ext.Vendors() {
+		for _, p := range v.Platforms {
+			if _, ok := platform.Lookup(p); v.Default && !ok {
+				t.Errorf("defaults leaves out %s of default vendor %s", p, v.Name)
+			}
 		}
 	}
 }

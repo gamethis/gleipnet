@@ -12,17 +12,6 @@ vars:
   FUZZTIME: '{{.FUZZTIME | default "30s"}}'
   COVER_MIN: '{{.COVER_MIN | default "95"}}'
   PLATFORMS: linux/amd64 linux/arm64 windows/amd64
-  # VENDORS picks the vendors a binary carries (ADR-0056 section 4): empty
-  # for the default set, "full" for every in-tree vendor, or a comma list.
-  VENDORS: '{{.VENDORS | default ""}}'
-  VENDOR_TAGS_SH: >-
-    case "$VENDORS" in
-    "") ;;
-    full) echo gleip_full ;;
-    *) echo "gleip_custom,gleip_$(echo "$VENDORS" | sed "s/,/,gleip_/g")" ;;
-    esac
-  VENDOR_TAGS:
-    sh: VENDORS='{{.VENDORS}}' sh -c '{{.VENDOR_TAGS_SH}}'
 
 tasks:
   default:
@@ -203,6 +192,15 @@ tasks:
 
   build:
     desc: Static binaries for every platform into dist/ (VENDORS=cisco,frr or full picks the vendors, ADR-0056)
+    vars:
+      # VENDORS picks the vendors the binary carries (ADR-0056 section 4):
+      # empty for the default set, "full" for every in-tree vendor, or a
+      # comma list such as cisco,frr.
+      V: '{{.VENDORS | default ""}}'
+      VENDOR_TAGS: '{{if eq .V "full"}}gleip_full{{else if .V}}gleip_custom,gleip_{{.V | replace "," ",gleip_"}}{{end}}'
+    preconditions:
+      - sh: for v in $(echo "{{.VENDORS}}" | tr , ' '); do [ "$v" = full ] || [ -f "cmd/gleip/vendor_$v.go" ] || exit 1; done
+        msg: "VENDORS={{.VENDORS}} names a vendor with no cmd/gleip/vendor_<name>.go"
     cmds:
       - for:
           var: PLATFORMS
@@ -212,36 +210,15 @@ tasks:
           CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -tags "{{.VENDOR_TAGS}}" -ldflags "{{.LDFLAGS}}" -o dist/gleip-$os-$arch$ext ./cmd/gleip
 
   build:vendors:
-    desc: Build the default, full and one-vendor sets; a config for a vendor left out must fail with CV3007
+    desc: Build and smoke-run the full vendor set (ACC-VAL-019 covers the one-vendor sets)
     cmds:
-      - mkdir -p bin
-      - for:
-          - default
-          - full
-          - cisco
-          - frr
-        cmd: |
-          tags=$(VENDORS={{.ITEM}} sh -c '{{.VENDOR_TAGS_SH}}')
-          [ {{.ITEM}} = default ] && tags=""
-          CGO_ENABLED=0 go build -trimpath -tags "$tags" -o bin/gleip-{{.ITEM}} ./cmd/gleip
-      # Each set validates what it carries and rejects what it leaves out.
-      - |
-        check() { # binary, fixture, want: valid or CV3007
-          out=$(bin/gleip-$1 validate -f testdata/configs/$2 --output json) && got=valid || got=invalid
-          case "$3" in
-            valid) [ "$got" = valid ] || { echo "gleip-$1 rejects $2: $out"; exit 1; } ;;
-            CV3007) [ "$got" = invalid ] && echo "$out" | grep -q CV3007 || { echo "gleip-$1 does not give CV3007 on $2: $out"; exit 1; } ;;
-          esac
-          echo "gleip-$1 $2: $3"
-        }
-        for set in default full; do
-          check $set mock-estate.yaml valid
-          check $set frr-router.yaml valid
-        done
-        check cisco mock-estate.yaml valid
-        check cisco frr-router.yaml CV3007
-        check frr frr-router.yaml valid
-        check frr mock-estate.yaml CV3007
+      - task: build
+        vars:
+          VENDORS: full
+          PLATFORMS: linux/amd64
+      - ./dist/gleip-linux-amd64 validate -f testdata/configs/mock-estate.yaml --output json > /dev/null
+      - ./dist/gleip-linux-amd64 validate -f testdata/configs/frr-router.yaml --output json > /dev/null
+
 
   build:check-static:
     desc: Confirm the linux binaries are statically linked
@@ -326,6 +303,7 @@ tasks:
       - task: test:version
       - task: test:race
       - task: cover:check
+      - task: build:vendors
       - task: build:check-static
 
   clean:

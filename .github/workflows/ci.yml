@@ -42,25 +42,6 @@ jobs:
       - name: Gate
         run: go tool -modfile=tools/go.mod task ci
 
-  # Vendor sets (ADR-0056 section 4): the default, full and one-vendor
-  # builds, each validating what it carries and rejecting what it leaves
-  # out with CV3007.
-  vendors:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      GOTOOLCHAIN: local
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.27.5"   # same as the gate job
-          cache-dependency-path: |
-            go.sum
-            tools/go.sum
-      - name: Build vendor sets
-        run: go tool -modfile=tools/go.mod task build:vendors
-
   # Container acceptance level (ADR-0055 Amendment 1): beside the gate, not
   # inside it. It only calls task test:container, so a local run on any host
   # with a Docker engine runs the same code.

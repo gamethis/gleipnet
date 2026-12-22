@@ -178,9 +178,9 @@ Phase 1 · level `fake` · **implemented** · `TestACCVAL018`
 
 Phase 1 · level `fake` · **implemented** · `TestACCVAL019`
 
-- **Given:** gleip built with -tags gleip_custom,gleip_cisco (task build VENDORS=cisco, ADR-0056)
-- **When:** validate the mock estate, then the FRR router
-- **Then:** the Cisco estate is valid; the FRR router fails with exit 1 and CV3007 naming the frr plugin
+- **Given:** gleip built for one vendor, -tags gleip_custom,gleip_&lt;vendor&gt; (task build VENDORS=&lt;vendor&gt;, ADR-0056), for each indexed vendor
+- **When:** validate the mock estate and the FRR router
+- **Then:** a fixture of the vendor's own platforms is valid; any other fails with exit 1 and CV3007 naming the missing plugin
 - **Features:** `validator.build.vendor-selection`
 
 ## Vendor version matrix

@@ -699,9 +699,9 @@ cases:
       - validator.platform.not-in-build
   - id: ACC-VAL-019
     title: A build carries only the vendors it selects
-    given: gleip built with -tags gleip_custom,gleip_cisco (task build VENDORS=cisco, ADR-0056)
-    when: validate the mock estate, then the FRR router
-    then: the Cisco estate is valid; the FRR router fails with exit 1 and CV3007 naming the frr plugin
+    given: gleip built for one vendor, -tags gleip_custom,gleip_<vendor> (task build VENDORS=<vendor>, ADR-0056), for each indexed vendor
+    when: validate the mock estate and the FRR router
+    then: a fixture of the vendor's own platforms is valid; any other fails with exit 1 and CV3007 naming the missing plugin
     phase: 1
     level: fake
     status: implemented
