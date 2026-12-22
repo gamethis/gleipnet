@@ -26,7 +26,7 @@ devices:
   - target:
       device: sw-lab-01            # unique name, used as the key in results
       region: us-central1          # which regional worker owns it
-      platform: iosxe              # iosxe, nxos, iosxr or ios
+      platform: iosxe              # iosxe, nxos, iosxr, ios or frr
       model: C9300-48P             # picks the model profile
       mgmt_address: 10.0.0.11      # how Gleipnet reaches the device
 ```

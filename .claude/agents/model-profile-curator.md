@@ -1,7 +1,8 @@
 ---
 name: model-profile-curator
 description: >-
-  Verifies one Gleipnet model profile (plugins/<vendor>/<platform>/models/*.yaml) against Cisco
+  Verifies one Gleipnet model profile (plugins/<vendor>/<platform>/models/*.yaml,
+  plugins/frr/models/ for FRR) against Cisco
   datasheets, configuration guides and release notes — ports, scale, features,
   license tiers, firmware — cites each source with a checked date, and flips
   verified to true only when every number is sourced. Use when a model profile

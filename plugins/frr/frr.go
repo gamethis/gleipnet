@@ -44,7 +44,9 @@ var ifName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.:-]{0,14}$`)
 
 // virtual matches Linux logical interfaces: loopback, VLAN, bond, bridge,
 // VRF, tunnels and VXLAN. They are never ports of a model profile.
-var virtual = regexp.MustCompile(`(?i)^(lo|loopback\d|vlan|bond|br|vrf|dummy|tun|tunnel|gre|vxlan|veth)`)
+// Each prefix is followed by a digit, "-" or ".", so "local1" or "greth0"
+// stay ports.
+var virtual = regexp.MustCompile(`(?i)^(lo$|(lo|loopback|vlan|bond|br|vrf|dummy|tun|tunnel|gre|vxlan|veth)[0-9.-])`)
 
 // Descriptor is what the validator knows about FRR.
 func Descriptor() platform.Descriptor {

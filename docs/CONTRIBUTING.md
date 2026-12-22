@@ -34,8 +34,9 @@ Name the goal a change serves, and the one it costs, in its ADR or report.
 
 - `spec`, `validate` and `platform`, with their sub-packages, import only
   the standard library, `gopkg.in/yaml.v3` and each other. Never protobuf
-  or gRPC. Vendor plugins in `plugins/` import only those and their own
-  packages, never `internal/` (ADR-0056). Everything else is `internal/`
+  or gRPC. Vendor plugins in `plugins/` import only `platform`,
+  `validate/rule`, `spec` with its sub-packages, and their own packages,
+  never `internal/` (ADR-0056). Everything else is `internal/`
   ([ADR-0003](adr/0003-validator-is-a-public-library.md),
   [ADR-0013](adr/0013-proto-is-the-schema-source.md)).
 - The config model is defined in `proto/`. `spec/*.gen.go`,

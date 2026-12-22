@@ -69,7 +69,7 @@ tasks:
         status=0
         # Every public package (ADR-0056). One that is new since the tag has
         # nothing to compare against.
-        for p in spec spec/ext validate validate/rule platform; do
+        for p in spec spec/ext validate validate/rule platform platform/fakeplatform platform/platformtest; do
           [ -d "$tmp/old/$p" ] || { echo "apidiff $p: new since $last"; continue; }
           exp="$tmp/$(echo "$p" | tr / _).export"
           (cd "$tmp/old" && go tool -modfile="$root/tools/go.mod" apidiff -w "$exp" "./$p")

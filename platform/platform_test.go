@@ -2,6 +2,7 @@ package platform_test
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -180,5 +181,18 @@ func TestRegistryConcurrent(t *testing.T) {
 	wg.Wait()
 	if got := platform.Names(); len(got) != 8 {
 		t.Fatalf("got %v", got)
+	}
+}
+
+func TestRegistryCopiesRegexps(t *testing.T) {
+	t.Cleanup(platform.ResetForTest())
+	d := fakeplatform.New("re")
+	d.InterfaceName = regexp.MustCompile(`^Gi\d+$`)
+	platform.Register(d)
+	*d.InterfaceName = *regexp.MustCompile(`.*`)
+	got, _ := platform.Lookup("re")
+	*got.InterfaceName = *regexp.MustCompile(`.*`)
+	if again, _ := platform.Lookup("re"); again.InterfaceName.MatchString("bad name") {
+		t.Fatal("registry shares its interface pattern with callers")
 	}
 }

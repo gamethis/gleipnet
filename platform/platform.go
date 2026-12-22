@@ -90,12 +90,21 @@ func Register(d Descriptor) {
 // the caller of Lookup can change what later validations see.
 func (d Descriptor) clone() Descriptor {
 	d.Features = maps.Clone(d.Features)
+	d.InterfaceName = cloneRegexp(d.InterfaceName)
+	d.VirtualInterface = cloneRegexp(d.VirtualInterface)
 	d.GoodInterfaceNames = slices.Clone(d.GoodInterfaceNames)
 	d.BadInterfaceNames = slices.Clone(d.BadInterfaceNames)
 	d.Transports = slices.Clone(d.Transports)
 	d.BuiltinVRFs = slices.Clone(d.BuiltinVRFs)
 	d.ReservedVLANs = slices.Clone(d.ReservedVLANs)
 	return d
+}
+
+func cloneRegexp(re *regexp.Regexp) *regexp.Regexp {
+	if re == nil {
+		return nil
+	}
+	return regexp.MustCompile(re.String())
 }
 
 // Check reports the first thing wrong with d, or nil.
