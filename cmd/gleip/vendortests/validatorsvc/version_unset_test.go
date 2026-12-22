@@ -12,6 +12,8 @@ import (
 	"github.com/gamethis/gleipnet/internal/gen/validatorv1"
 )
 
+// versionDoc is a one-device document; ver is the target tail that declares
+// (or leaves out) software_version.
 func versionDoc(ver string) []byte {
 	return []byte("apiVersion: gleipnet/v1\nkind: ConfigSet\ndevices:\n" +
 		"  - target: {device: r1, region: r, platform: iosxe, model: C9300-48P, mgmt_address: 10.0.0.1" + ver + "}\n")
@@ -19,6 +21,7 @@ func versionDoc(ver string) []byte {
 
 const declared = `, software_version: "17.12.4"`
 
+// deviceKeys returns the JSON keys of the first device in a report body.
 func deviceKeys(t *testing.T, body []byte) map[string]any {
 	t.Helper()
 	var rep struct {
@@ -30,6 +33,8 @@ func deviceKeys(t *testing.T, body []byte) map[string]any {
 	return rep.Devices[0]
 }
 
+// TestHTTPVersionOmitted: the JSON the HTTP API returns leaves software_version
+// out when the document did not declare one, and keeps it when it did.
 func TestHTTPVersionOmitted(t *testing.T) {
 	s, _ := newSvc(t, nil)
 	h := s.Handler()
@@ -61,6 +66,8 @@ func TestHTTPVersionOmitted(t *testing.T) {
 	}
 }
 
+// TestGRPCVersionUnset: a document with no version goes through the gRPC
+// server and comes back with an empty version, not an error.
 func TestGRPCVersionUnset(t *testing.T) {
 	c, _, stop := startGRPC(t, func(v *config.Validator) { v.Server.InsecureHTTP = true }, insecure.NewCredentials())
 	defer func() {

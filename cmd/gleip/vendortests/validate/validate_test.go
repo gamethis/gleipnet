@@ -79,6 +79,7 @@ func TestMockEstateRegions(t *testing.T) {
 	}
 }
 
+// expectedAllOptions lists the model findings the C9300 profile must raise.
 var expectedAllOptions = []string{
 	"warning CV5101 c9300-dc1-core01 devices[0].intent.interfaces[9].tunnel",
 	"warning CV5101 c9300-dc1-core01 devices[0].intent.interfaces[10].tunnel",

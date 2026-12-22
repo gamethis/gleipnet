@@ -18,9 +18,6 @@ func versionDoc(ver string) []byte {
 
 const declared = `, software_version: "17.12.4"`
 
-// deviceKeys returns the JSON keys of the first device in a report body.
-// TestHTTPVersionOmitted: the JSON the HTTP API returns leaves software_version
-// out when the document did not declare one, and keeps it when it did.
 // TestVersionRoundTripThroughProto: an unset version stays unset through the
 // gRPC form, and a declared one survives; the JSON of the round-tripped report
 // equals the original in both cases.
@@ -47,6 +44,3 @@ func TestVersionRoundTripThroughProto(t *testing.T) {
 		}
 	}
 }
-
-// TestGRPCVersionUnset: a document with no version goes through the gRPC
-// server and comes back with an empty version, not an error.

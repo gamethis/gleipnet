@@ -10,6 +10,7 @@ import (
 	"testing"
 )
 
+// frrDoc builds a one-device FRR document with the given intent YAML.
 func frrDoc(intent string, target ...string) string {
 	t := strings.Join(target, "")
 	return `apiVersion: gleipnet/v1
@@ -27,6 +28,8 @@ func intentOr(s string) string {
 	return s
 }
 
+// TestFRRPlatform covers ADR-0046: routing is accepted, host settings and
+// Cisco-only features are rejected, names and transports follow FRR.
 func TestFRRPlatform(t *testing.T) {
 	ctx := context.Background()
 	b, err := os.ReadFile(filepath.Join(testutil.RepoRoot(t), "testdata", "configs", "frr-router.yaml"))
@@ -96,6 +99,7 @@ func TestFRRPlatform(t *testing.T) {
 	}
 }
 
+// TestFRRSRv6 covers SRv6 locators and static SIDs (CV2017, CV2008, minimum versions).
 func TestFRRSRv6(t *testing.T) {
 	ctx := context.Background()
 	good := `routing:

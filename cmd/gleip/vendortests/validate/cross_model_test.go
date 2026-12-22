@@ -154,10 +154,12 @@ func TestCatalogLoading(t *testing.T) {
 	}
 }
 
+// nexus builds a one-device document on the shipped, verified Nexus profile.
 func nexus(version, intent string, extra ...string) string {
 	return dev("nxos", "N9K-C93180YC-FX3", version, intent, extra...)
 }
 
+// seq renders n flow-style items built by item(i), for scale tests.
 func seq(n int, item func(i int) string) string {
 	parts := make([]string, n)
 	for i := range parts {
@@ -166,6 +168,8 @@ func seq(n int, item func(i int) string) string {
 	return "[" + strings.Join(parts, ", ") + "]"
 }
 
+// issueOn reports whether r has an issue with code and severity on a path
+// that ends in suffix ("" matches any path).
 func issueOn(r *validate.Report, code string, sev validate.Severity, suffix string) bool {
 	for _, is := range r.Issues {
 		if is.Code == code && is.Severity == sev && strings.HasSuffix(is.Path, suffix) {
@@ -175,6 +179,9 @@ func issueOn(r *validate.Report, code string, sev validate.Severity, suffix stri
 	return false
 }
 
+// TestNexusBreakoutPorts pins the sourced breakout names of the verified
+// Nexus 93180YC-FX3 profile: the six QSFP28 ports 49-54 split into four
+// lanes; the 48 SFP28 ports and the mgmt port do not.
 func TestNexusBreakoutPorts(t *testing.T) {
 	cat, err := validate.LoadCatalog(nil)
 	if err != nil {
@@ -207,6 +214,9 @@ func TestNexusBreakoutPorts(t *testing.T) {
 	}
 }
 
+// TestNexusVerifiedFindingsAreErrors runs the shipped, verified Nexus
+// profile through each CV5xxx check. Every finding must be an error, since
+// ADR-0007 only downgrades findings of unverified profiles.
 func TestNexusVerifiedFindingsAreErrors(t *testing.T) {
 	over := map[string]string{
 		"vlans":         "layer2: {vlans: " + seq(3968, func(i int) string { return fmt.Sprintf("{id: %d}", i+1) }) + "}",
@@ -292,6 +302,10 @@ func TestNexusVerifiedFindingsAreErrors(t *testing.T) {
 	})
 }
 
+// TestNexusSupportedTrains pins the sourced release trains of the verified
+// Nexus profile, edges included: an exact 9.3(16) does not take 9.3(15) or
+// 9.3(160), a train does not take its numeric neighbour, and a release the
+// lifecycle page gives no date (10.3, 10.7) is rejected as an error.
 func TestNexusSupportedTrains(t *testing.T) {
 	for v, ok := range map[string]bool{
 		"9.3(16)": true, "10.4(3)": true, "10.4.3": true, "10.5(6)": true, "10.6(4)": true, "10.6.1": true,

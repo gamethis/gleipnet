@@ -19,6 +19,7 @@ import (
 	"github.com/gamethis/gleipnet/validate"
 )
 
+// startGRPC serves the gRPC API on a loopback port and returns a client.
 func startGRPC(t *testing.T, mut func(*config.Validator), creds credentials.TransportCredentials) (validatorv1.ValidatorServiceClient, *validatorsvc.Service, func() error) {
 	t.Helper()
 	s, _ := newSvc(t, mut)

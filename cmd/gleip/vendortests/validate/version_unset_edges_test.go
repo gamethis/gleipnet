@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 )
 
+// frrFeatureProfile is an in-memory FRR profile with two gated features.
 func frrFeatureProfile(verified bool, supported ...string) string {
 	var sb strings.Builder
 	sb.WriteString("apiVersion: gleipnet/v1\nkind: ModelProfile\nname: test-frr\nmodels: [TEST-FRR]\nplatform: frr\n")
@@ -30,6 +31,8 @@ func quote(in []string) []string {
 
 const srv6Intent = `routing: {segment_routing: {srv6: {locators: [{name: L, prefix: "2001:db8:1::/48"}], static_sids: [{sid: "2001:db8:1:0:1::/80", locator: L, behavior: un}, {sid: "2001:db8:1:0:2::/80", locator: L, behavior: ua, interface: eth1, next_hop: "fe80::2"}]}}}`
 
+// frrUnset is a one-device FRR document with the given target tail, and no
+// software_version unless the tail adds one.
 func frrUnset(intent, tail string) string {
 	return "apiVersion: gleipnet/v1\nkind: ConfigSet\ndevices:\n  - target: {device: f1, region: r, platform: frr, model: TEST-FRR, mgmt_address: 10.0.0.1" + tail + "}\n" +
 		"    intent:\n" + indent(intent, 6)
@@ -49,6 +52,8 @@ func firmwareFindings(r *validate.Report) []validate.Issue {
 	return out
 }
 
+// TestUnsetVersionEndToEnd runs the unset path through Validate: severity,
+// path and message per feature, the unverified-profile note, and the verdict.
 func TestUnsetVersionEndToEnd(t *testing.T) {
 	t.Run("verified, some trains: warnings per feature, still valid", func(t *testing.T) {
 		r := withFRRProfile(frrUnset(srv6Intent, ""), frrFeatureProfile(true, "10.2.x", "10.3.x", "10.4.x"))
@@ -151,6 +156,9 @@ func TestUnsetVersionEndToEnd(t *testing.T) {
 	})
 }
 
+// TestSetVersionKeepsOldPath: with a version set, Validate still compares
+// that one version against feature minimums and the supported list, and
+// never takes the across-trains path.
 func TestSetVersionKeepsOldPath(t *testing.T) {
 	prof := frrFeatureProfile(true, "10.2.x", "10.3.x", "10.4.x")
 	run := func(ver string) []validate.Issue {
@@ -194,6 +202,9 @@ func TestSetVersionKeepsOldPath(t *testing.T) {
 	})
 }
 
+// TestFirmwareIntentWithVersionUnset: firmware.target_version keeps its
+// support check with no version declared, and the downgrade/already-running
+// warning (CV2015) is skipped because there is nothing to compare with.
 func TestFirmwareIntentWithVersionUnset(t *testing.T) {
 	prof := frrFeatureProfile(true, "10.2.x", "10.4.x")
 	fw := func(target, tail string) *validate.Report {

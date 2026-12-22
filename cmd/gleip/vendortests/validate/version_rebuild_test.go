@@ -27,6 +27,7 @@ func withIOSProfile(doc string) *validate.Report {
 	return validate.ValidateBytes(ctx, []byte(doc), validate.WithModelCatalog(fstest.MapFS{"t.yaml": {Data: []byte(classicIOSProfile)}}))
 }
 
+// firmwareIssues returns the CV5102 issues reported at path.
 func firmwareIssues(r *validate.Report, path string) []validate.Issue {
 	var out []validate.Issue
 	for _, is := range r.Issues {
@@ -37,6 +38,8 @@ func firmwareIssues(r *validate.Report, path string) []validate.Issue {
 	return out
 }
 
+// TestClassicIOSRebuildEndToEnd runs checkFirmware through ValidateBytes with
+// an in-memory classic IOS profile whose supported list holds the bare train.
 func TestClassicIOSRebuildEndToEnd(t *testing.T) {
 	for _, v := range []string{"15.2(7)E", "15.2(7)E9", "15.2(7)E10", "15.2(7)E123", "15.2(7)E0s"} {
 		t.Run("running "+v+" is supported", func(t *testing.T) {
@@ -77,6 +80,8 @@ func TestClassicIOSRebuildEndToEnd(t *testing.T) {
 	})
 }
 
+// TestClassicIOSRecommendedRebuild covers the recommended branch: a rebuild of
+// the recommended train is the recommended train, so it must not warn.
 func TestClassicIOSRecommendedRebuild(t *testing.T) {
 	const prof = `apiVersion: gleipnet/v1
 kind: ModelProfile

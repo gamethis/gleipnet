@@ -186,18 +186,3 @@ func TestMatchFeature(t *testing.T) {
 		t.Fatal("no match")
 	}
 }
-
-// nexus builds a one-device document on the shipped, verified Nexus profile.
-// seq renders n flow-style items built by item(i), for scale tests.
-// issueOn reports whether r has an issue with code and severity on a path
-// that ends in suffix ("" matches any path).
-// TestNexusBreakoutPorts pins the sourced breakout names of the verified
-// Nexus 93180YC-FX3 profile: the six QSFP28 ports 49-54 split into four
-// lanes; the 48 SFP28 ports and the mgmt port do not.
-// TestNexusVerifiedFindingsAreErrors runs the shipped, verified Nexus
-// profile through each CV5xxx check. Every finding must be an error, since
-// ADR-0007 only downgrades findings of unverified profiles.
-// TestNexusSupportedTrains pins the sourced release trains of the verified
-// Nexus profile, edges included: an exact 9.3(16) does not take 9.3(15) or
-// 9.3(160), a train does not take its numeric neighbour, and a release the
-// lifecycle page gives no date (10.3, 10.7) is rejected as an error.

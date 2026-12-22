@@ -9,6 +9,7 @@ import (
 	"github.com/gamethis/gleipnet/platform"
 )
 
+// dev builds a one-device document. target overrides go in extra.
 func dev(platform, model, version, intent string, extra ...string) string {
 	t := fmt.Sprintf(`{device: r1, region: r, platform: %s, model: %s, software_version: "%s", mgmt_address: 10.0.0.1%s}`,
 		platform, model, version, strings.Join(extra, ""))
@@ -70,6 +71,20 @@ func TestPlatformRules(t *testing.T) {
 		{"transport", dev("ios", "WS-C2960X-24PS-L", "15.2(7)E9", "", ", transport_preference: [restconf]"), validate.CodeTransport, ""},
 		{"transport ok", onXE("", ", transport_preference: [restconf, netconf, gnmi, sshcli]"), "", validate.CodeTransport},
 	})
+}
+
+// TestPlatformFeatureNamesRegisteredVendors: the core TestAvailableOn runs on
+// fake platforms. Here the real default set must answer in registration
+// order, so a vendor dropped from the list, or the list reordered, shows up.
+func TestPlatformFeatureNamesRegisteredVendors(t *testing.T) {
+	r := validate.ValidateBytes(ctx, []byte(frrDoc("layer2: {vlans: [{id: 10}]}")))
+	const want = "layer2.vlans is not available on frr (available on: iosxe, nxos, ios)"
+	for _, is := range r.Issues {
+		if is.Code == validate.CodePlatformFeature && is.Message == want {
+			return
+		}
+	}
+	t.Fatalf("want %s %q, got %v", validate.CodePlatformFeature, want, summary(r))
 }
 
 func TestSemanticRules(t *testing.T) {

@@ -57,9 +57,3 @@ func trunc(s string) string {
 	}
 	return s
 }
-
-// firmwareIssues returns the CV5102 issues reported at path.
-// TestClassicIOSRebuildEndToEnd runs checkFirmware through ValidateBytes with
-// an in-memory classic IOS profile whose supported list holds the bare train.
-// TestClassicIOSRecommendedRebuild covers the recommended branch: a rebuild of
-// the recommended train is the recommended train, so it must not warn.

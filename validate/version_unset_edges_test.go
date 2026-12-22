@@ -216,14 +216,6 @@ func withFRRProfile(doc, profile string) *Report {
 	return ValidateBytes(ctx, []byte(doc), WithModelCatalog(fstest.MapFS{"t.yaml": {Data: []byte(profile)}}))
 }
 
-// TestUnsetVersionEndToEnd runs the unset path through Validate: severity,
-// path and message per feature, the unverified-profile note, and the verdict.
-// TestSetVersionKeepsOldPath: with a version set, Validate still compares
-// that one version against feature minimums and the supported list, and
-// never takes the across-trains path.
-// TestFirmwareIntentWithVersionUnset: firmware.target_version keeps its
-// support check with no version declared, and the downgrade/already-running
-// warning (CV2015) is skipped because there is nothing to compare with.
 // TestDeviceResultVersionOmitted: the report leaves software_version out
 // when the document did not declare one, and keeps it when it did.
 func TestDeviceResultVersionOmitted(t *testing.T) {
