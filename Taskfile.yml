@@ -199,8 +199,16 @@ tasks:
       V: '{{.VENDORS | default ""}}'
       VENDOR_TAGS: '{{if eq .V "full"}}gleip_full{{else if .V}}gleip_custom,gleip_{{.V | replace "," ",gleip_"}}{{end}}'
     preconditions:
-      - sh: for v in $(echo "{{.VENDORS}}" | tr , ' '); do [ "$v" = full ] || [ -f "cmd/gleip/vendor_$v.go" ] || exit 1; done
-        msg: "VENDORS={{.VENDORS}} names a vendor with no cmd/gleip/vendor_<name>.go"
+      # "full" alone, or a comma list of names with a cmd/gleip/vendor_<name>.go
+      # each: no spaces or empty items, which go build would read differently.
+      - sh: |
+          v='{{.V}}'
+          case "$v" in
+            ""|full) exit 0 ;;
+            *[!a-z0-9,]*|,*|*,|*,,*) exit 1 ;;
+          esac
+          for n in $(echo "$v" | tr , ' '); do [ -f "cmd/gleip/vendor_$n.go" ] || exit 1; done
+        msg: "VENDORS={{.V}} names a vendor with no cmd/gleip/vendor_<name>.go; give full, or names joined by commas with no spaces"
     cmds:
       - for:
           var: PLATFORMS
@@ -209,8 +217,8 @@ tasks:
           [ "$os" = windows ] && ext=.exe
           CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -tags "{{.VENDOR_TAGS}}" -ldflags "{{.LDFLAGS}}" -o dist/gleip-$os-$arch$ext ./cmd/gleip
 
-  build:vendors:
-    desc: Build and smoke-run the full vendor set (ACC-VAL-019 covers the one-vendor sets)
+  build:full:
+    desc: Build and smoke-run every in-tree vendor, -tags gleip_full (ACC-VAL-019 builds each vendor alone)
     cmds:
       - task: build
         vars:
@@ -303,7 +311,7 @@ tasks:
       - task: test:version
       - task: test:race
       - task: cover:check
-      - task: build:vendors
+      - task: build:full
       - task: build:check-static
 
   clean:

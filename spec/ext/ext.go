@@ -34,9 +34,10 @@ type Vendor struct {
 	// CV2500+50*Block to CV2549+50*Block, layer 3 codes CV3500+50*Block to
 	// CV3549+50*Block.
 	Block int
-	// Default says the vendor is in the default build: its platform ADR is
-	// Accepted (ADR-0056 section 4). Other in-tree vendors build only with
-	// gleip_full or their own tag.
+	// Default says the vendor is in the default build (ADR-0056 section 4):
+	// an original-scope vendor such as Cisco, or one whose platform ADR is
+	// Accepted. Other in-tree vendors build only with gleip_full or their
+	// own tag.
 	Default bool
 }
 
