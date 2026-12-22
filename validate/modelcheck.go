@@ -182,6 +182,8 @@ func ScaleCounts(in spec.Intent) map[string]int {
 		n["interfaces"]++
 		low := strings.ToLower(ifc.Name)
 		switch {
+		case strings.Contains(low, "."):
+			// A subinterface such as Port-channel1.100 counts only as an interface.
 		case strings.HasPrefix(low, "vlan"):
 			n["svis"]++
 		case strings.HasPrefix(low, "port-channel"), strings.HasPrefix(low, "bundle-ether"):
@@ -193,6 +195,14 @@ func ScaleCounts(in spec.Intent) map[string]int {
 	if r := in.Routing; r != nil {
 		n["vrfs"] = r.VRFs.Len()
 		n["static_routes"] = r.StaticRoutes.Len()
+		// Vendors often publish one static-route limit per address family.
+		for _, sr := range r.StaticRoutes.Items {
+			if strings.Contains(sr.Prefix, ":") {
+				n["static_routes_ipv6"]++
+			} else {
+				n["static_routes_ipv4"]++
+			}
+		}
 		n["ospf_processes"] = len(r.OSPF) + len(r.OSPFv3)
 		if r.BGP != nil {
 			n["bgp_neighbors"] = r.BGP.Neighbors.Len()
