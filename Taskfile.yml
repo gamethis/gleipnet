@@ -256,6 +256,7 @@ tasks:
     desc: Regenerate golden files after an intended change
     cmds:
       - "go test -count=1 ./internal/output -update"
+      - "go test -count=1 ./internal/oracle -update"
 
   ci:
     desc: The gate for every phase
