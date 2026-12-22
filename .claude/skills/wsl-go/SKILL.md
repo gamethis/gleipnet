@@ -25,6 +25,7 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd "$(pwd -W)" -- bash scripts/wsl.sh '<comma
 | Full gate | `go tool -modfile=tools/go.mod task ci` |
 | Unit tests | `go tool -modfile=tools/go.mod task test` |
 | One package | `go test -count=1 ./validate -run TestRules` |
+| Nested module (vendor, `cmd/gleip`) | `cd plugins/frr && go test -count=1 ./...` |
 | Race | `go tool -modfile=tools/go.mod task test:race` |
 | Regenerate goldens | `go tool -modfile=tools/go.mod task fixtures:update` |
 | Coverage per file | `go tool -modfile=tools/go.mod task cover:check` |
