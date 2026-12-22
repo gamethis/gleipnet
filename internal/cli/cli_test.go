@@ -229,10 +229,12 @@ func TestServeTLSAndErrors(t *testing.T) {
 	if code := Run(context.Background(), []string{"validator", "serve", "--insecure-http"}, e); code != ExitPrecondition {
 		t.Fatalf("listen failure: %d", code)
 	}
-	_, cancel, done = startServe(t, "--tls-cert", "missing", "--tls-key", "missing")
-	defer cancel()
-	if r := <-done; r.code != ExitInternal {
-		t.Fatalf("bad cert: %+v", r)
+	// A bad certificate makes serve exit on its own, so run it to completion
+	// rather than through startServe, which races the exit against the listen.
+	errb.Reset()
+	e.Listen = func(network, _ string) (net.Listener, error) { return net.Listen(network, "127.0.0.1:0") }
+	if code := Run(context.Background(), []string{"validator", "serve", "--tls-cert", "missing", "--tls-key", "missing"}, e); code != ExitInternal {
+		t.Fatalf("bad cert: %d %s", code, errb.String())
 	}
 }
 
