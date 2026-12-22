@@ -387,7 +387,7 @@ func TestNexusVerifiedFindingsAreErrors(t *testing.T) {
 		"vrfs":          "routing: {vrfs: " + seq(1001, func(i int) string { return fmt.Sprintf("{name: V%d}", i) }) + "}",
 		"bgp_neighbors": "routing: {bgp: {asn: 65000, neighbors: " + seq(1025, func(i int) string { return fmt.Sprintf("{address: 10.%d.%d.1, remote_as: 65001}", i/250, i%250) }) + "}}",
 		"svis":          "interfaces: " + seq(511, func(i int) string { return fmt.Sprintf("{name: Vlan%d}", i+9) }),
-		"port_channels": "interfaces: " + seq(513, func(i int) string { return fmt.Sprintf("{name: port-channel%d}", i+1) }),
+		"port_channels": "interfaces: " + seq(512, func(i int) string { return fmt.Sprintf("{name: port-channel%d}", i+1) }),
 		"static_routes_ipv4": "routing: {static_routes: " + seq(8001, func(i int) string {
 			return fmt.Sprintf("{prefix: 10.%d.%d.0/24, next_hop: Null0}", i/250, i%250)
 		}) + "}",
@@ -421,10 +421,10 @@ func TestNexusVerifiedFindingsAreErrors(t *testing.T) {
 		}
 	})
 	t.Run("scale/port-channel subinterfaces are not port-channels", func(t *testing.T) {
-		ifs := "[{name: port-channel1}, " + strings.TrimPrefix(seq(513, func(i int) string { return fmt.Sprintf("{name: port-channel1.%d}", i+1) }), "[")
+		ifs := "[{name: port-channel1}, " + strings.TrimPrefix(seq(512, func(i int) string { return fmt.Sprintf("{name: port-channel1.%d}", i+1) }), "[")
 		r := ValidateBytes(ctx, []byte(nexus("10.4.3", "interfaces: "+ifs)))
 		if issueOn(r, CodeModelScale, SeverityError, "") {
-			t.Errorf("one port-channel with 513 subinterfaces is under the limit: %v", summary(r))
+			t.Errorf("one port-channel with 512 subinterfaces is under the limit: %v", summary(r))
 		}
 	})
 	t.Run("scale/at limit is not an error", func(t *testing.T) {
