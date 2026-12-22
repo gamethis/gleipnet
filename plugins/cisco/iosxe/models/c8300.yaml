@@ -5,10 +5,9 @@ models:
   - C8300-1N1S-6T
 platform: iosxe
 # Ports, scale and releases are sourced (2026-12-20). Still unverified: the
-# GigabitEthernet0 port is disputed, and the stacking and
-# interface.port_security entries and the license tiers have no Cisco source
-# yet, so findings stay warnings. interface.dot1x is not listed unsupported:
-# the 8300 FAQ lists 802.1x for the platform (checked 2026-12-22).
+# GigabitEthernet0 port and the interface.dot1x entry are disputed, and the
+# stacking and interface.port_security entries and the license tiers have no
+# Cisco source yet, so findings stay warnings.
 verified: false
 source:
   url: "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html"
@@ -40,10 +39,11 @@ notes: >-
   interfaces; this supports, but does not prove, that the model has no
   GigabitEthernet0. Its dot1x SANet example configures a switchport under
   limitations scoped to Cisco 1000 Series ISRs, so it says nothing about
-  802.1X on the built-in Layer 3 ports. interface.dot1x is therefore not
-  in features.unsupported: the FAQ is the only Cisco statement, and it
-  lists Identity-based networking (802.1x) for the 8300 series, in a
-  platform-level security list that does not say which ports. No Cisco
+  802.1X on the built-in Layer 3 ports. interface.dot1x stays in
+  features.unsupported as disputed: the FAQ lists Identity-based
+  networking (802.1x) for the 8300 series, but in a platform-level
+  security list that does not say which ports. A disputed entry is kept
+  until a Cisco page settles it, as on the c9300. No Cisco
   source found (2026-12-22) for stacking or port security; Feature Navigator
   (https://cfnng.cisco.com/) does not render without JavaScript. License
   tiers: no licenses block is set, because no text-readable Catalyst 8300
@@ -95,6 +95,7 @@ features:
     - stacking                  # no Cisco source yet; the datasheet and FAQ do not mention stacking
     - interface.switchport      # datasheet: built-in ports are Layer 3
     - interface.poe             # FAQ PoE table: onboard ports are not PoE-capable
+    - interface.dot1x           # disputed: the FAQ lists 802.1x for the platform, not per port
     - interface.port_security   # no Cisco source yet
 scale:
   vrfs: 4000                    # datasheet Table 6, C8300-1N1S-6T column
