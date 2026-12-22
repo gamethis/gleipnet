@@ -44,8 +44,8 @@ func buildGleip(dir, tags string) (string, error) {
 	if runtime.GOOS == "windows" {
 		path += ".exe"
 	}
-	build := exec.Command("go", "build", "-tags", tags, "-o", path, "./cmd/gleip")
-	build.Dir = repoRoot()
+	build := exec.Command("go", "build", "-tags", tags, "-o", path, ".")
+	build.Dir = filepath.Join(repoRoot(), "cmd", "gleip") // its own module (ADR-0056)
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("build gleip -tags %q: %w\n%s", tags, err, out)

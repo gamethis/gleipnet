@@ -12,7 +12,7 @@ this is true, and the next phase never starts without the owner's go-ahead.
 
 1. **Gate.** Run `go tool -modfile=tools/go.mod task ci` through the `wsl-go`
    skill, as one command, in the background, and read the whole log. Every step
-   must pass: fmt:check, vet, lint, vuln, apidiff, test:all (includes
+   must pass: fmt:check, modules:check, mod:tidy:check, vet, lint, vuln, apidiff, test:all (includes
    test:acceptance), test:version, test:race,
    cover:check (>= 95%), build:full, build:check-static. A step you skipped or ran
    separately is reported as such, never as "passed".

@@ -51,8 +51,10 @@ func TestMain(m *testing.M) {
 		bin += ".exe"
 	}
 	stamp := "-X " + reflect.TypeFor[validate.Context]().PkgPath() + ".Version=" + validate.Version
-	build := exec.Command("go", "build", "-ldflags", stamp, "-o", bin, "./cmd/gleip")
-	build.Dir = root()
+	// The full vendor set, so the rules page lists every in-tree vendor
+	// (ADR-0056 section 9).
+	build := exec.Command("go", "build", "-tags", "gleip_full", "-ldflags", stamp, "-o", bin, ".")
+	build.Dir = filepath.Join(root(), "cmd", "gleip") // its own module (ADR-0056)
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "build gleip: %v\n%s", err, out)

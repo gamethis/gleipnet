@@ -36,7 +36,7 @@ gleip validate -f demo/01-single-switch.yaml --output table
 Or with Go in WSL, from Git Bash on Windows:
 
 ```sh
-MSYS_NO_PATHCONV=1 wsl -d Debian --cd "$(pwd -W)" -- bash scripts/wsl.sh 'go run ./cmd/gleip validate -f demo/01-single-switch.yaml --output table'
+MSYS_NO_PATHCONV=1 wsl -d Debian --cd "$(pwd -W)" -- bash scripts/wsl.sh 'go -C cmd/gleip run . validate -f ../../demo/01-single-switch.yaml --output table'
 ```
 
 `go run` prints the same report. It does not pass the program's exit code

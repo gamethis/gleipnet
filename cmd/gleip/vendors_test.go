@@ -150,7 +150,7 @@ func TestTaskBuildVendors(t *testing.T) {
 	}
 }
 
-var tagsFlag = regexp.MustCompile(`go build .*-tags "([^"]*)"`)
+var tagsFlag = regexp.MustCompile(`go -C cmd/gleip build .*-tags "([^"]*)"`)
 
 // taskBuildDry prints the commands of task build for linux/amd64 without
 // running them. vendors nil leaves VENDORS unset, also in the environment.

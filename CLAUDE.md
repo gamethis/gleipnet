@@ -50,8 +50,8 @@ Repo skills (`.claude/skills/`): `wsl-go`, `phase-gate`, `add-validator-rule`, `
 | `validate/` | Public rule engine and CV codes; `validate/rule` is the rule API plugins use |
 | `platform/` | Public platform registry (ADR-0056), `fakeplatform` for core tests, `platformtest` conformance suite |
 | `spec/ext` | Index of known vendors, their platforms and rule code blocks |
-| `plugins/` | Vendor plugins: `cisco/{iosxe,nxos,iosxr,ios}`, `frr`, each with its `models/`; `defaults` imports the default set |
-| `gleip/`, `cmd/gleip` | `gleip.Main`; the binary, one `vendor_<name>.go` per vendor with its build tags |
+| `plugins/` | Vendor plugins, each its own Go module: `cisco/{iosxe,nxos,iosxr,ios}`, `frr`, each with its `models/`; `defaults` (a module too) imports the default set |
+| `gleip/`, `cmd/gleip` | `gleip.Main`; the binary, its own Go module (build with `go -C cmd/gleip build .`), one `vendor_<name>.go` per vendor with its build tags |
 | `cmd/gleip/vendortests/` | Tests of core packages that need real vendors; core tests import no plugin and register `fakeplatform` descriptors where they need one |
 | `internal/cli` | Subcommands, flags, env, exit codes |
 | `internal/validatorsvc` | Validator HTTP and gRPC servers |
