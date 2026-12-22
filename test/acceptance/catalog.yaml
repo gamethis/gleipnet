@@ -23,6 +23,7 @@ features:
   - validator.model-limits
   - validator.platform.frr
   - validator.platform.not-in-build
+  - validator.build.vendor-selection
   - validator.srv6
   - validator.config-accepted
   - validator.grpc
@@ -696,6 +697,16 @@ cases:
     status: implemented
     features:
       - validator.platform.not-in-build
+  - id: ACC-VAL-019
+    title: A build carries only the vendors it selects
+    given: gleip built with -tags gleip_custom,gleip_cisco (task build VENDORS=cisco, ADR-0056)
+    when: validate the mock estate, then the FRR router
+    then: the Cisco estate is valid; the FRR router fails with exit 1 and CV3007 naming the frr plugin
+    phase: 1
+    level: fake
+    status: implemented
+    features:
+      - validator.build.vendor-selection
 
   # ---------------- phase 2: publisher ----------------
   - id: ACC-PUB-001

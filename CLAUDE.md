@@ -51,6 +51,7 @@ Repo skills (`.claude/skills/`): `wsl-go`, `phase-gate`, `add-validator-rule`, `
 | `platform/` | Public platform registry (ADR-0056), `fakeplatform` for core tests, `platformtest` conformance suite |
 | `spec/ext` | Index of known vendors, their platforms and rule code blocks |
 | `plugins/` | Vendor plugins: `cisco/{iosxe,nxos,iosxr,ios}`, `frr`, each with its `models/`; `defaults` imports the default set |
+| `gleip/`, `cmd/gleip` | `gleip.Main`; the binary, one `vendor_<name>.go` per vendor with its build tags |
 | `internal/cli` | Subcommands, flags, env, exit codes |
 | `internal/validatorsvc` | Validator HTTP and gRPC servers |
 | `proto/` | Schema source and gRPC APIs; `tools/protoc-gen-gleipnet` generates `spec` and the glossary |
