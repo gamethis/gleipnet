@@ -53,7 +53,7 @@ tasks:
       - |
         git rev-parse --git-dir >/dev/null || { echo "modules:check: needs git"; exit 1; }
         want=$(printf '%s\n' {{.MODULES}} {{.EXTRA_MODULES}} | sort)
-        have=$( (git ls-files '*go.mod'; git ls-files --others --exclude-standard '*go.mod') | xargs -r -n1 dirname | sort)
+        have=$( (git ls-files ':(glob)**/go.mod'; git ls-files --others --exclude-standard ':(glob)**/go.mod') | xargs -r -n1 dirname | sort)
         if [ "$want" != "$have" ]; then
           echo "modules:check: go.mod files differ from MODULES in Taskfile.yml"
           echo "want:"; echo "$want"; echo "have:"; echo "$have"; exit 1
