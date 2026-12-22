@@ -7,10 +7,12 @@ platform: iosxr
 # Not verified: Cisco publishes the 9901 port numbering but no page found
 # gives the IOS XR interface names for those ports, so ports are left out.
 # The four features.unsupported entries have no Cisco source yet.
+# Re-checked 2026-12-22: both blockers still open, and 25.4 still has no
+# software EoL bulletin (see notes).
 verified: false
 source:
   url: "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/asr-9901-router-eol.html"
-  checked: "2026-12-20"
+  checked: "2026-12-22"
 notes: >-
   Hardware: EOL15320 (source.url) sets end of sale 2024-06-15, end of SW
   maintenance 2028-11-30 and last date of support 2029-06-15, and names
@@ -41,6 +43,23 @@ notes: >-
   (https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/datasheet-c78-740540.html,
   2021-08-15) lists optional SKUs (I-VRF up to 8 VRFs, L3VPN AIP, tunnel RTU,
   BNG, LI) but no tier-to-feature map, so no license tiers or scale are set.
+  Re-check 2026-12-22: EOL15320 (source.url) unchanged, still naming 25.4.2
+  as the last 64-bit release. The IOS XR EoS/EoL listing (URL above) has no
+  25.4 announcement; its newest is 25.3, dated 2026-09-16, so 25.4 stays
+  out. The per-train last dates of support above were read 2026-12-20 and
+  not re-read. Ports: the HIG chapter_01
+  (https://www.cisco.com/c/en/us/td/docs/iosxr/asr9000/hardware-install/9001-hig/b-asr9001-hardware-installation-guide/b-asr9001-hardware-installation-guide_chapter_01.html)
+  gives 24 1/10GE SFP/SFP+, 16 1GE SFP and 2 100GE QSFP28 ports but no
+  interface names. The hw-module breakout command reference
+  (https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/interfaces/command/reference/b-interfaces-hardware-component-cr-asr9000/hardware-redundancy-and-node-administration-commands.html)
+  lists the ASR 9901 and shows location 0/0/CPU0 port 20, but no interface
+  names. The 7.11.x Ethernet interfaces guide
+  (https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/711x/interfaces/configuration/guide/b-interfaces-hardware-component-cg-asr9000-711x/configuring-ethernet-interfaces.html)
+  repeats the port 20 and 21 breakout note, also without names. No Cisco
+  page found names the management interface. Features: the data sheet
+  (2021-08-15, re-read 2026-12-22) lists IRB, L2VPN and EVPN but says
+  nothing on PoE, 802.1X, stacking or switch-style VLANs, so the
+  features.unsupported entries stay without a Cisco source.
 software:
   supported:
     - "7.3.x"
